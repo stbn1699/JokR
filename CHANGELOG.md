@@ -4,6 +4,22 @@ Ce fichier est affiché sur le site (page « Nouveautés »). Pour une nouvelle 
 en haut et mettre le même numéro dans le champ `version` de `package.json`.
 Pour remercier un joueur (idée ou bug remonté), écrire son pseudo précédé de @ : il devient un lien vers son profil.
 
+## 5.0.1 — 26 novembre 2026
+
+Tectonic, Binero et Rikudo se jouent enfin sur iPhone, merci à @Eau_rayée de l'avoir signalé ! Et ta flamme reste allumée quoi que tu joues.
+
+### Corrections
+- Sur iPhone, iPad et Mac (Safari), toucher une case de Tectonic, Binero ou Rikudo la sélectionne bien — merci à @Eau_rayée
+
+### Flamme
+- Une partie de Quizz (solo ou duel), une mise au casino ou la roue du jour allument aussi la flamme du jour, comme une grille réussie
+- Le bonus d'XP et de crédits de la flamme reste réservé aux grilles
+
+### Classements
+- Nouveau classement du Quizz : tes points cumulés, tes parties jouées et tes duels gagnés
+- « Par jeu » et « Défi du jour » couvrent les 19 jeux : choisis une famille (Chiffres, Grille, Mots) puis le jeu
+- Onglets réorganisés, avec une ligne qui explique comment on est classé
+
 ## 5.0.0 — 26 novembre 2026
 
 Nouvel onglet : le Quizz ! Près de 100 thèmes et plus de 5 000 questions, à jouer seul ou en duel.
