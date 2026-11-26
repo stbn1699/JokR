@@ -17,8 +17,45 @@ export const MEMBERS_LIMIT = 200;
 const LEVELS_DONE = sql<number>`(select count(*)::int from puzzle_level_progress p
     where p.user_id = game_stats.user_id and p.game_code = game_stats.game_code)`;
 
+/*
+ * Quizz : points cumulés sur les parties finies (solo et duels), puis nombre de parties (moins = mieux, à points égaux),
+ * avec les duels gagnés. Une ligne par joueur qui a fini au moins une partie ; rank : place, ex aequo compris.
+ */
+const QUIZZ_BOARD = sql`(select users.id, users.username, users.avatar, users.user_level as "userLevel",
+        users.user_level as level, users.user_xp as xp, ${ACTIVE_STREAK} as streak,
+        g.points, g.games, coalesce(w.wins, 0)::int as "duelsWon",
+        rank() over (order by g.points desc, g.games asc)::int as rank
+    from (select user_id, sum(score)::int as points, count(*)::int as games
+          from quizz_games where finished_at is not null group by user_id) g
+    join users on users.id = g.user_id
+    left join (select winner as user_id, count(*)::int as wins
+               from (select case when challenger_score > opponent_score then challenger_id
+                                 when opponent_score > challenger_score then opponent_id end as winner
+                     from quizz_duels where finished_at is not null) d
+               where winner is not null group by winner) w on w.user_id = g.user_id)`;
+
+type QuizzRow = {
+    id: string; username: string; avatar: string; userLevel: number; level: number; xp: number; streak: number;
+    points: number; games: number; duelsWon: number; rank: number;
+};
+
 export class LeaderboardRepository {
     constructor(private db: Kysely<DB>) {
+    }
+
+    async topQuizz(limit: number, members?: string[]) {
+        const filter = members ? sql`where q.id in (${sql.join(members)})` : sql``;
+        const {rows} = await sql<QuizzRow>`select * from ${QUIZZ_BOARD} q ${filter}
+            order by q.rank, q.username limit ${members ? MEMBERS_LIMIT : limit}`.execute(this.db);
+        return rows;
+    }
+
+    // Place d'un joueur au classement du Quizz (null s'il n'a fini aucune partie)
+    async quizzRankOf(userId: string): Promise<(Ranking & { level: number; points: number; games: number; duelsWon: number }) | null> {
+        const {rows} = await sql<QuizzRow & { total: number }>`select * from
+            (select *, (count(*) over ())::int as total from ${QUIZZ_BOARD} q) t where t.id = ${userId}`.execute(this.db);
+        const me = rows[0];
+        return me ? {rank: me.rank, total: me.total, level: me.userLevel, points: me.points, games: me.games, duelsWon: me.duelsWon} : null;
     }
 
     async topXp(limit: number, members?: string[]) {

@@ -14,34 +14,38 @@
 	}
 
 	h1 {
-		margin    : 0 0 1.25rem;
-		font-size : 3.2rem;
+		margin    : 0 0 1rem;
+		font-size : 2.8rem;
 	}
 
-	// ---------- Onglets : barre segmentée (libellé court sur téléphone)
+	// ---------- Onglets : barre segmentée en deux familles (joueurs | jeux), libellé court sur téléphone
 	.tab-short {
 		display : none;
 	}
 
 	.leaderboard-tabs {
-		display       : inline-flex;
-		flex-wrap     : wrap;
+		display         : inline-flex;
+		flex-wrap       : wrap;
 		justify-content : center;
-		gap           : 0.25rem;
-		padding       : 0.3rem;
-		margin-bottom : 1.25rem;
-		border        : 2px solid rgba(249, 250, 251, 0.2);
-		border-radius : 999px;
-		background    : rgba(2, 6, 23, 0.45);
+		align-items     : center;
+		gap             : 0.2rem;
+		padding         : 0.3rem;
+		margin-bottom   : 0.9rem;
+		border          : 2px solid rgba(249, 250, 251, 0.2);
+		border-radius   : 999px;
+		background      : rgba(2, 6, 23, 0.45);
 
 		button {
-			padding       : 0.5rem 1.3rem;
+			display       : inline-flex;
+			align-items   : center;
+			gap           : 0.45rem;
+			padding       : 0.45rem 1.05rem;
 			border        : none;
 			border-radius : 999px;
 			background    : transparent;
 			color         : #f9fafb;
 			font-family   : inherit;
-			font-size     : 1.3rem;
+			font-size     : 1.2rem;
 			cursor        : pointer;
 			transition    : background 0.15s ease, color 0.15s ease;
 
@@ -65,84 +69,170 @@
 				}
 			}
 		}
+
+		.tab-icon {
+			flex      : none;
+			font-size : 0.95em;
+			opacity   : 0.85;
+		}
 	}
 
-	// ---------- Filtre : tout le monde / mes amis
+	// Trait entre les classements des joueurs et ceux des jeux
+	.tabs-separator {
+		flex       : none;
+		width      : 2px;
+		height     : 1.6rem;
+		margin     : 0 0.3rem;
+		background : rgba(249, 250, 251, 0.2);
+	}
+
+	// ---------- Sous les onglets : comment on est classé (à gauche), filtre Amis (à droite)
+	.leaderboard-toolbar {
+		display         : flex;
+		flex-wrap       : wrap;
+		align-items     : center;
+		justify-content : space-between;
+		gap             : 0.5rem 1rem;
+		margin-bottom   : 1rem;
+		padding         : 0 0.25rem;
+	}
+
+	.leaderboard-hint {
+		margin    : 0;
+		font-size : 1.05rem;
+		opacity   : 0.65;
+		text-align : left;
+	}
+
+	// Filtre : tout le monde / mes amis (petit interrupteur)
 	.leaderboard-scope {
-		display       : flex;
+		display       : inline-flex;
+		margin-left   : auto;
+		padding       : 0.15rem;
+		border        : 1px solid rgba(249, 250, 251, 0.2);
+		border-radius : 999px;
+
+		button {
+			display       : inline-flex;
+			align-items   : center;
+			gap           : 0.35rem;
+			padding       : 0.2rem 0.75rem;
+			border        : none;
+			border-radius : 999px;
+			background    : transparent;
+			color         : rgba(249, 250, 251, 0.75);
+			font-family   : inherit;
+			font-size     : 0.95rem;
+			cursor        : pointer;
+
+			&:hover {
+				color : #f9fafb;
+			}
+
+			&.selected {
+				background  : rgba(59, 130, 246, 0.3);
+				color       : #f9fafb;
+				font-weight : 700;
+			}
+		}
+	}
+
+	// ---------- Par jeu / défi du jour : un encadré avec le jeu (puis le mois et le jour pour le défi)
+	.leaderboard-controls {
+		margin-bottom : 0.5rem;
+		padding       : 0.8rem;
+		border-radius : 12px;
+		background    : rgba(2, 6, 23, 0.35);
+	}
+
+	// Sélecteur de jeu (GameSelector) : famille, puis les jeux de cette famille
+	.game-picker {
+		--pick        : #f9fafb;
+		--pick-soft   : rgba(249, 250, 251, 0.16);
+		display        : flex;
+		flex-direction : column;
+		align-items    : center;
+		gap            : 0.6rem;
+
+		// Défi du jour : en orange, comme l'onglet Daily
+		&.daily {
+			--pick      : #f59e0b;
+			--pick-soft : rgba(245, 158, 11, 0.22);
+		}
+	}
+
+	// Familles : onglets soulignés, discrets
+	.game-families {
+		display         : flex;
 		justify-content : center;
-		gap           : 0.4rem;
-		margin        : -0.25rem 0 1rem;
+		gap             : 0.25rem;
+		border-bottom   : 1px solid rgba(249, 250, 251, 0.15);
 
 		button {
 			display       : inline-flex;
 			align-items   : center;
 			gap           : 0.4rem;
-			padding       : 0.3rem 0.9rem;
-			border        : 1px solid rgba(249, 250, 251, 0.25);
-			border-radius : 999px;
+			margin-bottom : -1px;
+			padding       : 0.3rem 0.9rem 0.45rem;
+			border        : none;
+			border-bottom : 2px solid transparent;
 			background    : transparent;
-			color         : rgba(249, 250, 251, 0.8);
+			color         : rgba(249, 250, 251, 0.65);
 			font-family   : inherit;
 			font-size     : 1.05rem;
 			cursor        : pointer;
+
+			svg {
+				font-size : 0.85em;
+			}
+
+			&:hover {
+				color : #f9fafb;
+			}
+
+			&.selected {
+				border-bottom-color : var(--pick);
+				color               : #f9fafb;
+				font-weight         : 700;
+			}
+		}
+	}
+
+	// Jeux de la famille, avec leur icône ; passent à la ligne si besoin
+	.leaderboard-subtabs {
+		display         : flex;
+		flex-wrap       : wrap;
+		justify-content : center;
+		gap             : 0.4rem;
+
+		button {
+			display       : inline-flex;
+			align-items   : center;
+			gap           : 0.4rem;
+			padding       : 0.25rem 0.8rem 0.25rem 0.3rem;
+			border-radius : 999px;
+			border        : 1px solid rgba(249, 250, 251, 0.2);
+			background    : transparent;
+			color         : #f9fafb;
+			font-family   : inherit;
+			font-size     : 1.05rem;
+			cursor        : pointer;
+			transition    : border-color 0.15s ease, background 0.15s ease;
+
+			img {
+				width         : 1.6rem;
+				height        : 1.6rem;
+				border-radius : 6px;
+			}
 
 			&:hover {
 				border-color : rgba(249, 250, 251, 0.6);
 			}
 
 			&.selected {
-				border-color : #60a5fa;
-				background   : rgba(59, 130, 246, 0.2);
-				color        : #f9fafb;
+				border-color : var(--pick);
+				background   : var(--pick-soft);
 				font-weight  : 700;
-			}
-		}
-	}
-
-	// ---------- Par jeu / défi du jour : jeu (puis mois et jour pour le défi)
-	.leaderboard-daily {
-		margin-bottom : 1rem;
-	}
-
-	// Sélecteur de jeu (GameSelector), le même pour les deux vues ; passe à la ligne si besoin
-	.leaderboard-subtabs {
-		display         : flex;
-		flex-wrap       : wrap;
-		justify-content : center;
-		gap             : 0.5rem;
-
-		button {
-			padding       : 0.35rem 1rem;
-			border-radius : 999px;
-			border        : 2px solid rgba(249, 250, 251, 0.3);
-			background    : transparent;
-			color         : #f9fafb;
-			font-family   : inherit;
-			font-size     : 1.15rem;
-			cursor        : pointer;
-			transition    : border-color 0.15s ease, background 0.15s ease;
-
-			&:hover {
-				border-color : rgba(249, 250, 251, 0.7);
-			}
-
-			&.selected {
-				border-color : #f9fafb;
-				background   : rgba(249, 250, 251, 0.18);
-				font-weight  : 700;
-			}
-		}
-
-		// Défi du jour : en orange, comme l'onglet Daily
-		&.daily button {
-			&:hover {
-				border-color : #fbbf24;
-			}
-
-			&.selected {
-				border-color : #f59e0b;
-				background   : rgba(245, 158, 11, 0.25);
 			}
 		}
 	}
@@ -396,6 +486,12 @@
 		font-weight : 700;
 	}
 
+	// Points du Quizz
+	.leaderboard-points {
+		font-weight : 700;
+		white-space : nowrap;
+	}
+
 	// Badge « Ami » à côté du pseudo
 	.friend-badge {
 		flex          : none;
@@ -463,8 +559,9 @@
 
 			button {
 				flex        : none;
+				gap         : 0.3rem;
 				padding     : 0.4rem 0.6rem;
-				font-size   : 1.1rem;
+				font-size   : 1.05rem;
 				white-space : nowrap;
 			}
 
@@ -475,6 +572,50 @@
 			.tab-short {
 				display : inline;
 			}
+		}
+
+		.tabs-separator {
+			margin : 0 0.1rem;
+		}
+
+		.leaderboard-toolbar {
+			margin-bottom : 0.6rem;
+		}
+
+		.leaderboard-hint {
+			font-size : 0.95rem;
+		}
+
+		.leaderboard-controls {
+			padding : 0.6rem 0.4rem;
+		}
+
+		// Familles et jeux : une ligne chacun, qu'on fait glisser si besoin
+		.game-families,
+		.leaderboard-subtabs {
+			flex-wrap       : nowrap;
+			justify-content : flex-start;
+			max-width       : 100%;
+			overflow-x      : auto;
+			scrollbar-width : none;
+
+			&::-webkit-scrollbar {
+				display : none;
+			}
+
+			button {
+				flex        : none;
+				white-space : nowrap;
+			}
+		}
+
+		.game-families button {
+			padding   : 0.25rem 0.7rem 0.4rem;
+			font-size : 1rem;
+		}
+
+		.leaderboard-subtabs button {
+			font-size : 1rem;
 		}
 
 		.leaderboard-date {

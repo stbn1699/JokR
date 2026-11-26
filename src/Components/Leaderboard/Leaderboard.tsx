@@ -1,10 +1,11 @@
 /**
- * Page Classements : XP globale, crédits, par jeu, et défi du jour.
+ * Page Classements, en deux familles d'onglets : les joueurs (XP globale, crédits, flamme) et les jeux (par jeu, défi
+ * du jour, Quizz). Sous les onglets, une ligne dit comment le classement se fait, avec le filtre Amis à côté.
  * - Podium (médailles) des trois premiers, en bref (icône, pseudo, score), puis le classement complet
  *   en dessous (trois premiers compris, avec niveau et détails)
- * - Par jeu et défi du jour : même sélecteur de jeu (GameSelector) ; pour le défi, date choisie
+ * - Par jeu et défi du jour : même sélecteur de jeu (GameSelector : famille de jeux, puis jeux de cette famille) ; pour le défi, date choisie
  *   comme sur la page Daily (mois avec flèches, bandeau des jours)
- * L'onglet est dans l'adresse (?onglet=xp|credits|jeu|defi&jeu=sudoku|binero|rikudo|tectonic|galaxies|shikaku|queens|trace
+ * L'onglet est dans l'adresse (?onglet=xp|credits|flamme|jeu|defi|quizz&jeu=<code du jeu en minuscules>
  * [&mois=AAAA-MM][&date=AAAA-MM-JJ]) pour pouvoir y renvoyer (ex. classement d'un défi passé).
  * Anciennes adresses (?onglet=sudoku...) : ouvrent l'onglet « Par jeu » sur ce jeu.
  * Un clic sur un joueur (icône ou pseudo) ouvre sa page (/joueur/:pseudo).
@@ -14,9 +15,12 @@
  */
 
 import "./Leaderboard.scss";
-import {type ReactNode, useEffect, useMemo, useRef, useState} from "react";
+import {Fragment, type ReactNode, useEffect, useMemo, useRef, useState} from "react";
 import {Link, useSearchParams} from "react-router-dom";
-import {FaCoins, FaMedal, FaUserFriends} from "react-icons/fa";
+import type {IconType} from "react-icons";
+import {FaCalendarDay, FaCoins, FaFire, FaMedal, FaPuzzlePiece, FaQuestionCircle, FaStar, FaUserFriends} from "react-icons/fa";
+import {DAILY_GAME_NAMES} from "../../Services/dailyGames.ts";
+import {GAME_TYPE_ORDER, GAME_TYPES, gameType, type GameType} from "../../Services/gameTypes.ts";
 import {useAuth} from "../../Context/authContext.ts";
 import {type Leaderboard as Board, leaderboardService} from "../../Services/leaderboard.service.ts";
 import {playerPath} from "../../Services/player.service.ts";
@@ -34,49 +38,76 @@ import Avatar from "../Avatar/Avatar.tsx";
 import {currentLevel, levelInWorld, levelName, worldAt} from "../Levels/worlds.ts";
 import WorldBackdrop from "../Levels/WorldBackdrop.tsx";
 import StreakFlame from "../Streak/StreakFlame.tsx";
-// `short` : libellé sur téléphone
-const TABS = [
-    {id: "xp", label: "XP globale", short: "XP"},
-    {id: "credits", label: "Crédits", short: "Crédits"},
-    {id: "flamme", label: "Flamme", short: "Flamme"},
-    {id: "jeu", label: "Par jeu", short: "Par jeu"},
-    {id: "defi", label: "Défi du jour", short: "Défi"},
-] as const;
-type Tab = typeof TABS[number]["id"];
+// `short` : libellé sur téléphone ; `group` : joueurs ou jeux (séparés dans la barre) ; `hint` : comment on est classé
+const TABS: { id: string; label: string; short: string; group: "joueurs" | "jeux"; icon: IconType; hint: string }[] = [
+    {id: "xp", label: "XP globale", short: "XP", group: "joueurs", icon: FaStar, hint: "Niveau global, puis XP"},
+    {id: "credits", label: "Crédits", short: "Crédits", group: "joueurs", icon: FaCoins, hint: "Crédits en poche"},
+    {id: "flamme", label: "Flamme", short: "Flamme", group: "joueurs", icon: FaFire, hint: "Jours de suite avec au moins une partie"},
+    {id: "jeu", label: "Par jeu", short: "Jeux", group: "jeux", icon: FaPuzzlePiece, hint: "Niveaux réussis, puis victoires"},
+    {id: "defi", label: "Défi du jour", short: "Défi", group: "jeux", icon: FaCalendarDay, hint: "Meilleur temps sur la grille du jour"},
+    {id: "quizz", label: "Quizz", short: "Quizz", group: "jeux", icon: FaQuestionCircle, hint: "Points cumulés, solo et duels"},
+];
+type Tab = "xp" | "credits" | "flamme" | "jeu" | "defi" | "quizz";
 
-// Jeux du sélecteur (onglets « Par jeu » et « Défi du jour »)
-const GAMES = [
-    {id: "sudoku", label: "Sudoku"},
-    {id: "binero", label: "Binero"},
-    {id: "rikudo", label: "Rikudo"},
-    {id: "tectonic", label: "Tectonic"},
-    {id: "galaxies", label: "Galaxies"},
-    {id: "shikaku", label: "Shikaku"},
-    {id: "queens", label: "Queens"},
-    {id: "trace", label: "Tracé"},
-] as const;
-type GameId = typeof GAMES[number]["id"];
+// Jeux du sélecteur (onglets « Par jeu » et « Défi du jour ») : tous les jeux du défi, rangés par famille
+type GameId = string;
+const GAME_FAMILIES: { type: GameType; games: { id: GameId; code: string; label: string }[] }[] = GAME_TYPE_ORDER
+    .map(type => ({
+        type,
+        games: Object.entries(DAILY_GAME_NAMES)
+            .filter(([code]) => gameType(code) === type)
+            .map(([code, label]) => ({id: code.toLowerCase(), code, label})),
+    }))
+    .filter(family => family.games.length > 0);
+const GAMES = GAME_FAMILIES.flatMap(f => f.games);
 
 const isGameId = (v: string | null): v is GameId => GAMES.some(g => g.id === v);
 
+// Dernier jeu choisi dans chaque famille (le temps de la visite), repris quand on revient sur la famille
+const lastByFamily = new Map<GameType, GameId>();
+
 /**
- * Sélecteur de jeu, le même pour « Par jeu » et « Défi du jour » (orange pour le défi, comme le Daily).
+ * Sélecteur de jeu, le même pour « Par jeu » et « Défi du jour » (orange pour le défi, comme le Daily) :
+ * la famille (Chiffres, Grille, Mots), puis les jeux de cette famille avec leur icône.
+ * Changer de famille reprend le dernier jeu choisi dans cette famille (sinon son premier jeu).
  */
 function GameSelector({selected, onSelect, daily = false}: { selected: GameId; onSelect: (id: GameId) => void; daily?: boolean }) {
+    const family = gameType(selected.toUpperCase());
+    const games = GAME_FAMILIES.find(f => f.type === family)?.games ?? [];
     return (
-        <div className={`leaderboard-subtabs ${daily ? "daily" : ""}`} role="radiogroup" aria-label="Jeu">
-            {GAMES.map(g => (
-                <button key={g.id} type="button" role="radio" aria-checked={selected === g.id}
-                        className={selected === g.id ? "selected" : ""} onClick={() => onSelect(g.id)}>
-                    {g.label}
-                </button>
-            ))}
+        <div className={`game-picker ${daily ? "daily" : ""}`}>
+            <div className="game-families" role="radiogroup" aria-label="Famille de jeux">
+                {GAME_FAMILIES.map(f => {
+                    const {label, icon: Icon} = GAME_TYPES[f.type];
+                    return (
+                        <button key={f.type} type="button" role="radio" aria-checked={family === f.type}
+                                className={family === f.type ? "selected" : ""}
+                                onClick={() => {
+                                    if (family === f.type) return;
+                                    lastByFamily.set(family, selected);
+                                    onSelect(lastByFamily.get(f.type) ?? f.games[0]!.id);
+                                }}>
+                            <Icon aria-hidden/> {label}
+                        </button>
+                    );
+                })}
+            </div>
+            <div className="leaderboard-subtabs" role="radiogroup" aria-label="Jeu">
+                {games.map(g => (
+                    <button key={g.id} type="button" role="radio" aria-checked={selected === g.id}
+                            className={selected === g.id ? "selected" : ""} onClick={() => onSelect(g.id)}>
+                        <img src={`/gameIcons/${g.code}.svg`} alt="" aria-hidden/>
+                        {g.label}
+                    </button>
+                ))}
+            </div>
         </div>
     );
 }
 const MONTH_KEY = /^\d{4}-(0[1-9]|1[0-2])$/;
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
+const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("fr-FR")} ${n > 1 ? many : one}`;
 const ordinal = (rank: number) => <>{rank}<sup>{rank === 1 ? "er" : "e"}</sup></>;
 
 // Une ligne de classement, prête à afficher (XP, jeu ou défi)
@@ -115,6 +146,7 @@ export default function Leaderboard() {
     // ancienne adresse : ?onglet=sudoku (un onglet par jeu) → « Par jeu » sur ce jeu
     const legacyGame = isGameId(tabParam) ? tabParam : null;
     const tab: Tab = legacyGame ? "jeu" : TABS.some(t => t.id === tabParam) ? tabParam as Tab : "xp";
+    const tabInfo = TABS.find(t => t.id === tab)!;
     const jeuParam = params.get("jeu");
     const game: GameId = legacyGame ?? (isGameId(jeuParam) ? jeuParam : "sudoku");
 
@@ -166,6 +198,7 @@ export default function Leaderboard() {
             : (tab === "xp" ? leaderboardService.xp(controller.signal, friendsOnly)
                 : tab === "credits" ? leaderboardService.credits(controller.signal, friendsOnly)
                     : tab === "flamme" ? leaderboardService.streak(controller.signal, friendsOnly)
+                    : tab === "quizz" ? leaderboardService.quizz(controller.signal, friendsOnly)
                     : leaderboardService.game(game, controller.signal, friendsOnly))
                 .then(b => {
                     setBoard(b);
@@ -201,7 +234,13 @@ export default function Leaderboard() {
     const friendBadge = (name: string) => friendNames.has(name) && <span className="friend-badge">Ami·e</span>;
 
     // Lignes à afficher, quel que soit l'onglet
-    const rows: Row[] | null = board && tab === "flamme"
+    const rows: Row[] | null = board && tab === "quizz"
+        ? board.entries.map(e => ({
+            rank: e.rank, username: e.username, avatar: e.avatar, userLevel: e.userLevel, streak: e.streak,
+            main: <span className="leaderboard-points">{(e.points ?? 0).toLocaleString("fr-FR")} <small>pts</small></span>,
+            detail: <>{plural(e.games ?? 0, "partie")} · {plural(e.duelsWon ?? 0, "duel gagné", "duels gagnés")}</>,
+        }))
+        : board && tab === "flamme"
         ? board.entries.map(e => ({
             rank: e.rank, username: e.username, avatar: e.avatar, userLevel: e.userLevel,
             main: <StreakFlame days={e.streak}/>,
@@ -231,7 +270,9 @@ export default function Leaderboard() {
             ? daily.entries.map(e => ({rank: e.rank, username: e.username, avatar: e.avatar, userLevel: e.userLevel, streak: e.streak, main: formatDuration(e.durationMs)}))
             : null;
     const podium = rows?.slice(0, 3) ?? [];
-    const me = board?.me && tab === "flamme"
+    const me = board?.me && tab === "quizz"
+        ? <>Ta place : <strong>{ordinal(board.me.rank)}</strong> sur {board.me.total} · {(board.me.points ?? 0).toLocaleString("fr-FR")} points</>
+        : board?.me && tab === "flamme"
         ? <>Ta place : <strong>{ordinal(board.me.rank)}</strong> sur {board.me.total} · {board.me.streak} jour{(board.me.streak ?? 0) > 1 ? "s" : ""} de suite</>
         : board?.me && tab === "credits"
         ? <>Ta place : <strong>{ordinal(board.me.rank)}</strong> sur {board.me.total} · {(board.me.credits ?? 0).toLocaleString("fr-FR")} crédit{(board.me.credits ?? 0) > 1 ? "s" : ""}</>
@@ -249,38 +290,46 @@ export default function Leaderboard() {
                 <h1>Classements</h1>
 
                 <div className="leaderboard-tabs" role="tablist" ref={tabsRef}>
-                    {TABS.map(t => (
-                        <button key={t.id} type="button" role="tab" aria-selected={tab === t.id}
-                                className={`${tab === t.id ? "selected" : ""} ${t.id === "defi" ? "daily" : ""}`}
-                                onClick={() => select(t.id === "defi" ? dailyParams() : t.id === "jeu" ? {onglet: "jeu", jeu: game} : {onglet: t.id})}>
-                            <span className="tab-long">{t.label}</span>
-                            <span className="tab-short" aria-hidden>{t.short}</span>
-                        </button>
+                    {TABS.map((t, i) => (
+                        <Fragment key={t.id}>
+                            {/* séparation entre les classements des joueurs et ceux des jeux */}
+                            {i > 0 && TABS[i - 1]!.group !== t.group && <span className="tabs-separator" aria-hidden/>}
+                            <button type="button" role="tab" aria-selected={tab === t.id}
+                                    className={`${tab === t.id ? "selected" : ""} ${t.id === "defi" ? "daily" : ""}`}
+                                    onClick={() => select(t.id === "defi" ? dailyParams() : t.id === "jeu" ? {onglet: "jeu", jeu: game} : {onglet: t.id})}>
+                                <t.icon className="tab-icon" aria-hidden/>
+                                <span className="tab-long">{t.label}</span>
+                                <span className="tab-short" aria-hidden>{t.short}</span>
+                            </button>
+                        </Fragment>
                     ))}
                 </div>
 
-                {/* Filtre : tout le monde, ou seulement mes amis (et moi) */}
-                {userId && (
-                    <div className="leaderboard-scope" role="radiogroup" aria-label="Joueurs affichés">
-                        <button type="button" role="radio" aria-checked={!friendsOnly} className={!friendsOnly ? "selected" : ""}
-                                onClick={() => friendsOnly && toggleFriends()}>
-                            Tout le monde
-                        </button>
-                        <button type="button" role="radio" aria-checked={friendsOnly} className={friendsOnly ? "selected" : ""}
-                                onClick={() => !friendsOnly && toggleFriends()}>
-                            <FaUserFriends aria-hidden/> Mes ami·e·s
-                        </button>
-                    </div>
-                )}
+                {/* Comment on est classé, et le filtre : tout le monde, ou seulement mes amis (et moi) */}
+                <div className="leaderboard-toolbar">
+                    <p className="leaderboard-hint">{tabInfo.hint}</p>
+                    {userId && (
+                        <div className="leaderboard-scope" role="radiogroup" aria-label="Joueurs affichés">
+                            <button type="button" role="radio" aria-checked={!friendsOnly} className={!friendsOnly ? "selected" : ""}
+                                    onClick={() => friendsOnly && toggleFriends()}>
+                                Tout le monde
+                            </button>
+                            <button type="button" role="radio" aria-checked={friendsOnly} className={friendsOnly ? "selected" : ""}
+                                    onClick={() => !friendsOnly && toggleFriends()}>
+                                <FaUserFriends aria-hidden/> Ami·e·s
+                            </button>
+                        </div>
+                    )}
+                </div>
 
                 {tab === "jeu" && (
-                    <div className="leaderboard-daily">
+                    <div className="leaderboard-controls">
                         <GameSelector selected={game} onSelect={id => select({onglet: "jeu", jeu: id})}/>
                     </div>
                 )}
 
                 {tab === "defi" && (
-                    <div className="leaderboard-daily">
+                    <div className="leaderboard-controls">
                         <GameSelector daily selected={game} onSelect={id => select(dailyParams({jeu: id}))}/>
                         {month && (
                             <>
@@ -306,6 +355,8 @@ export default function Leaderboard() {
                     <p className="leaderboard-status">
                         {friendsOnly
                             ? daily ? "Ni toi ni tes ami·e·s n'avez réussi ce défi." : "Ni toi ni tes ami·e·s n'êtes encore classé·e·s ici."
+                            : tab === "quizz"
+                            ? "Personne n'a encore fini de partie de Quizz."
                             : tab === "flamme"
                             ? "Aucune flamme allumée. Joue (grille, quizz, mise…) pour lancer la tienne !"
                             : !daily

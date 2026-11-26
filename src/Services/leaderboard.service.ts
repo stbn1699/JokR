@@ -18,12 +18,16 @@ export interface LeaderboardEntry {
     // Flamme du joueur : jours de suite (0 sans série), et son record (classement de la flamme)
     streak?: number;
     streakBest?: number;
+    // Seulement pour le classement du Quizz : points cumulés, parties finies et duels gagnés
+    points?: number;
+    games?: number;
+    duelsWon?: number;
 }
 
 export interface Leaderboard {
     entries: LeaderboardEntry[];
     // Place du joueur connecté (null si invité ou jamais classé)
-    me: { rank: number; total: number; level: number; xp?: number; gamesWon?: number; levels?: number; credits?: number; streak?: number; streakBest?: number } | null;
+    me: { rank: number; total: number; level: number; xp?: number; gamesWon?: number; levels?: number; credits?: number; streak?: number; streakBest?: number; points?: number; games?: number; duelsWon?: number } | null;
     // Seulement pour le classement d'un jeu qui a un mode Niveaux : nombre de niveaux du jeu
     levelCount?: number;
 }
@@ -43,6 +47,11 @@ export const leaderboardService = {
     // Classement de la flamme (jours de suite avec une grille réussie)
     streak(signal?: AbortSignal, friendsOnly = false): Promise<Leaderboard> {
         return api<Leaderboard>(`/leaderboard/streak${friendsOnly ? "?amis=1" : ""}`, {method: "GET"}, signal);
+    },
+
+    // Classement du Quizz (points cumulés sur les parties finies)
+    quizz(signal?: AbortSignal, friendsOnly = false): Promise<Leaderboard> {
+        return api<Leaderboard>(`/leaderboard/quizz${friendsOnly ? "?amis=1" : ""}`, {method: "GET"}, signal);
     },
 
     // Classement d'un jeu (niveau / XP sur ce jeu)
