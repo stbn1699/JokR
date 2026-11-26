@@ -1,6 +1,7 @@
 import {type CSSProperties, type KeyboardEvent, useEffect, useMemo, useRef} from "react";
 import type {RikudoCell} from "../../Models/rikudo.model.ts";
 import {type HexBoard, type HexDirection, nextHexCell, pathRuns} from "./rikudoRules.ts";
+import {focusOnTap, keepFocusOnTap} from "../PuzzleUI/tapFocus.ts";
 
 const ARROWS: Record<string, HexDirection> = {
     ArrowLeft: "left",
@@ -189,6 +190,8 @@ export default function RikudoBoard(props: RikudoBoardProps) {
                         disabled={disabled}
                         aria-label={value ? `Case ${i + 1} : ${value}` : `Case ${i + 1}, vide`}
                         onKeyDown={e => onKeyDown(e, i)}
+                        onMouseDown={keepFocusOnTap}
+                        onClick={focusOnTap}
                         onFocus={() => props.onSelectCell(i)}
                         onBlur={() => {
                             typing.current = null;

@@ -1,6 +1,7 @@
 import {type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, useEffect, useRef} from "react";
 import type {BineroCell} from "../../Models/bineroSettings.model.ts";
 import {type Direction, isPeer, nextEditableIndex} from "../PuzzleUI/gridGeometry.ts";
+import {focusOnTap, keepFocusOnTap} from "../PuzzleUI/tapFocus.ts";
 
 const ARROWS: Record<string, Direction> = {
     ArrowLeft: "left",
@@ -114,7 +115,11 @@ export default function BineroGrid(props: BineroGridProps) {
                         aria-label={`Ligne ${Math.floor(i / size) + 1}, colonne ${i % size + 1}`}
                         onKeyDown={e => onKeyDown(e, i)}
                         onPointerDown={onPointerDown}
-                        onClick={e => cycle(e, i)}
+                        onMouseDown={keepFocusOnTap}
+                        onClick={e => {
+                            focusOnTap(e);
+                            cycle(e, i);
+                        }}
                         onFocus={() => props.onSelectCell(i)}
                         onBlur={() => props.onSelectCell(null)}
                     >

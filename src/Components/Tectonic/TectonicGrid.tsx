@@ -3,6 +3,7 @@ import type {TectonicCell, TectonicPuzzle} from "../../Models/tectonic.model.ts"
 import {type Direction, nextEditableIndex} from "../PuzzleUI/gridGeometry.ts";
 import {hasNote, regionBorders, regionSizes} from "./tectonicRules.ts";
 import {REGION_COLORS, regionColorIndices} from "../PuzzleUI/regionColors.ts";
+import {focusOnTap, keepFocusOnTap} from "../PuzzleUI/tapFocus.ts";
 
 const ARROWS: Record<string, Direction> = {
     ArrowLeft: "left",
@@ -136,7 +137,11 @@ export default function TectonicGrid(props: TectonicGridProps) {
                         aria-label={`Ligne ${Math.floor(i / width) + 1}, colonne ${i % width + 1}, zone de ${sizes[regions[i]!]} cases`}
                         onKeyDown={e => onKeyDown(e, i)}
                         onPointerDown={onPointerDown}
-                        onClick={e => cycle(e, i)}
+                        onMouseDown={keepFocusOnTap}
+                        onClick={e => {
+                            focusOnTap(e);
+                            cycle(e, i);
+                        }}
                         onFocus={() => props.onSelectCell(i)}
                         onBlur={() => props.onSelectCell(null)}
                     >
