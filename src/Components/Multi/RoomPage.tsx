@@ -26,7 +26,7 @@ export default function RoomPage() {
     const code = (useParams().code ?? "").toUpperCase();
     const navigate = useNavigate();
     const {isLoggedIn, username} = useAuth();
-    const {room, closed, offline, refresh} = useRoom<{ turn: 0 | 1 }>(code);
+    const {room, closed, offline, refresh} = useRoom<{ turn: number }>(code);
     const [joinError, setJoinError] = useState<string | null>(null);
     const joining = useRef(false);
     // dernier résultat refermé (« Retour au salon »)
@@ -123,7 +123,7 @@ function RoomBar({room, offline, onLeave}: { room: RoomView; offline: boolean; o
 }
 
 // signes des places : croix puis rond (morpions), jeton jaune puis rouge (quatre en ligne)
-const SEAT_LABELS: Record<RoomGameCode, string[]> = {morpion: ["✕", "◯"], ultime: ["✕", "◯"], quatre: ["●", "●"]};
+const SEAT_LABELS: Record<RoomGameCode, string[]> = {morpion: ["✕", "◯"], ultime: ["✕", "◯"], quatre: ["●", "●"], yams: ["1", "2", "3", "4", "5", "6"]};
 
 function Players({room}: { room: RoomView }) {
     const seated = room.seats.map(id => room.members.find(m => m.id === id) ?? null);
@@ -132,7 +132,7 @@ function Players({room}: { room: RoomView }) {
         <section className="multi-players" aria-label="Joueurs">
             {seated.map((m, seat) => (
                 <div key={seat} className={`multi-player seat-${seat} ${m ? "" : "empty"}`}>
-                    <span className="multi-seat" aria-label={room.game === "quatre" ? (seat === 0 ? "Jetons jaunes" : "Jetons rouges") : seat === 0 ? "Croix" : "Rond"}>{SEAT_LABELS[room.game][seat]}</span>
+                    <span className="multi-seat" aria-label={room.game === "yams" ? `Joueur ${seat + 1}` : room.game === "quatre" ? (seat === 0 ? "Jetons jaunes" : "Jetons rouges") : seat === 0 ? "Croix" : "Rond"}>{SEAT_LABELS[room.game][seat]}</span>
                     {m ? (
                         <>
                             <Avatar seed={m.avatar} fallback={m.name} size={2.4}/>

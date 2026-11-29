@@ -22,7 +22,7 @@ export default function Lobby({room}: { room: RoomView }) {
     const host = room.members.find(m => m.id === room.hostId);
     const players = room.seats.map(id => room.members.find(m => m.id === id)).filter((m): m is RoomMember => !!m);
     const spectators = room.members.filter(m => !room.seats.includes(m.id));
-    const missing = Math.max(0, room.capacity - room.members.length);
+    const missing = Math.max(0, room.minPlayers - room.members.length);
     // spectateur parti entre-temps : plus d'échange en cours
     const pending = incoming && spectators.some(m => m.id === incoming) ? incoming : null;
 

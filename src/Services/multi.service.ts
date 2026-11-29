@@ -6,7 +6,7 @@ import {api} from "../api/api.ts";
  * Le pseudo d'invité est aussi retenu pour la prochaine fois.
  */
 
-export type RoomGameCode = "morpion" | "ultime" | "quatre";
+export type RoomGameCode = "morpion" | "ultime" | "quatre" | "yams";
 
 export type RoomMember = { id: string; name: string; avatar: string | null; account: boolean; online: boolean; seat: number | null };
 
@@ -14,7 +14,8 @@ export type RoomMember = { id: string; name: string; avatar: string | null; acco
 export type RoomResult<S = unknown> = {
     id: number;
     game: RoomGameCode;
-    players: { id: string; name: string; avatar: string | null; rank: number }[];
+    // seat : place pendant la partie ; points : total dans les jeux à score (Yams), null sinon
+    players: { id: string; name: string; avatar: string | null; seat: number; rank: number; points: number | null }[];
     audience: string[];
     state: S;
 };
@@ -24,8 +25,9 @@ export type RoomView<S = unknown> = {
     game: RoomGameCode;
     // salon d'attente (le chef choisit le jeu et lance) ou partie en cours
     phase: "lobby" | "playing";
-    // places du jeu choisi (nombre de joueurs maximum)
+    // places du jeu choisi (nombre de joueurs maximum), et nombre de joueurs pour lancer
     capacity: number;
+    minPlayers: number;
     version: number;
     you: string | null;
     hostId: string;

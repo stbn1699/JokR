@@ -14,6 +14,8 @@ import {GameBoard} from "./GameBoard.tsx";
 type ResultsProps = { result: RoomResult; you: string | null; onBack: () => void };
 
 const placeLabel = (rank: number) => rank === 1 ? "1er" : `${rank}e`;
+// points des jeux à score (Yams)
+const pts = (points: number | null) => points === null ? "" : ` · ${points} pts`;
 
 export default function Results({result, you, onBack}: ResultsProps) {
     const {players} = result;
@@ -21,7 +23,8 @@ export default function Results({result, you, onBack}: ResultsProps) {
     const winners = players.filter(p => p.rank === 1);
     const iWon = winners.some(p => p.id === you) && !allFirst;
 
-    const board = <div className={`multi-results-board game-${result.game}`}><GameBoard game={result.game} state={result.state} small/></div>;
+    const board = <div className={`multi-results-board game-${result.game}`}><GameBoard game={result.game} state={result.state} small
+                                                                                      players={[...result.players].sort((a, b) => a.seat - b.seat).map(p => p.name)}/></div>;
 
     if (players.length <= 2) {
         const winner = winners[0];
@@ -32,6 +35,11 @@ export default function Results({result, you, onBack}: ResultsProps) {
                         <FaTrophy className="multi-results-trophy" aria-hidden/>
                         <Avatar seed={winner.avatar} fallback={winner.name} size={5}/>
                         <h2>{iWon ? "Tu as gagné !" : `${winner.name} a gagné !`}</h2>
+                        {winner.points !== null && (
+                            <p className="multi-results-points">
+                                {players.map(p => `${p.name} : ${p.points} pts`).join(" · ")}
+                            </p>
+                        )}
                     </>
                 )}
                 {board}
@@ -56,6 +64,7 @@ export default function Results({result, you, onBack}: ResultsProps) {
                                 <span key={p.id} className={p.id === you ? "me" : ""}>
                                     <Avatar seed={p.avatar} fallback={p.name} size={rank === 1 ? 3.6 : 2.8}/>
                                     <span>{p.name}</span>
+                                    {p.points !== null && <small>{p.points} pts</small>}
                                 </span>
                             ))}
                         </div>
@@ -65,7 +74,7 @@ export default function Results({result, you, onBack}: ResultsProps) {
             </div>
             {others.length > 0 && (
                 <ol className="multi-results-others">
-                    {others.map(p => <li key={p.id} className={p.id === you ? "me" : ""}>{placeLabel(p.rank)} · {p.name}</li>)}
+                    {others.map(p => <li key={p.id} className={p.id === you ? "me" : ""}>{placeLabel(p.rank)} · {p.name}{pts(p.points)}</li>)}
                 </ol>
             )}
             {board}

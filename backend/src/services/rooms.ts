@@ -2,6 +2,7 @@ import {randomBytes, randomInt, randomUUID} from "node:crypto";
 import {morpionOver, morpionPlay, morpionStart, type MorpionState} from "../utils/morpion.js";
 import {ultimeOver, ultimePlay, ultimeStart, type UltimeState} from "../utils/morpionUltime.js";
 import {quatreOver, quatrePlay, quatreStart, type QuatreState} from "../utils/quatreEnLigne.js";
+import {yamsPlay, yamsRanks, yamsStart, type YamsState, yamsTotal} from "../utils/yams.js";
 
 // Place de chaque joueur d'un 1 contre 1 fini : [1, 1] match nul, sinon le gagnant premier
 const duelRanks = (winner: 0 | 1 | null) => winner === null ? [1, 1] : winner === 0 ? [1, 2] : [2, 1];
@@ -26,35 +27,51 @@ const duelRanks = (winner: 0 | 1 | null) => winner === null ? [1, 1] : winner ==
 // Jeu à places : règles pures, l'état de la partie est gardé par le salon
 type SeatGame<S> = {
     name: string;
-    seats: number;
-    start: (round: number) => S;
+    // nombre de joueurs : au moins `minSeats` pour lancer, au plus `maxSeats` (les autres regardent)
+    minSeats: number;
+    maxSeats: number;
+    start: (round: number, players: number) => S;
     // null : coup refusé
     play: (state: S, seat: number, move: unknown) => S | null;
     // place de chaque joueur une fois la partie finie (1 : premier, ex æquo possibles), null tant qu'elle continue
     ranks: (state: S) => number[] | null;
+    // points de chaque joueur, montrés avec le résultat (jeux à score)
+    points?: (state: S) => number[];
 };
 
 export const ROOM_GAMES = {
     morpion: {
         name: "Morpion",
-        seats: 2,
+        minSeats: 2,
+        maxSeats: 2,
         start: morpionStart,
         play: morpionPlay,
         ranks: (s: MorpionState) => morpionOver(s) ? duelRanks(s.winner) : null,
     },
     ultime: {
         name: "Morpion ultime",
-        seats: 2,
+        minSeats: 2,
+        maxSeats: 2,
         start: ultimeStart,
         play: ultimePlay,
         ranks: (s: UltimeState) => ultimeOver(s) ? duelRanks(s.winner) : null,
     },
     quatre: {
         name: "Quatre en ligne",
-        seats: 2,
+        minSeats: 2,
+        maxSeats: 2,
         start: quatreStart,
         play: quatrePlay,
         ranks: (s: QuatreState) => quatreOver(s) ? duelRanks(s.winner) : null,
+    },
+    yams: {
+        name: "Yams",
+        minSeats: 2,
+        maxSeats: 6,
+        start: yamsStart,
+        play: (s: YamsState, seat: number, move: unknown) => yamsPlay(s, seat, move, max => randomInt(max)),
+        ranks: yamsRanks,
+        points: (s: YamsState) => s.sheets.map(yamsTotal),
     },
 } as const;
 
@@ -90,7 +107,8 @@ export type RoomPhase = "lobby" | "playing";
 export type RoomResult = {
     id: number;
     game: RoomGameCode;
-    players: { id: string; name: string; avatar: string | null; rank: number }[];
+    // points : total du joueur dans les jeux à score (Yams), null sinon
+    players: { id: string; name: string; avatar: string | null; seat: number; rank: number; points: number | null }[];
     audience: string[];
     // fin de la partie (le plateau final, montré avec le résultat)
     state: unknown;
@@ -120,8 +138,9 @@ export type RoomView = {
     code: string;
     game: RoomGameCode;
     phase: RoomPhase;
-    // places du jeu choisi
+    // places du jeu choisi (au plus), et nombre de joueurs pour lancer (au moins)
     capacity: number;
+    minPlayers: number;
     version: number;
     // moi (null : pas encore entré dans le salon, on ne voit que l'aperçu)
     you: string | null;
@@ -206,7 +225,7 @@ export function createRooms(now: () => number = Date.now) {
     // données aux spectateurs dans l'ordre d'arrivée)
     function fillSeats(room: Room) {
         if (room.phase !== "lobby") return;
-        const capacity = ROOM_GAMES[room.game].seats;
+        const capacity = ROOM_GAMES[room.game].maxSeats;
         room.seats = room.seats.filter(id => room.members.some(m => m.id === id)).slice(0, capacity);
         for (const m of room.members) {
             if (room.seats.length >= capacity) break;
@@ -232,7 +251,8 @@ export function createRooms(now: () => number = Date.now) {
 
     function view(room: Room, member: Member | undefined): RoomView {
         return {
-            code: room.code, game: room.game, phase: room.phase, capacity: ROOM_GAMES[room.game].seats, version: room.version, you: member?.id ?? null, hostId: room.hostId,
+            code: room.code, game: room.game, phase: room.phase, capacity: ROOM_GAMES[room.game].maxSeats,
+            minPlayers: ROOM_GAMES[room.game].minSeats, version: room.version, you: member?.id ?? null, hostId: room.hostId,
             members: room.members.map(m => ({
                 id: m.id, name: m.name, avatar: m.avatar, account: m.userId !== null, online: m.online,
                 seat: room.seats.includes(m.id) ? room.seats.indexOf(m.id) : null,
@@ -337,9 +357,10 @@ export function createRooms(now: () => number = Date.now) {
             room.state = next;
             const ranks = game.ranks(next);
             if (ranks) {
+                const points = game.points?.(next);
                 const players = room.seats.map((id, seat) => {
                     const m = room.members.find(x => x.id === id)!;
-                    return {id, name: m.name, avatar: m.avatar, rank: ranks[seat]!};
+                    return {id, name: m.name, avatar: m.avatar, seat, rank: ranks[seat]!, points: points?.[seat] ?? null};
                 }).sort((x, y) => x.rank - y.rank);
                 // tout le monde premier : match nul ; sinon une victoire de plus pour chaque premier
                 if (players.every(p => p.rank === 1)) room.draws++;
@@ -370,12 +391,12 @@ export function createRooms(now: () => number = Date.now) {
             const room = find(code);
             host(room, token);
             if (room.phase !== "lobby") throw new RoomError("La partie est déjà lancée");
-            const game = ROOM_GAMES[room.game];
-            if (room.members.length < game.seats) throw new RoomError(`Il faut ${game.seats} joueurs pour lancer la partie`);
+            const game = ROOM_GAMES[room.game] as SeatGame<unknown>;
             fillSeats(room);
+            if (room.seats.length < game.minSeats) throw new RoomError(`Il faut au moins ${game.minSeats} joueurs pour lancer la partie`);
             room.phase = "playing";
             room.result = null;
-            room.state = game.start(room.round);
+            room.state = game.start(room.round, room.seats.length);
             touch(room);
         },
 
