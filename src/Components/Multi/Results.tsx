@@ -1,8 +1,7 @@
 import {FaTrophy} from "react-icons/fa";
-import type {MorpionState} from "../../../backend/src/utils/morpion.ts";
 import type {RoomResult} from "../../Services/multi.service.ts";
 import Avatar from "../Avatar/Avatar.tsx";
-import {MorpionBoard} from "./Morpion.tsx";
+import {GameBoard} from "./GameBoard.tsx";
 
 /**
  * Fin de partie, pour ceux qui étaient dans le salon :
@@ -22,7 +21,7 @@ export default function Results({result, you, onBack}: ResultsProps) {
     const winners = players.filter(p => p.rank === 1);
     const iWon = winners.some(p => p.id === you) && !allFirst;
 
-    const board = result.game === "morpion" && <MorpionBoard state={result.state as MorpionState} small/>;
+    const board = <div className={`multi-results-board game-${result.game}`}><GameBoard game={result.game} state={result.state} small/></div>;
 
     if (players.length <= 2) {
         const winner = winners[0];

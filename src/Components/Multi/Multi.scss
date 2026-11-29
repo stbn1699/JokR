@@ -648,3 +648,199 @@ $panel   : #02061735;
 
 	.morpion-cell { border-radius : 6px; }
 }
+
+// Quatre en ligne : jetons jaunes (place 0) et rouges (place 1)
+$yellow : #ffdf88;
+$red    : #f8a4a4;
+
+.game-quatre {
+	.multi-player.seat-0 { border-color : $yellow; }
+
+	.multi-player.seat-1 { border-color : $red; }
+
+	.seat-0 .multi-seat { color : $yellow; }
+
+	.seat-1 .multi-seat { color : $red; }
+}
+
+.duel-play {
+	display        : flex;
+	flex-direction : column;
+	align-items    : center;
+	gap            : 1rem;
+	width          : 100%;
+}
+
+.multi-results-board { display : flex; justify-content : center; width : 100%; }
+
+// Morpion ultime
+.ultime-board {
+	display               : grid;
+	grid-template-columns : repeat(3, minmax(0, 1fr));
+	grid-template-rows    : repeat(3, minmax(0, 1fr));
+	gap                   : 10px;
+	width                 : min(32rem, 100%);
+	aspect-ratio          : 1;
+	padding               : 10px;
+	border-radius         : 16px;
+	background            : #f9fafb;
+
+	&.small {
+		width   : min(14rem, 100%);
+		gap     : 4px;
+		padding : 4px;
+	}
+}
+
+.ultime-small {
+	position              : relative;
+	display               : grid;
+	grid-template-columns : repeat(3, minmax(0, 1fr));
+	grid-template-rows    : repeat(3, minmax(0, 1fr));
+	gap                   : 3px;
+	padding               : 3px;
+	border-radius         : 8px;
+	background            : #94a3b8;
+	transition            : background 0.15s ease, box-shadow 0.15s ease;
+
+	&.playable {
+		background : $gold;
+		box-shadow : 0 0 0 3px $gold;
+	}
+
+	&.line { background : #b45309; }
+
+	&.full { opacity : 0.6; }
+
+	.small & {
+		gap           : 1px;
+		padding       : 1px;
+		border-radius : 4px;
+	}
+}
+
+.ultime-cell {
+	display         : flex;
+	align-items     : center;
+	justify-content : center;
+	padding         : 0;
+	border          : none;
+	border-radius   : 4px;
+	background      : #1e293b;
+	cursor          : default;
+
+	&.playable {
+		cursor : pointer;
+
+		&:hover { background : #334155; }
+	}
+
+	&.last { box-shadow : inset 0 0 0 2px $gold; }
+
+	&:disabled { color : inherit; }
+
+	.morpion-mark { width : 85%; height : 85%; stroke-width : 14; }
+
+	.small & { border-radius : 1px; }
+}
+
+// petite grille gagnée : recouverte par le signe de son gagnant
+.ultime-owner {
+	position        : absolute;
+	inset           : 0;
+	display         : flex;
+	align-items     : center;
+	justify-content : center;
+	border-radius   : 8px;
+	background      : rgba(15, 23, 42, 0.82);
+	pointer-events  : none;
+
+	.morpion-mark { width : 85%; height : 85%; stroke-width : 10; }
+}
+
+// Quatre en ligne
+.quatre-board {
+	display               : grid;
+	grid-template-columns : repeat(7, minmax(0, 1fr));
+	gap                   : 4px;
+	width                 : min(30rem, 100%);
+	padding               : 8px;
+	border-radius         : 16px;
+	background            : #2563eb;
+
+	// place pour le jeton qui attend au-dessus des colonnes
+	&:not(.small) { margin-top : 2rem; }
+
+	&.small {
+		width   : min(14rem, 100%);
+		gap     : 2px;
+		padding : 4px;
+	}
+}
+
+.quatre-col {
+	position       : relative;
+	display        : flex;
+	flex-direction : column;
+	gap            : 4px;
+	padding        : 0;
+	border         : none;
+	border-radius  : 999px;
+	background     : transparent;
+	cursor         : default;
+
+	&.playable {
+		cursor : pointer;
+
+		&:hover { background : rgba(255, 255, 255, 0.15); }
+
+		&:hover .quatre-ghost { opacity : 0.85; }
+	}
+
+	.small & { gap : 2px; }
+}
+
+// jeton qui attend au-dessus de la colonne survolée
+.quatre-ghost {
+	position      : absolute;
+	top           : -2.6rem;
+	left          : 8%;
+	width         : 84%;
+	aspect-ratio  : 1;
+	border        : 3px solid #020617;
+	border-radius : 50%;
+	opacity       : 0;
+	transition    : opacity 0.12s ease;
+}
+
+.quatre-hole {
+	display       : flex;
+	aspect-ratio  : 1;
+	border-radius : 50%;
+	background    : #0f172a;
+}
+
+.quatre-disc {
+	width         : 100%;
+	height        : 100%;
+	border        : 3px solid #020617;
+	border-radius : 50%;
+
+	// le dernier jeton tombe du haut de la colonne (--drop : rangée d'arrivée, à partir de 1)
+	&.last { animation : quatre-drop calc(0.08s * var(--drop, 1) + 0.12s) ease-in; }
+
+	.small & { border-width : 1px; animation : none; }
+}
+
+.quatre-disc.seat-0, .quatre-ghost.seat-0 { background : $yellow; }
+
+.quatre-disc.seat-1, .quatre-ghost.seat-1 { background : $red; }
+
+@keyframes quatre-drop {
+	from { transform : translateY(calc(-110% * var(--drop, 1))); }
+	to { transform : none; }
+}
+
+.quatre-board.over .quatre-hole:not(.line) .quatre-disc { opacity : 0.45; }
+
+.quatre-hole.line .quatre-disc { box-shadow : 0 0 0 3px #f9fafb inset; }

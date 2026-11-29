@@ -6,7 +6,7 @@ import {api} from "../api/api.ts";
  * Le pseudo d'invité est aussi retenu pour la prochaine fois.
  */
 
-export type RoomGameCode = "morpion";
+export type RoomGameCode = "morpion" | "ultime" | "quatre";
 
 export type RoomMember = { id: string; name: string; avatar: string | null; account: boolean; online: boolean; seat: number | null };
 

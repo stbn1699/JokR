@@ -1,5 +1,10 @@
 import {randomBytes, randomInt, randomUUID} from "node:crypto";
 import {morpionOver, morpionPlay, morpionStart, type MorpionState} from "../utils/morpion.js";
+import {ultimeOver, ultimePlay, ultimeStart, type UltimeState} from "../utils/morpionUltime.js";
+import {quatreOver, quatrePlay, quatreStart, type QuatreState} from "../utils/quatreEnLigne.js";
+
+// Place de chaque joueur d'un 1 contre 1 fini : [1, 1] match nul, sinon le gagnant premier
+const duelRanks = (winner: 0 | 1 | null) => winner === null ? [1, 1] : winner === 0 ? [1, 2] : [2, 1];
 
 /*
  * Salons de l'onglet Multijoueur, gardés en mémoire (un redémarrage du serveur les ferme).
@@ -18,14 +23,38 @@ import {morpionOver, morpionPlay, morpionStart, type MorpionState} from "../util
  * - Un salon sans activité depuis IDLE_MS, ou vide, est fermé.
  */
 
+// Jeu à places : règles pures, l'état de la partie est gardé par le salon
+type SeatGame<S> = {
+    name: string;
+    seats: number;
+    start: (round: number) => S;
+    // null : coup refusé
+    play: (state: S, seat: number, move: unknown) => S | null;
+    // place de chaque joueur une fois la partie finie (1 : premier, ex æquo possibles), null tant qu'elle continue
+    ranks: (state: S) => number[] | null;
+};
+
 export const ROOM_GAMES = {
     morpion: {
         name: "Morpion",
         seats: 2,
         start: morpionStart,
         play: morpionPlay,
-        // place de chaque joueur (1 : premier, ex æquo possibles) une fois la partie finie, null tant qu'elle continue
-        ranks: (s: MorpionState) => !morpionOver(s) ? null : s.winner === null ? [1, 1] : s.winner === 0 ? [1, 2] : [2, 1],
+        ranks: (s: MorpionState) => morpionOver(s) ? duelRanks(s.winner) : null,
+    },
+    ultime: {
+        name: "Morpion ultime",
+        seats: 2,
+        start: ultimeStart,
+        play: ultimePlay,
+        ranks: (s: UltimeState) => ultimeOver(s) ? duelRanks(s.winner) : null,
+    },
+    quatre: {
+        name: "Quatre en ligne",
+        seats: 2,
+        start: quatreStart,
+        play: quatrePlay,
+        ranks: (s: QuatreState) => quatreOver(s) ? duelRanks(s.winner) : null,
     },
 } as const;
 
@@ -302,8 +331,8 @@ export function createRooms(now: () => number = Date.now) {
             const seat = room.seats.indexOf(member.id);
             if (seat < 0) throw new RoomError("Tu regardes la partie, tu ne joues pas");
             if (room.phase !== "playing" || room.state === null) throw new RoomError("La partie n'a pas commencé");
-            const game = ROOM_GAMES[room.game];
-            const next = game.play(room.state as never, seat, move);
+            const game = ROOM_GAMES[room.game] as SeatGame<unknown>;
+            const next = game.play(room.state, seat, move);
             if (!next) throw new RoomError("Coup impossible");
             room.state = next;
             const ranks = game.ranks(next);

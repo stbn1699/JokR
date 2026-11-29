@@ -1,0 +1,26 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip_quatre)">
+<rect width="512" height="512" rx="50" fill="#88C9FF"/>
+<circle cx="56" cy="56" r="62" fill="white" stroke="black" stroke-width="10"/>
+<circle cx="200" cy="56" r="62" fill="white" stroke="black" stroke-width="10"/>
+<circle cx="344" cy="56" r="62" fill="white" stroke="black" stroke-width="10"/>
+<circle cx="488" cy="56" r="62" fill="#F8A4A4" stroke="black" stroke-width="10"/>
+<circle cx="56" cy="200" r="62" fill="white" stroke="black" stroke-width="10"/>
+<circle cx="200" cy="200" r="62" fill="white" stroke="black" stroke-width="10"/>
+<circle cx="344" cy="200" r="62" fill="#FFDF88" stroke="black" stroke-width="10"/>
+<circle cx="488" cy="200" r="62" fill="#F8A4A4" stroke="black" stroke-width="10"/>
+<circle cx="56" cy="344" r="62" fill="white" stroke="black" stroke-width="10"/>
+<circle cx="200" cy="344" r="62" fill="#FFDF88" stroke="black" stroke-width="10"/>
+<circle cx="344" cy="344" r="62" fill="#F8A4A4" stroke="black" stroke-width="10"/>
+<circle cx="488" cy="344" r="62" fill="#FFDF88" stroke="black" stroke-width="10"/>
+<circle cx="56" cy="488" r="62" fill="#FFDF88" stroke="black" stroke-width="10"/>
+<circle cx="200" cy="488" r="62" fill="#F8A4A4" stroke="black" stroke-width="10"/>
+<circle cx="344" cy="488" r="62" fill="#FFDF88" stroke="black" stroke-width="10"/>
+<circle cx="488" cy="488" r="62" fill="#F8A4A4" stroke="black" stroke-width="10"/>
+</g>
+<defs>
+<clipPath id="clip_quatre">
+<rect width="512" height="512" rx="50" fill="white"/>
+</clipPath>
+</defs>
+</svg>

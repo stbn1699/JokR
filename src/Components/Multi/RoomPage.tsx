@@ -3,12 +3,11 @@ import {useEffect, useRef, useState} from "react";
 import {Link, useNavigate, useParams} from "react-router-dom";
 import {FaCheck, FaDoorOpen, FaLink, FaSignOutAlt} from "react-icons/fa";
 import {useAuth} from "../../Context/authContext.ts";
-import {multiService, type RoomView} from "../../Services/multi.service.ts";
-import type {MorpionState} from "../../../backend/src/utils/morpion.ts";
+import {multiService, type RoomGameCode, type RoomView} from "../../Services/multi.service.ts";
 import Avatar from "../Avatar/Avatar.tsx";
 import IdentityForm from "./IdentityForm.tsx";
 import {useRoom} from "./useRoom.ts";
-import Morpion from "./Morpion.tsx";
+import DuelPlay from "./GameBoard.tsx";
 import Lobby from "./Lobby.tsx";
 import Results from "./Results.tsx";
 import {multiGameName} from "./multiGames.ts";
@@ -27,7 +26,7 @@ export default function RoomPage() {
     const code = (useParams().code ?? "").toUpperCase();
     const navigate = useNavigate();
     const {isLoggedIn, username} = useAuth();
-    const {room, closed, offline, refresh} = useRoom<MorpionState>(code);
+    const {room, closed, offline, refresh} = useRoom<{ turn: 0 | 1 }>(code);
     const [joinError, setJoinError] = useState<string | null>(null);
     const joining = useRef(false);
     // dernier résultat refermé (« Retour au salon »)
@@ -77,14 +76,14 @@ export default function RoomPage() {
     };
 
     return (
-        <main className="multi-room">
+        <main className={`multi-room game-${room.game}`}>
             <RoomBar room={room} offline={offline} onLeave={leave}/>
             {room.phase === "lobby" && room.result && room.result.audience.includes(room.you) && seenResult !== room.result.id ? (
                 <Results result={room.result} you={room.you} onBack={() => setSeenResult(room.result!.id)}/>
             ) : room.phase === "lobby" ? <Lobby room={room}/> : (
                 <>
                     <Players room={room}/>
-                    {room.game === "morpion" && <Morpion room={room as RoomView<MorpionState>}/>}
+                    <DuelPlay room={room}/>
                 </>
             )}
         </main>
@@ -123,8 +122,8 @@ function RoomBar({room, offline, onLeave}: { room: RoomView; offline: boolean; o
     );
 }
 
-// signes des places (morpion : croix puis rond)
-const SEAT_LABELS = ["✕", "◯"];
+// signes des places : croix puis rond (morpions), jeton jaune puis rouge (quatre en ligne)
+const SEAT_LABELS: Record<RoomGameCode, string[]> = {morpion: ["✕", "◯"], ultime: ["✕", "◯"], quatre: ["●", "●"]};
 
 function Players({room}: { room: RoomView }) {
     const seated = room.seats.map(id => room.members.find(m => m.id === id) ?? null);
@@ -133,7 +132,7 @@ function Players({room}: { room: RoomView }) {
         <section className="multi-players" aria-label="Joueurs">
             {seated.map((m, seat) => (
                 <div key={seat} className={`multi-player seat-${seat} ${m ? "" : "empty"}`}>
-                    <span className="multi-seat" aria-label={seat === 0 ? "Croix" : "Rond"}>{SEAT_LABELS[seat]}</span>
+                    <span className="multi-seat" aria-label={room.game === "quatre" ? (seat === 0 ? "Jetons jaunes" : "Jetons rouges") : seat === 0 ? "Croix" : "Rond"}>{SEAT_LABELS[room.game][seat]}</span>
                     {m ? (
                         <>
                             <Avatar seed={m.avatar} fallback={m.name} size={2.4}/>
