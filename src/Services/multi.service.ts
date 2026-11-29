@@ -1,0 +1,143 @@
+import {api} from "../api/api.ts";
+
+/**
+ * Onglet Multijoueur : salons à code (voir backend/src/routes/Multi.routes.ts).
+ * Le jeton de chaque salon rejoint est gardé dans le navigateur (localStorage) et envoyé dans `X-Room-Token`.
+ * Le pseudo d'invité est aussi retenu pour la prochaine fois.
+ */
+
+export type RoomGameCode = "morpion";
+
+export type RoomMember = { id: string; name: string; avatar: string | null; account: boolean; online: boolean; seat: number | null };
+
+// Dernière partie finie : classement (du premier au dernier, ex æquo possibles), membres présents à la fin, plateau final
+export type RoomResult<S = unknown> = {
+    id: number;
+    game: RoomGameCode;
+    players: { id: string; name: string; avatar: string | null; rank: number }[];
+    audience: string[];
+    state: S;
+};
+
+export type RoomView<S = unknown> = {
+    code: string;
+    game: RoomGameCode;
+    // salon d'attente (le chef choisit le jeu et lance) ou partie en cours
+    phase: "lobby" | "playing";
+    // places du jeu choisi (nombre de joueurs maximum)
+    capacity: number;
+    version: number;
+    you: string | null;
+    hostId: string;
+    members: RoomMember[];
+    // joueurs sélectionnés (salon d'attente) ou à leur place (partie), dans l'ordre des places
+    seats: string[];
+    state: S | null;
+    round: number;
+    scores: Record<string, number>;
+    draws: number;
+    result: RoomResult<S> | null;
+};
+
+const TOKENS_KEY = "multiRooms";
+const NAME_KEY = "multiGuestName";
+
+function readTokens(): Record<string, string> {
+    try {
+        const raw = JSON.parse(localStorage.getItem(TOKENS_KEY) ?? "{}") as unknown;
+        return raw && typeof raw === "object" ? raw as Record<string, string> : {};
+    } catch {
+        return {};
+    }
+}
+
+function writeTokens(tokens: Record<string, string>) {
+    try {
+        // on ne garde que les 20 derniers salons
+        const entries = Object.entries(tokens).slice(-20);
+        localStorage.setItem(TOKENS_KEY, JSON.stringify(Object.fromEntries(entries)));
+    } catch {
+        // stockage indisponible : le salon sera perdu en rechargeant la page
+    }
+}
+
+export const roomToken = (code: string): string | null => readTokens()[code] ?? null;
+
+function saveToken(code: string, token: string) {
+    const tokens = readTokens();
+    delete tokens[code];
+    writeTokens({...tokens, [code]: token});
+}
+
+export function forgetRoom(code: string) {
+    const tokens = readTokens();
+    delete tokens[code];
+    writeTokens(tokens);
+}
+
+export function savedGuestName(): string {
+    try {
+        return localStorage.getItem(NAME_KEY) ?? "";
+    } catch {
+        return "";
+    }
+}
+
+function rememberGuestName(name: string | undefined) {
+    if (!name) return;
+    try {
+        localStorage.setItem(NAME_KEY, name);
+    } catch {
+        // pas grave
+    }
+}
+
+const json = (body: unknown) => ({body: JSON.stringify(body), headers: {"Content-Type": "application/json"}});
+
+const tokenHeader = (code: string): Record<string, string> => {
+    const token = roomToken(code);
+    return token ? {"X-Room-Token": token} : {};
+};
+
+function post(code: string, action: string, body: unknown = {}): Promise<void> {
+    const {headers, ...rest} = json(body);
+    return api<void>(`/multi/rooms/${code}/${action}`, {method: "POST", ...rest, headers: {...headers, ...tokenHeader(code)}});
+}
+
+export const multiService = {
+    // Nouveau salon, `game` présélectionné ; `name` : pseudo d'un invité (ignoré pour un joueur connecté)
+    async create(game: RoomGameCode, name?: string): Promise<string> {
+        const {code, token} = await api<{ code: string; token: string }>("/multi/rooms", {method: "POST", ...json({game, name})});
+        saveToken(code, token);
+        rememberGuestName(name);
+        return code;
+    },
+
+    async join(code: string, name?: string): Promise<void> {
+        const {headers, ...rest} = json({name});
+        const {token} = await api<{ token: string }>(`/multi/rooms/${code}/join`, {method: "POST", ...rest, headers: {...headers, ...tokenHeader(code)}});
+        saveToken(code, token);
+        rememberGuestName(name);
+    },
+
+    // `since` : attend une version plus récente (attente longue côté serveur)
+    room<S>(code: string, since: number | null, signal?: AbortSignal): Promise<RoomView<S>> {
+        return api<RoomView<S>>(`/multi/rooms/${code}${since === null ? "" : `?v=${since}`}`, {headers: tokenHeader(code)}, signal);
+    },
+
+    // chef du salon
+    choose: (code: string, game: RoomGameCode) => post(code, "game", {game}),
+    start: (code: string) => post(code, "start"),
+    toLobby: (code: string) => post(code, "lobby"),
+    swap: (code: string, player: string, spectator: string) => post(code, "swap", {player, spectator}),
+
+    play: (code: string, move: unknown) => post(code, "play", {move}),
+
+    async leave(code: string): Promise<void> {
+        try {
+            await post(code, "leave");
+        } finally {
+            forgetRoom(code);
+        }
+    },
+};

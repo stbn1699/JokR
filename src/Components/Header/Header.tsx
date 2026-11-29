@@ -3,7 +3,7 @@
  *
  * Affiche en haut de chaque page :
  * - Le logo JokR (cliquable pour retourner à l'accueil)
- * - Au centre, les catégories de jeux seulement : Puzzle (accueil, défis du jour compris), Hasard, Quizz et Social.
+ * - Au centre, les catégories de jeux seulement : Puzzle (accueil, défis du jour compris), Hasard, Quizz, Multijoueur et Social.
  *   Un point orange sur Puzzle tant que le joueur n'a pas fini les défis du jour, et sur Hasard tant qu'il n'a pas
  *   lancé la roue du jour. Sur Social, tant qu'un message d'ami·e n'est pas lu.
  * - Connecté : niveau (étoile bleue + petite barre d'XP), crédits (vers la boutique ; au survol, « Obtenir plus de
@@ -46,6 +46,7 @@ const TABS = [
     {label: "Puzzle", to: "/", match: (path: string) => path === "/" || path.startsWith("/playgame") || path.startsWith("/defi")},
     {label: "Hasard", to: "/hasard", match: (path: string) => path.startsWith("/hasard")},
     {label: "Quizz", to: "/quizz", match: (path: string) => path.startsWith("/quizz")},
+    {label: "Multijoueur", to: "/multijoueur", match: (path: string) => path.startsWith("/multijoueur")},
     {label: "Social", to: "/social", match: (path: string) => path.startsWith("/social")},
 ];
 

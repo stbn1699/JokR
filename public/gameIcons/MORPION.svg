@@ -1,0 +1,21 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip_morpion)">
+<rect width="512" height="512" rx="50" fill="white"/>
+<rect x="0" y="0" width="171" height="171" fill="#FFDF88"/>
+<rect x="171" y="171" width="170" height="170" fill="#FFDF88"/>
+<rect x="341" y="341" width="171" height="171" fill="#FFDF88"/>
+<path d="M171 -10V522M341 -10V522M-10 171H522M-10 341H522" stroke="black" stroke-width="10"/>
+<path d="M-18 -60H18V-18H60V18H18V60H-18V18H-60V-18H-18Z" transform="translate(86 86) rotate(45)" fill="#88C9FF" stroke="black" stroke-width="10" stroke-linejoin="round"/>
+<path d="M-18 -60H18V-18H60V18H18V60H-18V18H-60V-18H-18Z" transform="translate(256 256) rotate(45)" fill="#88C9FF" stroke="black" stroke-width="10" stroke-linejoin="round"/>
+<path d="M-18 -60H18V-18H60V18H18V60H-18V18H-60V-18H-18Z" transform="translate(426 426) rotate(45)" fill="#88C9FF" stroke="black" stroke-width="10" stroke-linejoin="round"/>
+<circle cx="426" cy="86" r="50" fill="#FF88C9" stroke="black" stroke-width="10"/>
+<circle cx="426" cy="86" r="20" fill="white" stroke="black" stroke-width="10"/>
+<circle cx="86" cy="256" r="50" fill="#FF88C9" stroke="black" stroke-width="10"/>
+<circle cx="86" cy="256" r="20" fill="white" stroke="black" stroke-width="10"/>
+</g>
+<defs>
+<clipPath id="clip_morpion">
+<rect width="512" height="512" rx="50" fill="white"/>
+</clipPath>
+</defs>
+</svg>

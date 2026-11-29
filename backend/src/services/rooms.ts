@@ -1,0 +1,405 @@
+import {randomBytes, randomInt, randomUUID} from "node:crypto";
+import {morpionOver, morpionPlay, morpionStart, type MorpionState} from "../utils/morpion.js";
+
+/*
+ * Salons de l'onglet Multijoueur, gardés en mémoire (un redémarrage du serveur les ferme).
+ * - Un salon a un code de 5 caractères (lien /multijoueur/<code>), un chef (celui qui l'a créé, puis le plus ancien
+ *   membre s'il s'en va) et un jeu choisi (présélectionné à la création, le chef en change dans le salon d'attente).
+ * - Membres : joueurs connectés (leur compte : pseudo et icône) ou invités (un pseudo). Chacun reçoit un jeton secret
+ *   qui l'identifie dans ce salon (gardé par le navigateur) ; un joueur connecté retrouve sa place depuis un autre appareil.
+ * - Salon d'attente (phase « lobby ») : on se retrouve, le chef choisit le jeu et lance la partie quand il y a assez
+ *   de monde. Les places du jeu (`seats`) vont aux premiers arrivés, les autres sont spectateurs ; le chef peut échanger
+ *   un joueur et un spectateur. Les spectateurs regardent la partie.
+ * - En partie : le chef peut ramener tout le monde au salon d'attente (partie arrêtée, sans résultat). Un joueur qui
+ *   s'en va en pleine partie ramène aussi le salon en attente.
+ * - Partie finie : le salon revient au salon d'attente avec le résultat (`result` : classement des joueurs). Ceux qui
+ *   étaient là voient le podium (ou le vainqueur en 1 contre 1), puis reviennent au salon ; le chef relance quand il veut.
+ * - Chaque changement augmente `version` : les clients attendent la suivante (GET en attente longue, voir `wait`).
+ * - Un salon sans activité depuis IDLE_MS, ou vide, est fermé.
+ */
+
+export const ROOM_GAMES = {
+    morpion: {
+        name: "Morpion",
+        seats: 2,
+        start: morpionStart,
+        play: morpionPlay,
+        // place de chaque joueur (1 : premier, ex æquo possibles) une fois la partie finie, null tant qu'elle continue
+        ranks: (s: MorpionState) => !morpionOver(s) ? null : s.winner === null ? [1, 1] : s.winner === 0 ? [1, 2] : [2, 1],
+    },
+} as const;
+
+export type RoomGameCode = keyof typeof ROOM_GAMES;
+export const isRoomGame = (v: unknown): v is RoomGameCode => typeof v === "string" && v in ROOM_GAMES;
+
+const CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const CODE_LENGTH = 5;
+export const IDLE_MS = 2 * 60 * 60 * 1000;
+// sans nouvelles depuis ce délai : affiché hors ligne
+export const ONLINE_MS = 30_000;
+export const WAIT_MS = 25_000;
+const MAX_ROOMS = 5_000;
+const MAX_MEMBERS = 12;
+export const NAME_MIN = 2;
+export const NAME_MAX = 16;
+
+export type Identity = { userId: string; name: string; avatar: string | null } | { userId: null; name: string };
+
+type Member = {
+    id: string;
+    token: string;
+    name: string;
+    userId: string | null;
+    avatar: string | null;
+    lastSeen: number;
+    online: boolean;
+};
+
+export type RoomPhase = "lobby" | "playing";
+
+// Fin d'une partie : classement (du premier au dernier) et membres présents à ce moment (ils voient le podium)
+export type RoomResult = {
+    id: number;
+    game: RoomGameCode;
+    players: { id: string; name: string; avatar: string | null; rank: number }[];
+    audience: string[];
+    // fin de la partie (le plateau final, montré avec le résultat)
+    state: unknown;
+};
+
+type Room = {
+    code: string;
+    game: RoomGameCode;
+    phase: RoomPhase;
+    hostId: string;
+    members: Member[];
+    // joueurs (sélectionnés au salon d'attente, à leur place en partie), dans l'ordre des places
+    seats: string[];
+    state: unknown;
+    round: number;
+    // victoires par membre, et matchs nuls
+    scores: Record<string, number>;
+    draws: number;
+    result: RoomResult | null;
+    version: number;
+    updatedAt: number;
+};
+
+export type RoomMemberView = { id: string; name: string; avatar: string | null; account: boolean; online: boolean; seat: number | null };
+
+export type RoomView = {
+    code: string;
+    game: RoomGameCode;
+    phase: RoomPhase;
+    // places du jeu choisi
+    capacity: number;
+    version: number;
+    // moi (null : pas encore entré dans le salon, on ne voit que l'aperçu)
+    you: string | null;
+    hostId: string;
+    members: RoomMemberView[];
+    // joueurs (sélectionnés au salon d'attente, à leur place en partie), dans l'ordre des places
+    seats: string[];
+    state: unknown;
+    round: number;
+    scores: Record<string, number>;
+    draws: number;
+    // dernière partie finie (null : aucune, ou une nouvelle partie a été lancée depuis)
+    result: RoomResult | null;
+};
+
+export class RoomError extends Error {
+    constructor(message: string, readonly status = 400) {
+        super(message);
+    }
+}
+
+// Pseudo d'un invité : espaces resserrés, lettres, chiffres et quelques signes ; null s'il ne convient pas
+export function cleanName(value: unknown): string | null {
+    if (typeof value !== "string") return null;
+    const name = value.normalize("NFC").replace(/\s+/g, " ").trim();
+    if (name.length < NAME_MIN || name.length > NAME_MAX) return null;
+    return /^[\p{L}\p{N} _.'-]+$/u.test(name) ? name : null;
+}
+
+export const cleanCode = (value: unknown): string | null => {
+    if (typeof value !== "string") return null;
+    const code = value.trim().toUpperCase();
+    return code.length === CODE_LENGTH && [...code].every(c => CODE_LETTERS.includes(c)) ? code : null;
+};
+
+type Waiter = { version: number; resolve: () => void };
+
+export function createRooms(now: () => number = Date.now) {
+    const rooms = new Map<string, Room>();
+    const waiters = new Map<string, Set<Waiter>>();
+
+    function touch(room: Room) {
+        room.version++;
+        room.updatedAt = now();
+        const list = waiters.get(room.code);
+        if (!list) return;
+        waiters.delete(room.code);
+        for (const w of list) w.resolve();
+    }
+
+    function newCode(): string {
+        for (;;) {
+            const code = Array.from({length: CODE_LENGTH}, () => CODE_LETTERS[randomInt(CODE_LETTERS.length)]).join("");
+            if (!rooms.has(code)) return code;
+        }
+    }
+
+    function find(code: string): Room {
+        const room = rooms.get(code);
+        if (!room) throw new RoomError("Ce salon n'existe pas ou a été fermé", 404);
+        return room;
+    }
+
+    function memberByToken(room: Room, token: string | null): Member | undefined {
+        return token ? room.members.find(m => m.token === token) : undefined;
+    }
+
+    function me(room: Room, token: string | null): Member {
+        const member = memberByToken(room, token);
+        if (!member) throw new RoomError("Tu n'es pas dans ce salon", 403);
+        member.lastSeen = now();
+        return member;
+    }
+
+    function host(room: Room, token: string | null): Member {
+        const member = me(room, token);
+        if (member.id !== room.hostId) throw new RoomError("Seul le chef du salon peut faire ça", 403);
+        return member;
+    }
+
+    // Salon d'attente : places à jour (membres partis retirés, en trop si le jeu a moins de places, places libres
+    // données aux spectateurs dans l'ordre d'arrivée)
+    function fillSeats(room: Room) {
+        if (room.phase !== "lobby") return;
+        const capacity = ROOM_GAMES[room.game].seats;
+        room.seats = room.seats.filter(id => room.members.some(m => m.id === id)).slice(0, capacity);
+        for (const m of room.members) {
+            if (room.seats.length >= capacity) break;
+            if (!room.seats.includes(m.id)) room.seats.push(m.id);
+        }
+    }
+
+    // Retour au salon d'attente : les joueurs restent sélectionnés
+    function toLobby(room: Room) {
+        room.phase = "lobby";
+        room.state = null;
+        fillSeats(room);
+    }
+
+    function addMember(room: Room, identity: Identity): Member {
+        const member: Member = {
+            id: randomUUID(), token: randomBytes(24).toString("base64url"), name: identity.name,
+            userId: identity.userId, avatar: identity.userId ? identity.avatar : null, lastSeen: now(), online: true,
+        };
+        room.members.push(member);
+        return member;
+    }
+
+    function view(room: Room, member: Member | undefined): RoomView {
+        return {
+            code: room.code, game: room.game, phase: room.phase, capacity: ROOM_GAMES[room.game].seats, version: room.version, you: member?.id ?? null, hostId: room.hostId,
+            members: room.members.map(m => ({
+                id: m.id, name: m.name, avatar: m.avatar, account: m.userId !== null, online: m.online,
+                seat: room.seats.includes(m.id) ? room.seats.indexOf(m.id) : null,
+            })),
+            seats: room.seats, state: room.state, round: room.round, scores: room.scores, draws: room.draws,
+            result: room.result,
+        };
+    }
+
+    function remove(room: Room, member: Member) {
+        room.members = room.members.filter(m => m !== member);
+        delete room.scores[member.id];
+        if (room.members.length === 0) {
+            rooms.delete(room.code);
+            touch(room);
+            return;
+        }
+        // un joueur en moins : retour au salon d'attente (la manche en cours ne compte pas)
+        if (room.seats.includes(member.id)) toLobby(room);
+        else fillSeats(room);
+        if (room.hostId === member.id) room.hostId = room.members[0]!.id;
+        touch(room);
+    }
+
+    return {
+        create(game: RoomGameCode, identity: Identity): { code: string; token: string } {
+            if (rooms.size >= MAX_ROOMS) throw new RoomError("Trop de salons ouverts en ce moment, réessaie dans un moment", 503);
+            const code = newCode();
+            const room: Room = {
+                code, game, phase: "lobby", hostId: "", members: [], seats: [], state: null, round: 0,
+                scores: {}, draws: 0, result: null, version: 1, updatedAt: now(),
+            };
+            const member = addMember(room, identity);
+            room.hostId = member.id;
+            fillSeats(room);
+            rooms.set(code, room);
+            return {code, token: member.token};
+        },
+
+        // Entrer dans le salon ; déjà dedans (même jeton, ou même compte) : on garde sa place
+        join(code: string, identity: Identity, token: string | null): { token: string } {
+            const room = find(code);
+            const known = memberByToken(room, token)
+                ?? (identity.userId ? room.members.find(m => m.userId === identity.userId) : undefined);
+            if (known) {
+                known.lastSeen = now();
+                return {token: known.token};
+            }
+            if (room.members.length >= MAX_MEMBERS) throw new RoomError("Ce salon est complet");
+            const taken = identity.name.toLocaleLowerCase("fr");
+            if (room.members.some(m => m.name.toLocaleLowerCase("fr") === taken)) {
+                throw new RoomError(identity.userId ? "Un invité porte déjà ton pseudo dans ce salon" : "Ce pseudo est déjà pris dans ce salon", 409);
+            }
+            addMember(room, identity);
+            fillSeats(room);
+            touch(room);
+            return {token: room.members.at(-1)!.token};
+        },
+
+        view(code: string, token: string | null): RoomView {
+            const room = find(code);
+            const member = memberByToken(room, token);
+            if (member) {
+                member.lastSeen = now();
+                if (!member.online) {
+                    member.online = true;
+                    touch(room);
+                }
+            }
+            return view(room, member);
+        },
+
+        // Attend une version plus récente que `version` (au plus WAIT_MS) ; `signal` : la requête a été abandonnée
+        async wait(code: string, version: number, signal: AbortSignal, timeoutMs = WAIT_MS): Promise<void> {
+            const room = find(code);
+            if (room.version !== version) return;
+            await new Promise<void>(resolve => {
+                const list = waiters.get(code) ?? new Set<Waiter>();
+                waiters.set(code, list);
+                const done = () => {
+                    clearTimeout(timer);
+                    list.delete(waiter);
+                    signal.removeEventListener("abort", done);
+                    resolve();
+                };
+                const waiter: Waiter = {version, resolve: done};
+                const timer = setTimeout(done, timeoutMs);
+                signal.addEventListener("abort", done);
+                list.add(waiter);
+            });
+        },
+
+        play(code: string, token: string | null, move: unknown) {
+            const room = find(code);
+            const member = me(room, token);
+            const seat = room.seats.indexOf(member.id);
+            if (seat < 0) throw new RoomError("Tu regardes la partie, tu ne joues pas");
+            if (room.phase !== "playing" || room.state === null) throw new RoomError("La partie n'a pas commencé");
+            const game = ROOM_GAMES[room.game];
+            const next = game.play(room.state as never, seat, move);
+            if (!next) throw new RoomError("Coup impossible");
+            room.state = next;
+            const ranks = game.ranks(next);
+            if (ranks) {
+                const players = room.seats.map((id, seat) => {
+                    const m = room.members.find(x => x.id === id)!;
+                    return {id, name: m.name, avatar: m.avatar, rank: ranks[seat]!};
+                }).sort((x, y) => x.rank - y.rank);
+                // tout le monde premier : match nul ; sinon une victoire de plus pour chaque premier
+                if (players.every(p => p.rank === 1)) room.draws++;
+                else for (const p of players.filter(p => p.rank === 1)) room.scores[p.id] = (room.scores[p.id] ?? 0) + 1;
+                room.round++;
+                room.result = {id: room.round, game: room.game, players, audience: room.members.map(m => m.id), state: next};
+                toLobby(room);
+            }
+            touch(room);
+        },
+
+        // Chef, au salon d'attente : choisir le jeu (les points repartent de zéro)
+        choose(code: string, token: string | null, game: RoomGameCode) {
+            const room = find(code);
+            host(room, token);
+            if (room.phase !== "lobby") throw new RoomError("Reviens au salon d'attente pour changer de jeu");
+            if (room.game === game) return;
+            room.game = game;
+            room.scores = {};
+            room.draws = 0;
+            room.round = 0;
+            fillSeats(room);
+            touch(room);
+        },
+
+        // Chef : lancer la partie ; les premiers arrivés prennent les places
+        start(code: string, token: string | null) {
+            const room = find(code);
+            host(room, token);
+            if (room.phase !== "lobby") throw new RoomError("La partie est déjà lancée");
+            const game = ROOM_GAMES[room.game];
+            if (room.members.length < game.seats) throw new RoomError(`Il faut ${game.seats} joueurs pour lancer la partie`);
+            fillSeats(room);
+            room.phase = "playing";
+            room.result = null;
+            room.state = game.start(room.round);
+            touch(room);
+        },
+
+        // Chef, au salon d'attente : le spectateur `spectatorId` prend la place du joueur `playerId`
+        swap(code: string, token: string | null, playerId: unknown, spectatorId: unknown) {
+            const room = find(code);
+            host(room, token);
+            if (room.phase !== "lobby") throw new RoomError("Reviens au salon d'attente pour changer les joueurs");
+            const seat = room.seats.indexOf(playerId as string);
+            const spectator = room.members.find(m => m.id === spectatorId);
+            if (seat < 0 || !spectator || room.seats.includes(spectator.id)) throw new RoomError("Échange impossible");
+            room.seats[seat] = spectator.id;
+            touch(room);
+        },
+
+        // Chef : retour au salon d'attente (la manche en cours ne compte pas)
+        lobby(code: string, token: string | null) {
+            const room = find(code);
+            host(room, token);
+            if (room.phase === "lobby") return;
+            toLobby(room);
+            touch(room);
+        },
+
+        leave(code: string, token: string | null) {
+            const room = find(code);
+            remove(room, me(room, token));
+        },
+
+        // Toutes les quelques secondes : présence (en ligne / hors ligne) et fermeture des salons abandonnés
+        sweep() {
+            const t = now();
+            for (const room of rooms.values()) {
+                if (t - room.updatedAt > IDLE_MS) {
+                    rooms.delete(room.code);
+                    touch(room);
+                    continue;
+                }
+                let changed = false;
+                for (const m of room.members) {
+                    const online = t - m.lastSeen < ONLINE_MS;
+                    if (online !== m.online) {
+                        m.online = online;
+                        changed = true;
+                    }
+                }
+                if (changed) touch(room);
+            }
+        },
+
+        // Pour les tests et les statistiques
+        size: () => rooms.size,
+    };
+}
+
+export type Rooms = ReturnType<typeof createRooms>;

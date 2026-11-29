@@ -1,0 +1,76 @@
+import {FaTrophy} from "react-icons/fa";
+import type {MorpionState} from "../../../backend/src/utils/morpion.ts";
+import type {RoomResult} from "../../Services/multi.service.ts";
+import Avatar from "../Avatar/Avatar.tsx";
+import {MorpionBoard} from "./Morpion.tsx";
+
+/**
+ * Fin de partie, pour ceux qui étaient dans le salon :
+ * - 3 joueurs ou plus : un podium (2e, 1er, 3e ; ex æquo à la même marche), les suivants dessous
+ * - 1 contre 1 : le nom du vainqueur (ou « Match nul »)
+ * Avec le plateau final quand le jeu en a un. « Retour au salon » ferme l'écran ; si le chef relance une partie
+ * avant, l'écran se ferme tout seul (la page affiche le nouveau plateau, voir RoomPage).
+ */
+
+type ResultsProps = { result: RoomResult; you: string | null; onBack: () => void };
+
+const placeLabel = (rank: number) => rank === 1 ? "1er" : `${rank}e`;
+
+export default function Results({result, you, onBack}: ResultsProps) {
+    const {players} = result;
+    const allFirst = players.every(p => p.rank === 1);
+    const winners = players.filter(p => p.rank === 1);
+    const iWon = winners.some(p => p.id === you) && !allFirst;
+
+    const board = result.game === "morpion" && <MorpionBoard state={result.state as MorpionState} small/>;
+
+    if (players.length <= 2) {
+        const winner = winners[0];
+        return (
+            <section className="multi-results duel" aria-live="polite">
+                {allFirst || !winner ? <h2>Match nul</h2> : (
+                    <>
+                        <FaTrophy className="multi-results-trophy" aria-hidden/>
+                        <Avatar seed={winner.avatar} fallback={winner.name} size={5}/>
+                        <h2>{iWon ? "Tu as gagné !" : `${winner.name} a gagné !`}</h2>
+                    </>
+                )}
+                {board}
+                <button type="button" className="multi-btn primary big" onClick={onBack}>Retour au salon</button>
+            </section>
+        );
+    }
+
+    // marches du podium : 2e à gauche, 1er au milieu, 3e à droite (une marche vide si personne à ce rang)
+    const step = (rank: number) => players.filter(p => p.rank === rank);
+    const podium = [2, 1, 3].map(rank => ({rank, players: step(rank)}));
+    const others = players.filter(p => p.rank > 3);
+
+    return (
+        <section className="multi-results" aria-live="polite">
+            <h2>{iWon ? "Tu as gagné !" : allFirst ? "Égalité parfaite" : `${winners.map(w => w.name).join(" et ")} ${winners.length > 1 ? "gagnent" : "gagne"} !`}</h2>
+            <div className="multi-podium">
+                {podium.map(({rank, players: onStep}) => (
+                    <div key={rank} className={`multi-podium-step rank-${rank}`}>
+                        <div className="multi-podium-players">
+                            {onStep.map(p => (
+                                <span key={p.id} className={p.id === you ? "me" : ""}>
+                                    <Avatar seed={p.avatar} fallback={p.name} size={rank === 1 ? 3.6 : 2.8}/>
+                                    <span>{p.name}</span>
+                                </span>
+                            ))}
+                        </div>
+                        <div className="multi-podium-block">{placeLabel(rank)}</div>
+                    </div>
+                ))}
+            </div>
+            {others.length > 0 && (
+                <ol className="multi-results-others">
+                    {others.map(p => <li key={p.id} className={p.id === you ? "me" : ""}>{placeLabel(p.rank)} · {p.name}</li>)}
+                </ol>
+            )}
+            {board}
+            <button type="button" className="multi-btn primary big" onClick={onBack}>Retour au salon</button>
+        </section>
+    );
+}

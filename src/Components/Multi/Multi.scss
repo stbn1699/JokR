@@ -1,0 +1,650 @@
+// Onglet Multijoueur : page des jeux (/multijoueur, cartes du Hasard) et salon (/multijoueur/:code)
+$x-color : #88c9ff;
+$o-color : #ff88c9;
+$gold    : #fbbf24;
+$panel   : #02061735;
+
+.multi-btn {
+	display         : inline-flex;
+	align-items     : center;
+	justify-content : center;
+	gap             : 0.45rem;
+	padding         : 0.5rem 1.1rem;
+	border          : 2px solid #f9fafb;
+	border-radius   : 10px;
+	background      : $panel;
+	color           : #f9fafb;
+	font            : inherit;
+	font-size       : 1.1rem;
+	text-decoration : none;
+	cursor          : pointer;
+	transition      : filter 0.15s ease, border-color 0.15s ease;
+
+	&:hover:not(:disabled) { border-color : $gold; }
+
+	&.primary {
+		border-color : $gold;
+		background   : $gold;
+		color        : #020617;
+		font-weight  : 700;
+
+		&:hover:not(:disabled) { filter : brightness(1.1); }
+	}
+
+	&:disabled {
+		opacity : 0.5;
+		cursor  : default;
+	}
+}
+
+.multi-actions {
+	display   : flex;
+	flex-wrap : wrap;
+	gap       : 0.5rem;
+}
+
+.multi-error {
+	margin : 0.75rem 0 0;
+	color  : #fca5a5;
+}
+
+// Page des jeux
+.multi .multi-intro {
+	max-width : 40rem;
+
+	h1 {
+		margin    : 0;
+		font-size : 2.6rem;
+	}
+
+	p {
+		margin    : 0.4rem 0 0;
+		font-size : 1.2rem;
+		opacity   : 0.85;
+	}
+}
+
+.multi .multi-join {
+	display       : flex;
+	flex-wrap     : wrap;
+	align-items   : center;
+	justify-content: center;
+	gap           : 0.75rem;
+	margin-top    : 1.5rem;
+	padding       : 0.9rem 1.25rem;
+	border        : 2px solid rgba(249, 250, 251, 0.5);
+	border-radius : 12px;
+	background    : $panel;
+
+	label { font-size : 1.2rem; }
+
+	input {
+		width          : 7.5rem;
+		padding        : 0.4rem 0.6rem;
+		border         : 2px solid #f9fafb;
+		border-radius  : 8px;
+		background     : rgba(2, 6, 23, 0.5);
+		color          : #f9fafb;
+		font           : inherit;
+		font-size      : 1.4rem;
+		font-weight    : 700;
+		letter-spacing : 0.2em;
+		text-align     : center;
+	}
+}
+
+// Pseudo d'un invité (fenêtre sur la page des jeux, ou au milieu du salon)
+.multi-identity {
+	display        : flex;
+	flex-direction : column;
+	gap            : 0.9rem;
+	width          : min(26rem, 100%);
+	padding        : 1.5rem;
+	border         : 3px solid #f9fafb;
+	border-radius  : 14px;
+	background     : #0f172a;
+	color          : #f9fafb;
+	text-align     : left;
+
+	h2 {
+		margin    : 0;
+		font-size : 1.7rem;
+	}
+
+	label {
+		display        : flex;
+		flex-direction : column;
+		gap            : 0.35rem;
+		font-size      : 1.1rem;
+	}
+
+	input {
+		padding       : 0.55rem 0.7rem;
+		border        : 2px solid #f9fafb;
+		border-radius : 8px;
+		background    : rgba(2, 6, 23, 0.5);
+		color         : #f9fafb;
+		font          : inherit;
+		font-size     : 1.25rem;
+	}
+
+	.multi-actions { justify-content : flex-end; }
+
+	.multi-error { margin : 0; }
+}
+
+.multi-identity-login {
+	margin    : 0;
+	font-size : 1rem;
+	opacity   : 0.85;
+
+	a { color : $gold; }
+}
+
+.multi-modal {
+	position        : fixed;
+	inset           : 0;
+	z-index         : 1000;
+	display         : flex;
+	align-items     : center;
+	justify-content : center;
+	padding         : 1rem;
+	background      : rgba(2, 6, 23, 0.7);
+}
+
+// Salon
+.multi-room {
+	display        : flex;
+	flex-direction : column;
+	align-items    : center;
+	gap            : 1.25rem;
+	width          : min(46rem, 100%);
+	margin         : 0 auto;
+	padding        : 1.5rem 1rem 3rem;
+	color          : #f9fafb;
+
+	&.multi-center {
+		justify-content : center;
+		min-height      : 50vh;
+		text-align      : center;
+
+		p { font-size : 1.2rem; }
+	}
+}
+
+.multi-bar {
+	display         : flex;
+	flex-wrap       : wrap;
+	align-items     : center;
+	justify-content : space-between;
+	gap             : 0.75rem;
+	width           : 100%;
+}
+
+.multi-bar-title {
+	display     : flex;
+	align-items : baseline;
+	gap         : 0.75rem;
+	font-size   : 1.6rem;
+}
+
+.multi-code {
+	padding        : 0.1rem 0.6rem;
+	border         : 2px dashed $gold;
+	border-radius  : 8px;
+	color          : $gold;
+	letter-spacing : 0.18em;
+	user-select    : all;
+}
+
+.multi-offline {
+	color     : #fca5a5;
+	font-size : 1rem;
+}
+
+.multi-players {
+	display               : grid;
+	grid-template-columns : 1fr 1fr;
+	gap                   : 0.75rem;
+	width                 : 100%;
+
+	.multi-draws, .multi-watchers {
+		grid-column : 1 / -1;
+		margin      : 0;
+		opacity     : 0.8;
+		text-align  : center;
+	}
+}
+
+.multi-player {
+	display       : flex;
+	align-items   : center;
+	gap           : 0.65rem;
+	min-width     : 0;
+	padding       : 0.6rem 0.9rem;
+	border        : 3px solid #f9fafb;
+	border-radius : 12px;
+	background    : $panel;
+
+	&.seat-0 { border-color : $x-color; }
+
+	&.seat-1 { border-color : $o-color; }
+
+	&.empty {
+		border-style : dashed;
+		opacity      : 0.6;
+	}
+
+	.avatar {
+		flex          : none;
+		border-radius : 6px;
+	}
+}
+
+.multi-seat {
+	flex        : none;
+	width       : 1.6rem;
+	font-size   : 1.6rem;
+	font-weight : 700;
+	text-align  : center;
+
+	.seat-0 & { color : $x-color; }
+
+	.seat-1 & { color : $o-color; }
+}
+
+.multi-player-name {
+	display        : flex;
+	flex-direction : column;
+	flex           : 1;
+	min-width      : 0;
+	overflow       : hidden;
+	font-size      : 1.25rem;
+	text-overflow  : ellipsis;
+	white-space    : nowrap;
+
+	a {
+		color           : inherit;
+		text-decoration : none;
+
+		&:hover { text-decoration : underline; }
+	}
+
+	small { font-size : 0.85rem; opacity : 0.75; }
+
+	.multi-guest { opacity : 0.6; }
+
+	.multi-away { color : #fca5a5; opacity : 1; }
+}
+
+.multi-score {
+	font-size : 2rem;
+	color     : $gold;
+}
+
+// Morpion
+.morpion {
+	display        : flex;
+	flex-direction : column;
+	align-items    : center;
+	gap            : 1rem;
+	width          : 100%;
+}
+
+.morpion-status {
+	margin    : 0;
+	font-size : 1.7rem;
+
+	&.mine { color : $gold; }
+
+	&.won { color : #6ee7b7; }
+}
+
+.morpion-watching {
+	margin    : 0;
+	font-size : 1rem;
+	opacity   : 0.75;
+}
+
+.morpion-hint {
+	margin    : 0;
+	font-size : 1.15rem;
+	opacity   : 0.85;
+
+	strong {
+		color          : $gold;
+		letter-spacing : 0.15em;
+	}
+}
+
+.morpion-board {
+	display               : grid;
+	grid-template-columns : repeat(3, minmax(0, 1fr));
+	grid-template-rows    : repeat(3, minmax(0, 1fr));
+	gap                   : 8px;
+	width                 : min(24rem, 100%);
+	aspect-ratio          : 1;
+	padding               : 8px;
+	border-radius         : 16px;
+	background            : #f9fafb;
+}
+
+.morpion-cell {
+	position      : relative;
+	display       : flex;
+	align-items   : center;
+	justify-content: center;
+	padding       : 0;
+	border        : none;
+	border-radius : 10px;
+	background    : #1e293b;
+	cursor        : default;
+	transition    : background 0.15s ease;
+
+	&.playable {
+		cursor : pointer;
+
+		&:hover { background : #334155; }
+
+		&:hover .morpion-ghost { opacity : 0.35; }
+	}
+
+	&.line { background : #78350f; }
+
+	&:disabled { color : inherit; }
+}
+
+.morpion-ghost {
+	position   : absolute;
+	inset      : 0;
+	display    : flex;
+	opacity    : 0;
+	transition : opacity 0.15s ease;
+}
+
+.morpion-mark {
+	width          : 80%;
+	height         : 80%;
+	fill           : none;
+	stroke-width   : 12;
+	stroke-linecap : round;
+
+	.morpion-ghost & { margin : auto; }
+
+	&.x { stroke : $x-color; }
+
+	&.o { stroke : $o-color; }
+
+	// signe posé (pas l'aperçu au survol) : petite apparition
+	.morpion-cell > & { animation : morpion-pop 0.18s ease-out; }
+}
+
+@keyframes morpion-pop {
+	from { transform : scale(0.6); opacity : 0; }
+	to { transform : scale(1); opacity : 1; }
+}
+
+// plateau final : la ligne gagnante ressort
+.morpion-board.small .morpion-cell:not(.line) .morpion-mark { opacity : 0.45; }
+
+@media (max-width: 640px) {
+	.multi-players { grid-template-columns : 1fr; }
+
+	.multi-bar-title { font-size : 1.3rem; }
+}
+
+// Page des jeux : « Créer un salon » ou rejoindre avec un code
+.multi .multi-start {
+	display         : flex;
+	flex-wrap       : wrap;
+	align-items     : center;
+	justify-content : center;
+	gap             : 1rem;
+	margin-top      : 1.5rem;
+
+	.multi-join { margin-top : 0; }
+}
+
+.multi-or { opacity : 0.7; font-size : 1.2rem; }
+
+.multi .multi-subtitle {
+	margin    : 2.25rem 0 0;
+	font-size : 1.8rem;
+
+	+ .hasard-games { margin-top : 1rem; }
+}
+
+.multi-btn.small {
+	flex      : none;
+	padding   : 0.25rem 0.6rem;
+	font-size : 0.9rem;
+}
+
+.multi-spectators { opacity : 0.85; }
+
+.multi-btn.big {
+	padding   : 0.75rem 1.6rem;
+	font-size : 1.35rem;
+}
+
+// Salon d'attente : membres à gauche, choix du jeu à droite
+.multi-lobby {
+	display               : grid;
+	grid-template-columns : minmax(0, 1fr) minmax(0, 1.3fr);
+	gap                   : 1rem;
+	width                 : 100%;
+
+	> section {
+		display        : flex;
+		flex-direction : column;
+		gap            : 0.75rem;
+		padding        : 1rem 1.25rem;
+		border         : 3px solid #f9fafb;
+		border-radius  : 12px;
+		background     : $panel;
+	}
+
+	h2, h3 {
+		margin    : 0;
+		font-size : 1.45rem;
+
+		small { opacity : 0.7; font-size : 1rem; }
+	}
+
+	h3 {
+		margin-top  : 0.5rem;
+		padding-top : 0.75rem;
+		border-top  : 1px solid rgba(249, 250, 251, 0.25);
+		font-size   : 1.2rem;
+	}
+
+	ul {
+		display        : flex;
+		flex-direction : column;
+		gap            : 0.5rem;
+		margin         : 0;
+		padding        : 0;
+		list-style     : none;
+	}
+
+	li {
+		display       : flex;
+		align-items   : center;
+		gap           : 0.6rem;
+		padding       : 0.2rem 0.3rem;
+		border-radius : 8px;
+
+		&.picked { background : rgba(251, 191, 36, 0.15); }
+
+		.avatar { flex : none; border-radius : 6px; }
+	}
+
+	.multi-player-name small { font-size : 0.85rem; opacity : 0.7; }
+}
+
+.multi-crown {
+	flex      : none;
+	color     : $gold;
+	font-size : 1.3rem;
+}
+
+.multi-lobby-hint {
+	margin    : 0;
+	font-size : 1.05rem;
+	opacity   : 0.85;
+
+	strong { color : $gold; letter-spacing : 0.15em; }
+}
+
+.multi-game-list {
+	display        : flex;
+	flex-direction : column;
+	gap            : 0.5rem;
+}
+
+.multi-game-option {
+	display       : flex;
+	align-items   : center;
+	gap           : 0.8rem;
+	padding       : 0.5rem 0.75rem;
+	border        : 2px solid rgba(249, 250, 251, 0.35);
+	border-radius : 10px;
+	background    : transparent;
+	color         : #f9fafb;
+	font          : inherit;
+	text-align    : left;
+	cursor        : pointer;
+
+	img {
+		flex          : none;
+		width         : 3rem;
+		height        : 3rem;
+		border-radius : 8px;
+	}
+
+	span { display : flex; flex-direction : column; }
+
+	strong { font-size : 1.25rem; }
+
+	small { font-size : 0.9rem; opacity : 0.75; }
+
+	&:hover:not(:disabled) { border-color : $gold; }
+
+	&.selected {
+		border-color : $gold;
+		background   : rgba(251, 191, 36, 0.15);
+		cursor       : default;
+	}
+
+	&.soon {
+		border-style : dashed;
+		opacity      : 0.5;
+	}
+
+	&:disabled:not(.selected) { cursor : default; }
+}
+
+@media (max-width: 640px) {
+	.multi-lobby { grid-template-columns : 1fr; }
+}
+
+// Fin de partie : vainqueur (1 contre 1) ou podium (3 joueurs ou plus), plateau final
+.multi-results {
+	display        : flex;
+	flex-direction : column;
+	align-items    : center;
+	gap            : 1rem;
+	width          : 100%;
+	padding        : 1.5rem 1rem;
+	border         : 3px solid $gold;
+	border-radius  : 14px;
+	background     : $panel;
+	text-align     : center;
+	animation      : multi-results-in 0.3s ease-out;
+
+	h2 {
+		margin    : 0;
+		font-size : 2.1rem;
+		color     : $gold;
+	}
+
+	.avatar { border-radius : 10px; }
+}
+
+.multi-results-trophy {
+	font-size : 3rem;
+	color     : $gold;
+}
+
+@keyframes multi-results-in {
+	from { opacity : 0; transform : translateY(12px) scale(0.97); }
+	to { opacity : 1; transform : none; }
+}
+
+.multi-podium {
+	display     : flex;
+	align-items : flex-end;
+	gap         : 0.5rem;
+}
+
+.multi-podium-step {
+	display        : flex;
+	flex-direction : column;
+	align-items    : center;
+	gap            : 0.5rem;
+	width          : 8.5rem;
+}
+
+.multi-podium-players {
+	display        : flex;
+	flex-direction : column;
+	align-items    : center;
+	gap            : 0.4rem;
+
+	> span {
+		display        : flex;
+		flex-direction : column;
+		align-items    : center;
+		gap            : 0.2rem;
+		font-size      : 1.15rem;
+
+		&.me { color : $gold; }
+	}
+}
+
+.multi-podium-block {
+	display         : flex;
+	align-items     : flex-start;
+	justify-content : center;
+	width           : 100%;
+	padding-top     : 0.5rem;
+	border          : 3px solid #f9fafb;
+	border-bottom   : none;
+	border-radius   : 10px 10px 0 0;
+	font-size       : 1.6rem;
+	font-weight     : 700;
+
+	.rank-1 & { height : 7rem; background : rgba(251, 191, 36, 0.35); }
+
+	.rank-2 & { height : 5rem; background : rgba(203, 213, 225, 0.25); }
+
+	.rank-3 & { height : 3.5rem; background : rgba(180, 83, 9, 0.35); }
+}
+
+.multi-results-others {
+	margin     : 0;
+	padding    : 0;
+	list-style : none;
+	font-size  : 1.1rem;
+	opacity    : 0.85;
+
+	.me { color : $gold; }
+}
+
+.morpion-board.small {
+	width   : min(11rem, 100%);
+	gap     : 5px;
+	padding : 5px;
+
+	.morpion-cell { border-radius : 6px; }
+}

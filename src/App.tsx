@@ -13,6 +13,7 @@
  * - /quizz : Quizz (thèmes façon QuizUp) ; /quizz/:topicId : page du thème ; /quizz/:topicId/solo|duel : une partie ;
  *   /quizz/creer : créer un thème (brouillons) ; /quizz/duel/:duelId : un duel (salon en direct, partie, résultat) ;
  *   /quizz/categorie, /quizz/custom : réglage des mélanges de thèmes (choix de la catégorie, des thèmes)
+ * - /multijoueur : Multijoueur (jeux à plusieurs dans un salon à code) ; /multijoueur/:code : un salon (le lien partagé)
  * - /social : Social (amis, chat, défis) — maquette pour l'instant
  * - /succes : Succès (popups de déblocage : AchievementToasts, sur toutes les pages)
  * - /admin : console d'administration (statistiques, modération, mise à jour ; voir Components/Admin)
@@ -57,6 +58,8 @@ import QuizzCreatePage from "./Components/Quizz/QuizzCreatePage.tsx";
 import QuizzDuelPage from "./Components/Quizz/QuizzDuelPage.tsx";
 import {QuizzCategoryPick, QuizzCustomPick} from "./Components/Quizz/QuizzMixSetup.tsx";
 import SocialPage from "./Components/Social/SocialPage.tsx";
+import MultiPage from "./Components/Multi/MultiPage.tsx";
+import RoomPage from "./Components/Multi/RoomPage.tsx";
 import FriendChallengePage from "./Components/FriendChallenge/FriendChallengePage.tsx";
 import ShopPage from "./Components/Shop/ShopPage.tsx";
 import CustomizePage from "./Components/Customize/CustomizePage.tsx";
@@ -152,6 +155,9 @@ function App() {
                 <Route path="/quizz/custom" element={<QuizzCustomPick/>}/>
                 <Route path="/quizz/:topicId" element={<QuizzTopicPage/>}/>
                 <Route path="/quizz/:topicId/:mode" element={<QuizzMatch/>}/>
+                <Route path="/multijoueur" element={<MultiPage/>}/>
+                {/* key : passer d'un salon à l'autre remonte une page neuve */}
+                <Route path="/multijoueur/:code" element={<RoomPageKeyed/>}/>
                 <Route path="/social" element={<SocialPage/>}/>
                 <Route path="/retour" element={<FeedbackPage/>}/>
                 {/* Boutique : une seule page, la catégorie (et l'objet pour les jetons) vient de l'adresse */}
@@ -171,6 +177,12 @@ function App() {
             <AppFooter/>
         </div>
     );
+}
+
+// Un salon par code : changer de salon repart de zéro
+function RoomPageKeyed() {
+    const {pathname} = useLocation();
+    return <RoomPage key={pathname}/>;
 }
 
 export default App;

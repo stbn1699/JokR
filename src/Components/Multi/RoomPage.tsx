@@ -1,0 +1,159 @@
+import "./Multi.scss";
+import {useEffect, useRef, useState} from "react";
+import {Link, useNavigate, useParams} from "react-router-dom";
+import {FaCheck, FaDoorOpen, FaLink, FaSignOutAlt} from "react-icons/fa";
+import {useAuth} from "../../Context/authContext.ts";
+import {multiService, type RoomView} from "../../Services/multi.service.ts";
+import type {MorpionState} from "../../../backend/src/utils/morpion.ts";
+import Avatar from "../Avatar/Avatar.tsx";
+import IdentityForm from "./IdentityForm.tsx";
+import {useRoom} from "./useRoom.ts";
+import Morpion from "./Morpion.tsx";
+import Lobby from "./Lobby.tsx";
+import Results from "./Results.tsx";
+import {multiGameName} from "./multiGames.ts";
+
+/**
+ * Salon multijoueur (/multijoueur/:code), la page qu'ouvre le lien partagé.
+ * - Pas encore dans le salon : un joueur connecté y entre tout seul ; un invité donne son pseudo (ou se connecte).
+ * - Dans le salon : le code et le lien à partager, puis le salon d'attente (membres, choix du jeu par le chef,
+ *   lancement ; voir Lobby) ou la partie (joueurs, points, spectateurs et le jeu). En partie, le chef peut ramener
+ *   tout le monde au salon d'attente (pour changer de jeu).
+ * - Partie finie : l'écran de résultat (podium ou vainqueur) pour ceux qui étaient là, jusqu'à « Retour au salon » ;
+ *   il disparaît aussi dès que le chef lance une nouvelle partie (on n'est plus au salon d'attente).
+ */
+
+export default function RoomPage() {
+    const code = (useParams().code ?? "").toUpperCase();
+    const navigate = useNavigate();
+    const {isLoggedIn, username} = useAuth();
+    const {room, closed, offline, refresh} = useRoom<MorpionState>(code);
+    const [joinError, setJoinError] = useState<string | null>(null);
+    const joining = useRef(false);
+    // dernier résultat refermé (« Retour au salon »)
+    const [seenResult, setSeenResult] = useState<number | null>(null);
+
+    // Joueur connecté pas encore dans le salon : on l'y fait entrer avec son compte
+    const autoJoin = isLoggedIn && username !== null && room !== null && room.you === null;
+    useEffect(() => {
+        if (!autoJoin || joining.current || joinError) return;
+        joining.current = true;
+        multiService.join(code)
+            .then(refresh)
+            .catch(err => setJoinError(err instanceof Error ? err.message : "Impossible d'entrer dans le salon."))
+            .finally(() => joining.current = false);
+    }, [autoJoin, code, refresh, joinError]);
+
+    if (closed) {
+        return (
+            <main className="multi-room multi-center">
+                <h1>Salon {code}</h1>
+                <p>{closed}</p>
+                <Link to="/multijoueur" className="multi-btn primary">Retour au multijoueur</Link>
+            </main>
+        );
+    }
+    if (!room) return <main className="multi-room multi-center"><p>Chargement du salon…</p></main>;
+
+    if (room.you === null) {
+        const host = room.members.find(m => m.id === room.hostId);
+        return (
+            <main className="multi-room multi-center">
+                {joinError ? (
+                    <>
+                        <p className="multi-error" role="alert">{joinError}</p>
+                        <Link to="/multijoueur" className="multi-btn">Retour au multijoueur</Link>
+                    </>
+                ) : isLoggedIn ? <p>Entrée dans le salon…</p> : (
+                    <IdentityForm title={`Salon de ${host?.name ?? code} · ${multiGameName(room.game)}`} submitLabel="Rejoindre"
+                                  onSubmit={name => multiService.join(code, name).then(refresh)}/>
+                )}
+            </main>
+        );
+    }
+
+    const leave = () => {
+        void multiService.leave(code).catch(() => undefined).finally(() => navigate("/multijoueur"));
+    };
+
+    return (
+        <main className="multi-room">
+            <RoomBar room={room} offline={offline} onLeave={leave}/>
+            {room.phase === "lobby" && room.result && room.result.audience.includes(room.you) && seenResult !== room.result.id ? (
+                <Results result={room.result} you={room.you} onBack={() => setSeenResult(room.result!.id)}/>
+            ) : room.phase === "lobby" ? <Lobby room={room}/> : (
+                <>
+                    <Players room={room}/>
+                    {room.game === "morpion" && <Morpion room={room as RoomView<MorpionState>}/>}
+                </>
+            )}
+        </main>
+    );
+}
+
+function RoomBar({room, offline, onLeave}: { room: RoomView; offline: boolean; onLeave: () => void }) {
+    const [copied, setCopied] = useState(false);
+    const copy = () => {
+        const url = `${window.location.origin}/multijoueur/${room.code}`;
+        navigator.clipboard?.writeText(url).then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1800);
+        }).catch(() => undefined);
+    };
+    return (
+        <div className="multi-bar">
+            <div className="multi-bar-title">
+                <span>{room.phase === "lobby" ? "Salon" : multiGameName(room.game)}</span>
+                <strong className="multi-code" title="Code du salon">{room.code}</strong>
+            </div>
+            {offline && <span className="multi-offline">Connexion perdue, on réessaie…</span>}
+            <div className="multi-actions">
+                <button type="button" className="multi-btn" onClick={copy}>
+                    {copied ? <FaCheck aria-hidden/> : <FaLink aria-hidden/>} {copied ? "Lien copié" : "Copier le lien"}
+                </button>
+                {room.phase === "playing" && room.you === room.hostId && (
+                    <button type="button" className="multi-btn" title="Revenir au salon d'attente (changer de jeu)"
+                            onClick={() => void multiService.toLobby(room.code).catch(() => undefined)}>
+                        <FaDoorOpen aria-hidden/> Salon
+                    </button>
+                )}
+                <button type="button" className="multi-btn" onClick={onLeave}><FaSignOutAlt aria-hidden/> Quitter</button>
+            </div>
+        </div>
+    );
+}
+
+// signes des places (morpion : croix puis rond)
+const SEAT_LABELS = ["✕", "◯"];
+
+function Players({room}: { room: RoomView }) {
+    const seated = room.seats.map(id => room.members.find(m => m.id === id) ?? null);
+    const watchers = room.members.filter(m => m.seat === null);
+    return (
+        <section className="multi-players" aria-label="Joueurs">
+            {seated.map((m, seat) => (
+                <div key={seat} className={`multi-player seat-${seat} ${m ? "" : "empty"}`}>
+                    <span className="multi-seat" aria-label={seat === 0 ? "Croix" : "Rond"}>{SEAT_LABELS[seat]}</span>
+                    {m ? (
+                        <>
+                            <Avatar seed={m.avatar} fallback={m.name} size={2.4}/>
+                            <span className="multi-player-name">
+                                {m.account ? <Link to={`/joueur/${encodeURIComponent(m.name)}`}>{m.name}</Link> : m.name}
+                                {m.id === room.you && <small> (toi)</small>}
+                                {!m.account && <small className="multi-guest">invité</small>}
+                                {!m.online && <small className="multi-away">hors ligne</small>}
+                            </span>
+                            <strong className="multi-score" title="Manches gagnées">{room.scores[m.id] ?? 0}</strong>
+                        </>
+                    ) : <span className="multi-player-name">En attente d'un joueur…</span>}
+                </div>
+            ))}
+            {room.draws > 0 && <p className="multi-draws">{room.draws} match{room.draws > 1 ? "s" : ""} nul{room.draws > 1 ? "s" : ""}</p>}
+            {watchers.length > 0 && (
+                <p className="multi-watchers">
+                    Spectateurs : {watchers.map(w => w.name + (w.id === room.you ? " (toi)" : "")).join(", ")}
+                </p>
+            )}
+        </section>
+    );
+}
