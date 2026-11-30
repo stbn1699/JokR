@@ -3,11 +3,13 @@ import type {MorpionState} from "../../../backend/src/utils/morpion.ts";
 import type {UltimeState} from "../../../backend/src/utils/morpionUltime.ts";
 import type {QuatreState} from "../../../backend/src/utils/quatreEnLigne.ts";
 import type {YamsState} from "../../../backend/src/utils/yams.ts";
+import type {PresidentView} from "../../../backend/src/utils/president.ts";
 import {multiService, type RoomGameCode, type RoomView} from "../../Services/multi.service.ts";
 import {MorpionBoard} from "./Morpion.tsx";
 import UltimeBoard from "./Ultime.tsx";
 import QuatreBoard from "./Quatre.tsx";
 import YamsBoard from "./Yams.tsx";
+import PresidentBoard from "./President.tsx";
 
 /**
  * Plateaux des jeux du salon et partie en 1 contre 1 au tour par tour.
@@ -29,6 +31,8 @@ export function GameBoard({game, state, onPlay, small, players, you = -1}: Board
             return <QuatreBoard state={state as QuatreState} onPlay={onPlay} small={small}/>;
         case "yams":
             return <YamsBoard state={state as YamsState} onPlay={onPlay} small={small} players={players} you={you}/>;
+        case "president":
+            return <PresidentBoard state={state as PresidentView} onPlay={onPlay} small={small} players={players} you={you}/>;
     }
 }
 

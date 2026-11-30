@@ -2,6 +2,9 @@ import {randomBytes, randomInt, randomUUID} from "node:crypto";
 import {morpionOver, morpionPlay, morpionStart, type MorpionState} from "../utils/morpion.js";
 import {ultimeOver, ultimePlay, ultimeStart, type UltimeState} from "../utils/morpionUltime.js";
 import {quatreOver, quatrePlay, quatreStart, type QuatreState} from "../utils/quatreEnLigne.js";
+import {presidentPlay, presidentRanks, presidentStart, presidentView} from "../utils/president.js";
+import {BOTS} from "../utils/bots/index.js";
+import {BOT_NAMES} from "../utils/bots/levels.js";
 import {yamsPlay, yamsRanks, yamsStart, type YamsState, yamsTotal} from "../utils/yams.js";
 
 // Place de chaque joueur d'un 1 contre 1 fini : [1, 1] match nul, sinon le gagnant premier
@@ -20,6 +23,8 @@ const duelRanks = (winner: 0 | 1 | null) => winner === null ? [1, 1] : winner ==
  *   s'en va en pleine partie ramène aussi le salon en attente.
  * - Partie finie : le salon revient au salon d'attente avec le résultat (`result` : classement des joueurs). Ceux qui
  *   étaient là voient le podium (ou le vainqueur en 1 contre 1), puis reviennent au salon ; le chef relance quand il veut.
+ * - Robots : le chef en ajoute au salon d'attente (niveau 1 à 5, voir utils/bots) ; ce sont des membres comme les autres,
+ *   que le serveur fait jouer à leur tour, après un court délai. Un salon sans plus aucun humain est fermé.
  * - Chaque changement augmente `version` : les clients attendent la suivante (GET en attente longue, voir `wait`).
  * - Un salon sans activité depuis IDLE_MS, ou vide, est fermé.
  */
@@ -37,6 +42,9 @@ type SeatGame<S> = {
     ranks: (state: S) => number[] | null;
     // points de chaque joueur, montrés avec le résultat (jeux à score)
     points?: (state: S) => number[];
+    // ce que voit la place `seat` (-1 : spectateur) quand le jeu cache des choses (mains des jeux de cartes) ;
+    // sans `view`, tout le monde voit tout l'état
+    view?: (state: S, seat: number) => unknown;
 };
 
 export const ROOM_GAMES = {
@@ -73,6 +81,15 @@ export const ROOM_GAMES = {
         ranks: yamsRanks,
         points: (s: YamsState) => s.sheets.map(yamsTotal),
     },
+    president: {
+        name: "Président",
+        minSeats: 3,
+        maxSeats: 8,
+        start: (_round: number, players: number) => presidentStart(players, max => randomInt(max)),
+        play: presidentPlay,
+        ranks: presidentRanks,
+        view: presidentView,
+    },
 } as const;
 
 export type RoomGameCode = keyof typeof ROOM_GAMES;
@@ -99,6 +116,8 @@ type Member = {
     avatar: string | null;
     lastSeen: number;
     online: boolean;
+    // robot : son niveau (1 à 5) ; null pour un humain
+    bot: number | null;
 };
 
 export type RoomPhase = "lobby" | "playing";
@@ -130,9 +149,15 @@ type Room = {
     result: RoomResult | null;
     version: number;
     updatedAt: number;
+    // coup de robot prévu (un seul à la fois)
+    botPending: boolean;
 };
 
-export type RoomMemberView = { id: string; name: string; avatar: string | null; account: boolean; online: boolean; seat: number | null };
+export type RoomMemberView = {
+    id: string; name: string; avatar: string | null; account: boolean; online: boolean; seat: number | null;
+    // robot : son niveau (1 à 5)
+    bot: number | null;
+};
 
 export type RoomView = {
     code: string;
@@ -178,17 +203,47 @@ export const cleanCode = (value: unknown): string | null => {
 
 type Waiter = { version: number; resolve: () => void };
 
-export function createRooms(now: () => number = Date.now) {
+// Lance `fn` dans `ms` millisecondes (remplaçable dans les tests)
+export type Schedule = (fn: () => void, ms: number) => void;
+const defaultSchedule: Schedule = (fn, ms) => void setTimeout(fn, ms).unref();
+// Temps de réflexion affiché d'un robot (le calcul lui-même est quasi instantané)
+const BOT_DELAY_MS = 700;
+const BOT_DELAY_SPREAD_MS = 600;
+
+export function createRooms(now: () => number = Date.now, schedule: Schedule = defaultSchedule) {
     const rooms = new Map<string, Room>();
     const waiters = new Map<string, Set<Waiter>>();
 
     function touch(room: Room) {
         room.version++;
         room.updatedAt = now();
+        wakeBot(room);
         const list = waiters.get(room.code);
         if (!list) return;
         waiters.delete(room.code);
         for (const w of list) w.resolve();
+    }
+
+    // Au tour d'un robot : son coup est prévu après un court délai
+    function wakeBot(room: Room) {
+        if (room.phase !== "playing" || room.state === null || room.botPending) return;
+        const turn = (room.state as { turn: number }).turn;
+        const bot = room.members.find(m => m.id === room.seats[turn]);
+        if (!bot?.bot) return;
+        room.botPending = true;
+        schedule(() => {
+            room.botPending = false;
+            if (rooms.get(room.code) !== room || room.phase !== "playing" || room.seats[(room.state as { turn: number }).turn] !== bot.id) return;
+            const think = BOTS[room.game] as (s: unknown, level: number, random: (max: number) => number) => unknown;
+            try {
+                applyMove(room, room.seats.indexOf(bot.id), think(room.state, bot.bot!, max => randomInt(max)));
+            } catch (err) {
+                // coup refusé (ne devrait pas arriver) : on arrête la partie plutôt que de la bloquer
+                console.error(`Robot ${bot.name} (${room.game}) :`, err);
+                toLobby(room);
+            }
+            touch(room);
+        }, BOT_DELAY_MS + randomInt(BOT_DELAY_SPREAD_MS));
     }
 
     function newCode(): string {
@@ -240,13 +295,20 @@ export function createRooms(now: () => number = Date.now) {
         fillSeats(room);
     }
 
-    function addMember(room: Room, identity: Identity): Member {
+    function addMember(room: Room, identity: Identity, bot: number | null = null): Member {
         const member: Member = {
             id: randomUUID(), token: randomBytes(24).toString("base64url"), name: identity.name,
-            userId: identity.userId, avatar: identity.userId ? identity.avatar : null, lastSeen: now(), online: true,
+            userId: identity.userId, avatar: identity.userId ? identity.avatar : null, lastSeen: now(), online: true, bot,
         };
         room.members.push(member);
         return member;
+    }
+
+    // État de la partie tel que le voit ce membre (jeux de cartes : sa main seulement)
+    function seen(room: Room, code: RoomGameCode, state: unknown, member: Member | undefined): unknown {
+        const game = ROOM_GAMES[code] as SeatGame<unknown>;
+        if (state === null || !game.view) return state;
+        return game.view(state, member ? room.seats.indexOf(member.id) : -1);
     }
 
     function view(room: Room, member: Member | undefined): RoomView {
@@ -255,17 +317,18 @@ export function createRooms(now: () => number = Date.now) {
             minPlayers: ROOM_GAMES[room.game].minSeats, version: room.version, you: member?.id ?? null, hostId: room.hostId,
             members: room.members.map(m => ({
                 id: m.id, name: m.name, avatar: m.avatar, account: m.userId !== null, online: m.online,
-                seat: room.seats.includes(m.id) ? room.seats.indexOf(m.id) : null,
+                seat: room.seats.includes(m.id) ? room.seats.indexOf(m.id) : null, bot: m.bot,
             })),
-            seats: room.seats, state: room.state, round: room.round, scores: room.scores, draws: room.draws,
-            result: room.result,
+            seats: room.seats, state: seen(room, room.game, room.state, member), round: room.round, scores: room.scores, draws: room.draws,
+            result: room.result && {...room.result, state: seen(room, room.result.game, room.result.state, member)},
         };
     }
 
     function remove(room: Room, member: Member) {
         room.members = room.members.filter(m => m !== member);
         delete room.scores[member.id];
-        if (room.members.length === 0) {
+        // plus d'humain : le salon ferme
+        if (!room.members.some(m => m.bot === null)) {
             rooms.delete(room.code);
             touch(room);
             return;
@@ -273,8 +336,29 @@ export function createRooms(now: () => number = Date.now) {
         // un joueur en moins : retour au salon d'attente (la manche en cours ne compte pas)
         if (room.seats.includes(member.id)) toLobby(room);
         else fillSeats(room);
-        if (room.hostId === member.id) room.hostId = room.members[0]!.id;
+        if (room.hostId === member.id) room.hostId = room.members.find(m => m.bot === null)!.id;
         touch(room);
+    }
+
+    // Coup d'un joueur (humain ou robot) ; partie finie : résultat et retour au salon d'attente
+    function applyMove(room: Room, seat: number, move: unknown) {
+        const game = ROOM_GAMES[room.game] as SeatGame<unknown>;
+        const next = game.play(room.state, seat, move);
+        if (!next) throw new RoomError("Coup impossible");
+        room.state = next;
+        const ranks = game.ranks(next);
+        if (!ranks) return;
+        const points = game.points?.(next);
+        const players = room.seats.map((id, seat) => {
+            const m = room.members.find(x => x.id === id)!;
+            return {id, name: m.name, avatar: m.avatar, seat, rank: ranks[seat]!, points: points?.[seat] ?? null};
+        }).sort((x, y) => x.rank - y.rank);
+        // tout le monde premier : match nul ; sinon une victoire de plus pour chaque premier
+        if (players.every(p => p.rank === 1)) room.draws++;
+        else for (const p of players.filter(p => p.rank === 1)) room.scores[p.id] = (room.scores[p.id] ?? 0) + 1;
+        room.round++;
+        room.result = {id: room.round, game: room.game, players, audience: room.members.map(m => m.id), state: next};
+        toLobby(room);
     }
 
     return {
@@ -283,7 +367,7 @@ export function createRooms(now: () => number = Date.now) {
             const code = newCode();
             const room: Room = {
                 code, game, phase: "lobby", hostId: "", members: [], seats: [], state: null, round: 0,
-                scores: {}, draws: 0, result: null, version: 1, updatedAt: now(),
+                scores: {}, draws: 0, result: null, version: 1, updatedAt: now(), botPending: false,
             };
             const member = addMember(room, identity);
             room.hostId = member.id;
@@ -351,24 +435,7 @@ export function createRooms(now: () => number = Date.now) {
             const seat = room.seats.indexOf(member.id);
             if (seat < 0) throw new RoomError("Tu regardes la partie, tu ne joues pas");
             if (room.phase !== "playing" || room.state === null) throw new RoomError("La partie n'a pas commencé");
-            const game = ROOM_GAMES[room.game] as SeatGame<unknown>;
-            const next = game.play(room.state, seat, move);
-            if (!next) throw new RoomError("Coup impossible");
-            room.state = next;
-            const ranks = game.ranks(next);
-            if (ranks) {
-                const points = game.points?.(next);
-                const players = room.seats.map((id, seat) => {
-                    const m = room.members.find(x => x.id === id)!;
-                    return {id, name: m.name, avatar: m.avatar, seat, rank: ranks[seat]!, points: points?.[seat] ?? null};
-                }).sort((x, y) => x.rank - y.rank);
-                // tout le monde premier : match nul ; sinon une victoire de plus pour chaque premier
-                if (players.every(p => p.rank === 1)) room.draws++;
-                else for (const p of players.filter(p => p.rank === 1)) room.scores[p.id] = (room.scores[p.id] ?? 0) + 1;
-                room.round++;
-                room.result = {id: room.round, game: room.game, players, audience: room.members.map(m => m.id), state: next};
-                toLobby(room);
-            }
+            applyMove(room, seat, move);
             touch(room);
         },
 
@@ -421,6 +488,30 @@ export function createRooms(now: () => number = Date.now) {
             touch(room);
         },
 
+        // Chef, au salon d'attente : ajouter un robot de niveau `level` (1 à 5)
+        addBot(code: string, token: string | null, level: number) {
+            const room = find(code);
+            host(room, token);
+            if (room.phase !== "lobby") throw new RoomError("Reviens au salon d'attente pour ajouter un robot");
+            if (room.members.length >= MAX_MEMBERS) throw new RoomError("Ce salon est complet");
+            const taken = new Set(room.members.map(m => m.name.toLocaleLowerCase("fr")));
+            const name = BOT_NAMES.find(n => !taken.has(n.toLocaleLowerCase("fr"))) ?? `Robot ${room.members.length + 1}`;
+            const bot = addMember(room, {userId: null, name}, level);
+            // icône de profil : graine a-z0-9 tirée du nom
+            bot.avatar = `robot${name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "")}`;
+            fillSeats(room);
+            touch(room);
+        },
+
+        // Chef : retirer un robot (en pleine partie, s'il joue : retour au salon d'attente)
+        removeBot(code: string, token: string | null, botId: unknown) {
+            const room = find(code);
+            host(room, token);
+            const bot = room.members.find(m => m.id === botId && m.bot !== null);
+            if (!bot) throw new RoomError("Ce robot n'est pas dans le salon");
+            remove(room, bot);
+        },
+
         leave(code: string, token: string | null) {
             const room = find(code);
             remove(room, me(room, token));
@@ -437,6 +528,7 @@ export function createRooms(now: () => number = Date.now) {
                 }
                 let changed = false;
                 for (const m of room.members) {
+                    if (m.bot !== null) continue;
                     const online = t - m.lastSeen < ONLINE_MS;
                     if (online !== m.online) {
                         m.online = online;

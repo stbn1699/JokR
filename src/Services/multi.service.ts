@@ -6,9 +6,10 @@ import {api} from "../api/api.ts";
  * Le pseudo d'invité est aussi retenu pour la prochaine fois.
  */
 
-export type RoomGameCode = "morpion" | "ultime" | "quatre" | "yams";
+export type RoomGameCode = "morpion" | "ultime" | "quatre" | "yams" | "president";
 
-export type RoomMember = { id: string; name: string; avatar: string | null; account: boolean; online: boolean; seat: number | null };
+// bot : niveau du robot (1 à 5), null pour un humain
+export type RoomMember = { id: string; name: string; avatar: string | null; account: boolean; online: boolean; seat: number | null; bot: number | null };
 
 // Dernière partie finie : classement (du premier au dernier, ex æquo possibles), membres présents à la fin, plateau final
 export type RoomResult<S = unknown> = {
@@ -132,6 +133,8 @@ export const multiService = {
     start: (code: string) => post(code, "start"),
     toLobby: (code: string) => post(code, "lobby"),
     swap: (code: string, player: string, spectator: string) => post(code, "swap", {player, spectator}),
+    addBot: (code: string, level: number) => post(code, "bots", {level}),
+    removeBot: (code: string, botId: string) => post(code, `bots/${botId}/remove`),
 
     play: (code: string, move: unknown) => post(code, "play", {move}),
 

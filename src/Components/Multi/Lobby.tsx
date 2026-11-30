@@ -1,6 +1,7 @@
 import {useState} from "react";
 import {Link} from "react-router-dom";
-import {FaCrown, FaExchangeAlt} from "react-icons/fa";
+import {FaCrown, FaExchangeAlt, FaRobot, FaTimes} from "react-icons/fa";
+import {BOT_LEVELS, botLevelName} from "../../../backend/src/utils/bots/levels.ts";
 import {multiService, type RoomMember, type RoomView} from "../../Services/multi.service.ts";
 import Avatar from "../Avatar/Avatar.tsx";
 import {MULTI_GAMES} from "./multiGames.ts";
@@ -11,13 +12,18 @@ import {MULTI_GAMES} from "./multiGames.ts";
  *   spectateurs (ils regarderont la partie). Le chef échange un spectateur et un joueur : il choisit le spectateur
  *   (« Faire jouer »), puis le joueur qui lui laisse sa place.
  * - Le chef choisit le jeu dans la liste et lance la partie quand il y a assez de monde ; les autres voient son choix.
+ * - Le chef ajoute des robots (niveau Débutant à Expert) et les retire ; ils prennent les places libres comme les autres.
  */
+
+// niveau proposé par défaut pour un nouveau robot (Moyen)
+const DEFAULT_BOT_LEVEL = 3;
 
 export default function Lobby({room}: { room: RoomView }) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     // spectateur choisi par le chef, en attente du joueur à remplacer
     const [incoming, setIncoming] = useState<string | null>(null);
+    const [botLevel, setBotLevel] = useState(DEFAULT_BOT_LEVEL);
     const isHost = room.you === room.hostId;
     const host = room.members.find(m => m.id === room.hostId);
     const players = room.seats.map(id => room.members.find(m => m.id === id)).filter((m): m is RoomMember => !!m);
@@ -48,15 +54,23 @@ export default function Lobby({room}: { room: RoomView }) {
                     {m.id === room.you && <small> (toi)</small>}
                 </span>
                 <small>
-                    {m.id === room.hostId ? "chef du salon" : m.account ? "joueur" : "invité"}
+                    {m.bot ? <span className="multi-bot-level">robot · {botLevelName(m.bot)}</span>
+                        : m.id === room.hostId ? "chef du salon" : m.account ? "joueur" : "invité"}
                     {!m.online && <span className="multi-away"> · hors ligne</span>}
                 </small>
             </span>
             {m.id === room.hostId && <FaCrown className="multi-crown" title="Chef du salon"/>}
+            {m.bot !== null && <FaRobot className="multi-bot-icon" title="Robot"/>}
             {action && (
                 <button type="button" className={`multi-btn small ${action.active ? "primary" : ""}`} title={action.title}
                         disabled={busy} onClick={action.onClick}>
                     <FaExchangeAlt aria-hidden/> {action.label}
+                </button>
+            )}
+            {isHost && m.bot !== null && (
+                <button type="button" className="multi-btn small icon" title={`Retirer ${m.name}`} aria-label={`Retirer ${m.name}`}
+                        disabled={busy} onClick={() => act(multiService.removeBot(room.code, m.id))}>
+                    <FaTimes aria-hidden/>
                 </button>
             )}
         </li>
@@ -89,6 +103,16 @@ export default function Lobby({room}: { room: RoomView }) {
                             {pending ? "Choisis le joueur qui laisse sa place." : "Les spectateurs regardent la partie."}
                         </p>
                     </>
+                )}
+                {isHost && (
+                    <div className="multi-add-bot">
+                        <label htmlFor="multi-bot-level"><FaRobot aria-hidden/> Robot</label>
+                        <select id="multi-bot-level" value={botLevel} onChange={e => setBotLevel(Number(e.target.value))}>
+                            {BOT_LEVELS.map((name, i) => <option key={name} value={i + 1}>{name}</option>)}
+                        </select>
+                        <button type="button" className="multi-btn small" disabled={busy}
+                                onClick={() => act(multiService.addBot(room.code, botLevel))}>Ajouter</button>
+                    </div>
                 )}
                 <p className="multi-lobby-hint">Invite tes ami·e·s avec le lien ou le code <strong>{room.code}</strong>.</p>
             </section>

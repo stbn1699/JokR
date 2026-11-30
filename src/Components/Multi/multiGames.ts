@@ -12,7 +12,9 @@ export const MULTI_GAMES: MultiGame[] = [
         icon: "/gameIcons/MORPIONULTIME.svg", players: "2 joueurs"},
     {code: "quatre", name: "Quatre en ligne", text: "Lâche tes jetons et aligne-en quatre", icon: "/gameIcons/QUATREENLIGNE.svg", players: "2 joueurs"},
     {code: "yams", name: "Yams", text: "Cinq dés, trois lancers, une grille à remplir", icon: "/gameIcons/YAMS.svg", players: "2 à 6 joueurs"},
-    {code: null, name: "Jeux de cartes", text: "Des parties de cartes entre ami·e·s", icon: "/gameIcons/CARTES.svg", players: "bientôt"},
+    {code: "president", name: "Président", text: "Vide ta main le premier pour devenir Président", icon: "/gameIcons/PRESIDENT.svg",
+        players: "3 à 8 joueurs"},
+    {code: null, name: "Autres jeux de cartes", text: "Huit américain, Menteur…", icon: "/gameIcons/CARTES.svg", players: "bientôt"},
 ];
 
 export const multiGameName = (code: RoomGameCode) => MULTI_GAMES.find(g => g.code === code)?.name ?? code;

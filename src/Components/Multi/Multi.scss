@@ -1003,3 +1003,217 @@ $red    : #f8a4a4;
 }
 
 .multi-podium-players small { font-size : 0.9rem; opacity : 0.8; }
+
+// Cartes à jouer (Président)
+.playing-card {
+	position        : relative;
+	display         : inline-flex;
+	flex            : none;
+	align-items     : center;
+	justify-content : center;
+	width           : 3.6rem;
+	height          : 5.1rem;
+	padding         : 0;
+	border          : 2px solid #020617;
+	border-radius   : 8px;
+	background      : #f9fafb;
+	color           : #020617;
+	font            : inherit;
+	box-shadow      : 0 2px 4px rgba(2, 6, 23, 0.4);
+	transition      : transform 0.12s ease, box-shadow 0.12s ease;
+
+	&.red { color : #dc2626; }
+
+	&.small {
+		width        : 2.4rem;
+		height       : 3.4rem;
+		border-width : 1px;
+		border-radius: 5px;
+
+		.playing-card-corner { font-size : 0.75rem; }
+
+		.playing-card-suit { font-size : 1.2rem; }
+	}
+
+	&.playable {
+		cursor : pointer;
+
+		&:hover { transform : translateY(-0.35rem); }
+	}
+
+	&.selected {
+		transform  : translateY(-0.9rem);
+		box-shadow : 0 0 0 3px $gold, 0 4px 8px rgba(2, 6, 23, 0.5);
+	}
+}
+
+.playing-card-corner {
+	position    : absolute;
+	top         : 0.2rem;
+	left        : 0.3rem;
+	font-size   : 0.95rem;
+	font-weight : 700;
+	line-height : 1;
+	text-align  : center;
+}
+
+.playing-card-suit { font-size : 1.9rem; }
+
+.card-back {
+	display       : inline-block;
+	width         : 1.1rem;
+	height        : 1.55rem;
+	border        : 2px solid #f9fafb;
+	border-radius : 3px;
+	background    : repeating-linear-gradient(45deg, #b91c1c 0 3px, #7f1d1d 3px 6px);
+	vertical-align: middle;
+}
+
+.president {
+	display        : flex;
+	flex-direction : column;
+	align-items    : center;
+	gap            : 1.25rem;
+	width          : 100%;
+}
+
+.president-others {
+	display         : flex;
+	flex-wrap       : wrap;
+	justify-content : center;
+	gap             : 0.6rem;
+}
+
+.president-seat {
+	display        : flex;
+	flex-direction : column;
+	align-items    : center;
+	gap            : 0.2rem;
+	min-width      : 6.5rem;
+	padding        : 0.45rem 0.7rem;
+	border         : 2px solid rgba(249, 250, 251, 0.4);
+	border-radius  : 10px;
+	background     : $panel;
+
+	strong { max-width : 8rem; overflow : hidden; text-overflow : ellipsis; white-space : nowrap; }
+
+	small { font-size : 0.85rem; opacity : 0.75; min-height : 1em; }
+
+	&.turn { border-color : $gold; box-shadow : 0 0 0 2px $gold; }
+
+	&.done { opacity : 0.7; }
+
+	.president-title { color : $gold; opacity : 1; }
+}
+
+.president-backs { font-size : 1.05rem; }
+
+.president-table {
+	display         : flex;
+	flex-direction  : column;
+	align-items     : center;
+	justify-content : center;
+	gap             : 0.5rem;
+	width           : min(26rem, 100%);
+	min-height      : 11rem;
+	padding         : 1rem;
+	border-radius   : 50%;
+	background      : #14532d;
+	box-shadow      : inset 0 0 0 5px #166534;
+}
+
+.president-under {
+	display : flex;
+	gap     : 0.6rem;
+	opacity : 0.55;
+}
+
+.president-play {
+	display : flex;
+	gap     : 0.25rem;
+
+	&.top .playing-card { animation : president-deal 0.25s ease-out; }
+
+	&.cleared { opacity : 0.4; }
+}
+
+@keyframes president-deal {
+	from { transform : translateY(-1.5rem) scale(0.9); opacity : 0; }
+	to { transform : none; opacity : 1; }
+}
+
+.president-who {
+	margin    : 0;
+	font-size : 1.05rem;
+}
+
+.president-me {
+	display        : flex;
+	flex-direction : column;
+	align-items    : center;
+	gap            : 0.75rem;
+	width          : 100%;
+}
+
+.president-hand {
+	display         : flex;
+	flex-wrap       : wrap;
+	justify-content : center;
+	padding-top     : 1rem;
+
+	// cartes qui se chevauchent un peu
+	.playing-card + .playing-card { margin-left : -1.7rem; }
+}
+
+.president-done {
+	margin    : 0;
+	font-size : 1.4rem;
+
+	strong { color : $gold; }
+}
+
+.president-order {
+	margin     : 0;
+	padding    : 0;
+	list-style : none;
+	font-size  : 1.05rem;
+	text-align : left;
+
+	strong { color : $gold; }
+}
+
+// Robots du salon d'attente
+.multi-bot-icon {
+	flex      : none;
+	color     : #a5b4fc;
+	font-size : 1.2rem;
+}
+
+.multi-bot-level { color : #a5b4fc; }
+
+.multi-btn.small.icon { padding : 0.3rem 0.45rem; }
+
+.multi-add-bot {
+	display     : flex;
+	align-items : center;
+	gap         : 0.5rem;
+	padding-top : 0.6rem;
+	border-top  : 1px solid rgba(249, 250, 251, 0.25);
+
+	label {
+		display     : flex;
+		align-items : center;
+		gap         : 0.35rem;
+		font-size   : 1.05rem;
+	}
+
+	select {
+		flex          : 1;
+		padding       : 0.25rem 0.4rem;
+		border        : 2px solid rgba(249, 250, 251, 0.6);
+		border-radius : 8px;
+		background    : #0f172a;
+		color         : #f9fafb;
+		font          : inherit;
+	}
+}

@@ -6,6 +6,7 @@ import {asyncHandler} from "../AsyncRouteHandlerMiddleware.js";
 import {peekUserId} from "../middleware/auth.js";
 import {routeParam} from "../utils/validation.js";
 import {UsersRepository} from "../repository/Users.repository.js";
+import {isBotLevel} from "../utils/bots/levels.js";
 import {cleanCode, cleanName, createRooms, type Identity, isRoomGame, NAME_MAX, NAME_MIN, RoomError} from "../services/rooms.js";
 
 /*
@@ -17,6 +18,8 @@ import {cleanCode, cleanName, createRooms, type Identity, isRoomGame, NAME_MAX, 
  * - Chef du salon : POST /multi/rooms/:code/game { game } : choisir le jeu ; POST /multi/rooms/:code/start : lancer
  *   la partie ; POST /multi/rooms/:code/lobby : revenir au salon d'attente ;
  *   POST /multi/rooms/:code/swap { player, spectator } : le spectateur prend la place du joueur (salon d'attente)
+ * - Chef : POST /multi/rooms/:code/bots { level } : ajouter un robot (niveau 1 à 5) ;
+ *   POST /multi/rooms/:code/bots/:id/remove : le retirer
  * - POST /multi/rooms/:code/play { move } : un coup (le dernier ramène le salon en attente, avec le résultat)
  * - POST /multi/rooms/:code/leave : quitter le salon
  */
@@ -138,6 +141,26 @@ router.post("/rooms/:code/swap", (req, res) => {
 router.post("/rooms/:code/lobby", (req, res) => {
     try {
         rooms.lobby(codeParam(req), roomToken(req));
+        res.status(204).end();
+    } catch (err) {
+        fail(res, err);
+    }
+});
+
+router.post("/rooms/:code/bots", (req, res) => {
+    try {
+        const level = (req.body as { level?: unknown } | undefined)?.level;
+        if (!isBotLevel(level)) throw new RoomError("Niveau de robot inconnu");
+        rooms.addBot(codeParam(req), roomToken(req), level);
+        res.status(204).end();
+    } catch (err) {
+        fail(res, err);
+    }
+});
+
+router.post("/rooms/:code/bots/:id/remove", (req, res) => {
+    try {
+        rooms.removeBot(codeParam(req), roomToken(req), routeParam(req.params, "id"));
         res.status(204).end();
     } catch (err) {
         fail(res, err);
