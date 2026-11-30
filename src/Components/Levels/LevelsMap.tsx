@@ -6,8 +6,9 @@
  * Niveaux réussis en or partout (avec le meilleur temps), le prochain à jouer qui pulse à la couleur du monde, les
  * suivants verrouillés dans la matière du monde. Les premiers forment le tutoriel (chapeau de diplômé). En haut :
  * progression et accès à la partie libre (grille aléatoire) ; quand cet encart sort de l'écran, une version compacte
- * (jeu, réussites, monde) reste fixée en haut, sous le header s'il est affiché. La page s'ouvre en haut, sans
- * défilement automatique. Joueur connecté : progression du serveur ; invité : celle de ce navigateur.
+ * (jeu, réussites, monde) reste fixée en haut, sous le header s'il est affiché. À l'ouverture d'un monde, le niveau
+ * à jouer est centré à l'écran s'il est dans ce monde (sinon on part du haut du chemin). Joueur connecté :
+ * progression du serveur ; invité : celle de ce navigateur.
  */
 
 import "./LevelsMap.scss";
@@ -19,6 +20,7 @@ import {formatDuration} from "../../Services/format.ts";
 import {guestDone, LEVEL_GAMES, type LevelsOverview, levelsService} from "../../Services/levels.service.ts";
 import {DAILY_GAME_NAMES} from "../../Services/dailyGames.ts";
 import Loader from "../Loader/Loader.tsx";
+import {scrollWithoutHidingHeader} from "../Header/useHideOnScroll.ts";
 import WorldBackdrop from "./WorldBackdrop.tsx";
 import WorldUnlockPopup from "./WorldUnlockPopup.tsx";
 import {levelInWorld, levelName, type World, worldAt, WORLD_SIZE} from "./worlds.ts";
@@ -157,6 +159,23 @@ export default function LevelsMap() {
         navigate(location.pathname, {replace: true, state: null});
     };
 
+    // Ouverture d'un monde : le niveau à jouer au milieu de l'écran s'il est dans ce monde, sinon le haut du
+    // chemin. Une seule fois par monde affiché (pas à chaque rendu) ; sans animation à l'arrivée sur la page.
+    const currentRef = useRef<HTMLDivElement>(null);
+    const scrolledFor = useRef<string | null>(null);
+    useEffect(() => {
+        if (!overview) return;
+        const key = `${code}:${world}`;
+        if (scrolledFor.current === key) return;
+        const firstTime = scrolledFor.current === null;
+        scrolledFor.current = key;
+        const behavior: ScrollBehavior = firstTime ? "instant" : "smooth";
+        const node = currentRef.current;
+        // défilement du code, pas du joueur : le header reste affiché
+        if (node) scrollWithoutHidingHeader(() => node.scrollIntoView({block: "center", behavior}));
+        else if (!firstTime) scrollWithoutHidingHeader(() => window.scrollTo({top: 0, behavior}));
+    }, [overview, code, world]);
+
     if (!LEVEL_GAMES.has(code)) return <Navigate to={`/playgame/${code}`} replace/>;
 
     const name = DAILY_GAME_NAMES[code] ?? code;
@@ -173,11 +192,8 @@ export default function LevelsMap() {
     // monde suivant ouvert une fois le dernier niveau de celui-ci réussi (mode admin : toujours)
     const theme = worldAt(world);
     const nextWorldOpen = !lastWorld && (adminMode || (levels[first + WORLD_SIZE - 1]?.done ?? false));
-    // en changeant de monde, on repart du haut du chemin
-    const goWorld = (w: number) => {
-        setChosenWorld(w);
-        window.scrollTo({top: 0, behavior: "smooth"});
-    };
+    // en changeant de monde, le défilement suit (effet plus haut)
+    const goWorld = (w: number) => setChosenWorld(w);
     const progress = (
         <div className="levels-progress" aria-hidden>
             <span style={{width: count ? `${(doneCount / count) * 100}%` : 0}}/>
@@ -273,6 +289,7 @@ export default function LevelsMap() {
                                 const state = l.done ? "done" : l.level === current ? "current" : unlocked ? "open" : "locked";
                                 return (
                                     <div key={l.level} className={`levels-node ${state}`}
+                                         ref={state === "current" ? currentRef : undefined}
                                          style={{left: `${(xOf(i) / WIDTH) * 100}%`, top: `${yOf(i)}px`}}>
                                         <button type="button" disabled={!unlocked}
                                                 aria-label={`${levelName(l.level)}${l.done ? ", réussi" : unlocked ? ", à jouer" : ", verrouillé"}`}
