@@ -5,11 +5,13 @@ import {pool} from "../db/pool.js";
 import {createDb} from "../db/kysely.js";
 import {asyncHandler} from "../AsyncRouteHandlerMiddleware.js";
 import {requireAuth, type AuthLocals} from "../middleware/auth.js";
+import {isAdmin} from "../middleware/admin.js";
 import {ShopRepository} from "../repository/Shop.repository.js";
 import {patternBackground, shopItem, SHOP_ITEMS, tierBackgroundLevel} from "../utils/shop.js";
 import {DEFAULT_BALL, plinkoBall, plinkoBallSets} from "../utils/plinkoBalls.js";
 import {chipSet, chipSets, DEFAULT_CHIP_SET} from "../utils/chipSets.js";
 import {imageBackgroundSets} from "../utils/backgroundSets.js";
+import {defaultStyleId, isStyleKind} from "../utils/gameStyles.js";
 import {discountedPrice} from "../utils/upgrades.js";
 
 /*
@@ -23,12 +25,18 @@ import {discountedPrice} from "../utils/upgrades.js";
  * - PUT /shop/plinko-ball { itemId } : choisit une bille possédée (null ou bille par défaut : la bille par défaut)
  * - GET /shop/chip-sets : jeux de jetons (lus dans public/chips), images et prix
  * - PUT /shop/victory-effect { itemId } : choisit un effet de victoire possédé (null : les confettis, offerts)
+ * - PUT /shop/style { kind, itemId } : choisit un style de jeu possédé (dés et tapis du Yams, tapis, billes et queue
+ *   du billard ; null ou le classique : le style classique, offert)
  * - GET /shop/best-sellers : ventes de chaque objet, du plus acheté cette semaine (puis depuis toujours) au moins acheté
  * - GET /shop/backgrounds : fonds en images (drapeaux… lus dans public/backgrounds), images de chaque format et prix
  * - PUT /shop/chip-set { itemId } : choisit un jeu de jetons possédé (null ou jeu classique : les jetons classiques)
  */
 const router = Router();
-const shop = new ShopRepository(createDb(pool));
+const db = createDb(pool);
+const shop = new ShopRepository(db);
+
+// Styles des jeux du multijoueur (dés, tapis, billes, queues) : en test, réservés aux administrateurs
+const betaRefused = async (kind: string, userId: string) => isStyleKind(kind) && !await isAdmin(db, userId);
 
 router.use(requireAuth);
 
@@ -94,6 +102,7 @@ router.post("/buy", asyncHandler(async (req: Request, res: Response<unknown, Aut
     if (!item) return void res.status(404).json({status: "error", message: "Cet objet n'existe pas"});
     if (res.locals.ghost) return void res.status(409).json({status: "error", message: "Mode admin : tout est déjà débloqué"});
     const userId = res.locals.userId!;
+    if (await betaRefused(item.kind, userId)) return void res.status(404).json({status: "error", message: "Cet objet n'existe pas"});
     // remise sur les cosmétiques seulement
     const price = item.kind === "upgrade" ? item.price : discountedPrice(item.price, await shop.upgradeLevels(userId));
     const result = await shop.buy(userId, {...item, price});
@@ -119,6 +128,21 @@ router.put("/victory-effect", asyncHandler(async (req: Request, res: Response<un
     }
     await shop.setVictoryEffect(userId, itemId as string | null);
     res.status(200).json({status: "ok", data: {victoryEffect: itemId}});
+}));
+
+router.put("/style", asyncHandler(async (req: Request, res: Response<unknown, AuthLocals>) => {
+    const userId = res.locals.userId!;
+    const kind: unknown = req.body?.kind;
+    if (!isStyleKind(kind) || await betaRefused(kind, userId)) return void res.status(400).json({status: "error", message: "Ce style n'existe pas"});
+    let itemId: unknown = req.body?.itemId ?? null;
+    if (itemId === defaultStyleId(kind)) itemId = null;
+    if (itemId !== null) {
+        const item = shopItem(itemId);
+        if (!item || item.kind !== kind) return void res.status(404).json({status: "error", message: "Ce style n'existe pas"});
+        if (!res.locals.ghost && !await shop.owns(userId, item.id)) return void res.status(403).json({status: "error", message: "Achète-le d'abord"});
+    }
+    await shop.setStyle(userId, kind, itemId as string | null);
+    res.status(200).json({status: "ok", data: {kind, itemId}});
 }));
 
 router.put("/background", asyncHandler(async (req: Request, res: Response<unknown, AuthLocals>) => {

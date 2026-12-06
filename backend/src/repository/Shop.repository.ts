@@ -1,3 +1,4 @@
+import {type StyleKind, STYLE_KINDS} from "../utils/gameStyles.js";
 import {type Kysely, sql} from "kysely";
 import type {DB} from "../db/schema.js";
 import type {ShopItem} from "../utils/shop.js";
@@ -8,19 +9,26 @@ export type BuyResult = { ok: true; credits: number } | { ok: false; reason: "ow
 /*
  * Boutique : objets possédés (user_items), achat avec des crédits, fond du site choisi (users.background).
  */
+// colonne de users de chaque style de jeu
+export const STYLE_COLUMNS = {
+    "dice-skin": "dice_skin", "yams-felt": "yams_felt", "pool-table": "pool_table", "pool-balls": "pool_balls", "pool-cue": "pool_cue",
+} as const satisfies Record<StyleKind, string>;
+export const STYLE_COLUMN_LIST = Object.values(STYLE_COLUMNS);
+
 export class ShopRepository {
     constructor(private db: Kysely<DB>) {
     }
 
     async state(userId: string) {
         const [user, items] = await Promise.all([
-            this.db.selectFrom("users").select(["credits", "background", "plinko_ball", "chip_set", "victory_effect"]).where("id", "=", userId).executeTakeFirst(),
+            this.db.selectFrom("users").select(["credits", "background", "plinko_ball", "chip_set", "victory_effect", ...STYLE_COLUMN_LIST]).where("id", "=", userId).executeTakeFirst(),
             this.db.selectFrom("user_items").select("item_id").where("user_id", "=", userId).execute(),
         ]);
         return {
             credits: user?.credits ?? 0, background: user?.background ?? null, plinkoBall: user?.plinko_ball ?? null,
             chipSet: user?.chip_set ?? null,
             victoryEffect: user?.victory_effect ?? null,
+            styles: Object.fromEntries(STYLE_KINDS.map(kind => [kind, user?.[STYLE_COLUMNS[kind]] ?? null])) as Record<StyleKind, string | null>,
             owned: items.map(i => i.item_id),
         };
     }
@@ -102,6 +110,11 @@ export class ShopRepository {
     // Effet de victoire choisi (null : les confettis)
     async setVictoryEffect(userId: string, itemId: string | null): Promise<void> {
         await this.db.updateTable("users").set({victory_effect: itemId}).where("id", "=", userId).execute();
+    }
+
+    // Style d'un jeu choisi (dés, tapis, billes, queue ; null : le classique)
+    async setStyle(userId: string, kind: StyleKind, itemId: string | null): Promise<void> {
+        await this.db.updateTable("users").set({[STYLE_COLUMNS[kind]]: itemId}).where("id", "=", userId).execute();
     }
 
     // Jeu de jetons choisi (null : jetons classiques)

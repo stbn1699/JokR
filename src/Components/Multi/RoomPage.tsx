@@ -10,7 +10,7 @@ import {useRoom} from "./useRoom.ts";
 import DuelPlay from "./GameBoard.tsx";
 import Lobby from "./Lobby.tsx";
 import Results from "./Results.tsx";
-import {multiGameName} from "./multiGames.ts";
+import {multiGameName, OWN_HUD} from "./multiGames.ts";
 
 /**
  * Salon multijoueur (/multijoueur/:code), la page qu'ouvre le lien partagé.
@@ -31,6 +31,11 @@ export default function RoomPage() {
     const joining = useRef(false);
     // dernier résultat refermé (« Retour au salon »)
     const [seenResult, setSeenResult] = useState<number | null>(null);
+    // manche qu'on a regardée en direct (le résultat de la manche n porte le numéro n + 1), et manche finie dont l'animation du dernier coup est terminée (billard) : en
+    // attendant, la partie reste affichée au lieu de sauter tout de suite à l'écran de résultat
+    const [playedRound, setPlayedRound] = useState<number | null>(null);
+    const [settledRound, setSettledRound] = useState<number | null>(null);
+    if (room && room.phase === "playing" && playedRound !== room.round) setPlayedRound(room.round);
 
     // Joueur connecté pas encore dans le salon : on l'y fait entrer avec son compte
     const autoJoin = isLoggedIn && username !== null && room !== null && room.you === null;
@@ -75,15 +80,23 @@ export default function RoomPage() {
         void multiService.leave(code).catch(() => undefined).finally(() => navigate("/multijoueur"));
     };
 
+    const result = room.result;
+    const finishing = room.phase === "lobby" && result !== null && OWN_HUD.includes(result.game) && playedRound !== null && playedRound + 1 === result.id && settledRound !== result.id;
+    // la partie qui vient de finir reste affichée (mêmes éléments : la table n'est pas recréée), avec les places et le
+    // plateau final du résultat
+    const shown: RoomView<{ turn: number }> = finishing ? {
+        ...room, game: result.game, seats: [...result.players].sort((x, y) => x.seat - y.seat).map(p => p.id), state: result.state as { turn: number },
+    } : room;
+
     return (
-        <main className={`multi-room game-${room.game}`}>
+        <main className={`multi-room game-${shown.game}`}>
             <RoomBar room={room} offline={offline} onLeave={leave}/>
-            {room.phase === "lobby" && room.result && room.result.audience.includes(room.you) && seenResult !== room.result.id ? (
+            {!finishing && room.phase === "lobby" && room.result && room.result.audience.includes(room.you) && seenResult !== room.result.id ? (
                 <Results result={room.result} you={room.you} onBack={() => setSeenResult(room.result!.id)}/>
-            ) : room.phase === "lobby" ? <Lobby room={room}/> : (
+            ) : !finishing && room.phase === "lobby" ? <Lobby room={room}/> : (
                 <>
-                    <Players room={room}/>
-                    <DuelPlay room={room}/>
+                    {!OWN_HUD.includes(shown.game) && <Players room={shown}/>}
+                    <DuelPlay room={shown} onSettled={finishing ? () => setSettledRound(result.id) : undefined}/>
                 </>
             )}
         </main>
@@ -126,7 +139,7 @@ function RoomBar({room, offline, onLeave}: { room: RoomView; offline: boolean; o
 // (les autres jeux : le numéro de la place)
 const SEAT_LABELS: Partial<Record<RoomGameCode, string[]>> = {morpion: ["✕", "◯"], ultime: ["✕", "◯"], quatre: ["●", "●"]};
 
-function Players({room}: { room: RoomView }) {
+export function Players({room}: { room: RoomView }) {
     const seated = room.seats.map(id => room.members.find(m => m.id === id) ?? null);
     const watchers = room.members.filter(m => m.seat === null);
     return (

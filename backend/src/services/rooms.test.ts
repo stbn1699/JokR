@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {cleanCode, cleanName, createRooms, IDLE_MS, ONLINE_MS} from "./rooms.js";
+import {cleanCode, cleanName, createRooms, EMPTY_MS, IDLE_MS, ONLINE_MS} from "./rooms.js";
 import {morpionPlay, morpionStart, type MorpionState} from "../utils/morpion.js";
 
 const guest = (name: string) => ({userId: null, name});
@@ -132,5 +132,78 @@ describe("salons", () => {
         t += IDLE_MS + 1;
         rooms.sweep();
         expect(rooms.size()).toBe(0);
+    });
+
+    it("montre les dés de la boutique de chaque joueur (Yams), repris en revenant dans le salon", () => {
+        const rooms = createRooms();
+        const {code, token: a} = rooms.create("yams", {userId: "u1", name: "Alice", avatar: null, dice: "dice-or", cue: "billard-queue-or"});
+        rooms.join(code, guest("Bob"), null);
+        rooms.addBot(code, a, 2);
+        const [alice, bob, bot] = rooms.view(code, a).members;
+        expect(alice!.dice).toBe("dice-or");
+        expect(bob!.dice).toBeNull();
+        expect(bot!.dice).toMatch(/^dice-[a-z]+$/);
+        expect(alice!.cue).toBe("billard-queue-or");
+        expect(bot!.cue).toMatch(/^billard-queue-[a-z]+$/);
+        // Alice a changé de dés dans la boutique : pris quand elle revient
+        rooms.join(code, {userId: "u1", name: "Alice", avatar: null, dice: "dice-jade"}, a);
+        expect(rooms.view(code, a).members[0]!.dice).toBe("dice-jade");
+    });
+
+    it("ferme un salon où plus aucun humain n'est connecté depuis 15 minutes", () => {
+        let t = 0;
+        const rooms = createRooms(() => t, () => undefined);
+        const {code, token: a} = rooms.create("morpion", guest("Alice"));
+        rooms.addBot(code, a, 3);
+        const {code: other, token: b} = rooms.create("morpion", guest("Bob"));
+        // Alice ferme son onglet ; Bob revient régulièrement
+        for (t = 20_000; t < EMPTY_MS; t += 20_000) rooms.view(other, b);
+        t = EMPTY_MS;
+        rooms.view(other, b);
+        rooms.sweep();
+        expect(rooms.size()).toBe(2);
+        expect(rooms.adminView(code).emptyClosesAt).toBe(EMPTY_MS);
+        expect(rooms.adminView(other).emptyClosesAt).toBeNull();
+        t = EMPTY_MS + 1;
+        rooms.view(other, b);
+        rooms.sweep();
+        expect(rooms.adminList().map(r => r.code)).toEqual([other]);
+    });
+});
+
+describe("administration des salons", () => {
+    it("regarde la partie sans être vu, exclut, change de chef, ramène au salon et ferme", () => {
+        const rooms = createRooms();
+        const {code, token: a} = rooms.create("morpion", {userId: "u1", name: "Alice", avatar: null});
+        const {token: b} = rooms.join(code, guest("Bob"), null);
+        rooms.join(code, guest("Chloé"), null);
+        rooms.start(code, a);
+        rooms.play(code, a, 4);
+
+        const version = rooms.view(code, a).version;
+        const seen = rooms.adminView(code);
+        expect((seen.state as MorpionState).board[4]).not.toBeNull();
+        expect(seen.you).toBeNull();
+        expect(seen.members).toHaveLength(3);
+        // regarder ne change rien pour les joueurs
+        expect(rooms.view(code, a).version).toBe(version);
+        expect(rooms.adminList()).toHaveLength(1);
+
+        const [alice, bob, chloe] = seen.members.map(m => m.id);
+        rooms.adminHost(code, bob);
+        expect(rooms.view(code, a).hostId).toBe(bob);
+        rooms.adminLobby(code);
+        expect(rooms.view(code, a).phase).toBe("lobby");
+
+        // exclue, Alice ne peut plus revenir, ni avec son jeton ni avec son compte
+        rooms.adminKick(code, alice);
+        expect(rooms.view(code, a).you).toBeNull();
+        expect(() => rooms.join(code, {userId: "u1", name: "Alice", avatar: null}, null)).toThrow(/exclu/);
+        expect(() => rooms.join(code, guest("Alice2"), a)).toThrow(/exclu/);
+        expect(rooms.view(code, b).members.map(m => m.id)).toEqual([bob, chloe]);
+        expect(() => rooms.adminKick(code, alice)).toThrow(/plus dans le salon/);
+
+        rooms.adminClose(code);
+        expect(() => rooms.view(code, b)).toThrow(/n'existe pas/);
     });
 });

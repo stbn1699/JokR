@@ -32,6 +32,9 @@ import {plinkoBallFile, usePlinkoBalls} from "../../Services/plinkoBalls.ts";
 import {chipFile, useChipSets} from "../../Services/chipSets.ts";
 import {findImageBackground, imageCss, useImageBackgrounds} from "../../Services/imageBackgrounds.ts";
 import {findVictoryEffect} from "../../Services/victoryEffects.ts";
+import {findDiceSkin} from "../../Services/diceSkins.ts";
+import {findYamsFelt} from "../../Services/yamsFelts.ts";
+import {findPoolStyle} from "../../Services/poolStyles.ts";
 
 const SHOP_COLOR = "#c98500";
 
@@ -42,6 +45,12 @@ function ItemName({id}: { id: string | null }) {
     const imageSets = useImageBackgrounds();
     const victory = findVictoryEffect(id);
     if (victory) return <span className="stats-item">Effet {victory.name.toLowerCase()}</span>;
+    const dice = findDiceSkin(id);
+    if (dice) return <span className="stats-item">Dés {dice.name.toLowerCase()}</span>;
+    const felt = findYamsFelt(id);
+    if (felt) return <span className="stats-item">Tapis du Yams {felt.name.toLowerCase()}</span>;
+    const pool = findPoolStyle(id);
+    if (pool) return <span className="stats-item">{pool}</span>;
     const animated = findAnimatedBackground(id);
     if (animated) return <span className="stats-item"><i className="stats-swatch" style={{background: animated.base}}/>{animated.name} (animé)</span>;
     // motif, couleur de motif, ou fond à motif porté (« pat:pois/rubis/nuit »)

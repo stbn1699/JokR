@@ -445,7 +445,12 @@ body:has([aria-modal="true"]) .header.scrolled-away {
 		}
 
 		// le sélecteur prend toute la largeur : deux gros boutons faciles à toucher
-		// (défilement si d'autres catégories arrivent un jour et ne tiennent plus)
+		// (défilement si d'autres catégories arrivent un jour et ne tiennent plus ; sans min-width, la barre garderait
+		// la largeur de tous ses onglets et élargirait la page)
+		.header-tabs {
+			min-width : 0;
+		}
+
 		.header-tabs-track {
 			flex            : 1;
 			overflow-x      : auto;

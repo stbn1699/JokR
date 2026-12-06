@@ -2,7 +2,7 @@ import type {IconType} from "react-icons";
 import {
     FaBroadcastTower, FaCalendarCheck, FaChartLine, FaCircle, FaCommentDots, FaDice, FaFlag, FaLayerGroup,
     FaPuzzlePiece, FaQuestionCircle, FaShoppingBag, FaThLarge, FaUsers, FaUserFriends, FaDharmachakra, FaBook,
-    FaBrain, FaClone, FaGem, FaHeart, FaTh,
+    FaBrain, FaClone, FaGem, FaHeart, FaTh, FaDoorOpen,
 } from "react-icons/fa";
 
 /**
@@ -45,6 +45,7 @@ export const ADMIN_NAV: AdminGroup[] = [
             {path: "quizz/banque", label: "Banque de questions", icon: FaBook},
         ],
     },
+    {title: "Multijoueur", links: [{path: "multijoueur", label: "Salons", icon: FaDoorOpen}]},
     {title: "Boutique", links: [{path: "boutique", label: "Ventes", icon: FaShoppingBag}]},
     {
         title: "Modération", links: [

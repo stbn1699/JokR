@@ -46,6 +46,12 @@ export type UsersTable = {
     // jeu de jetons choisi dans la boutique (null : jetons classiques)
     chip_set: string | null;
     victory_effect: string | null;
+    // dés choisis dans la boutique (Yams), null : les dés classiques
+    dice_skin: string | null;
+    yams_felt: string | null;
+    pool_table: string | null;
+    pool_balls: string | null;
+    pool_cue: string | null;
     // mode admin (« mode fantôme ») actif : voir services/adminMode.ts
     admin_mode: Generated<boolean>;
     // Flamme : jours de suite où le joueur a joué, record, dernier jour joué (Paris), restes du bonus (voir utils/streak.ts)

@@ -1,0 +1,125 @@
+// Table des dés (voir DiceTable3D.tsx) : cadre de bois avec ses repères, tapis de feutre vu de dessus, les dés en 3D par-dessus.
+// Couleurs : le tapis de la boutique (variables posées par feltVars, Services/yamsFelts.ts ; sinon le classique)
+.dice-table {
+	--rail        : clamp(10px, 2.4cqw, 22px);
+	position      : relative;
+	box-sizing    : border-box;
+	width         : 100%;
+	padding       : var(--rail);
+	border-radius : 22px;
+	background    : var(--rail-bg, linear-gradient(160deg, #8a5a2e, #5b3415 45%, #3d220c));
+	box-shadow    : inset 0 2px 0 rgba(255, 255, 255, 0.18), inset 0 -3px 6px rgba(0, 0, 0, 0.45), 0 14px 36px rgba(0, 0, 0, 0.5);
+}
+
+// repères nacrés sur le bois
+.dice-sight {
+	position   : absolute;
+	width      : 6px;
+	height     : 6px;
+	background : var(--sight, #f3e7c9);
+	box-shadow : 0 0 3px rgba(0, 0, 0, 0.5);
+	transform  : translate(-50%, -50%) rotate(45deg);
+}
+
+.dice-felt {
+	position       : relative;
+	overflow       : hidden;
+	// mêmes proportions que la table de la physique (TABLE_W × TABLE_D, yamsDice.ts)
+	aspect-ratio   : 15 / 9.6;
+	container-type : inline-size;
+	border-radius  : 10px;
+	// feutre : un grain très fin sur un vert plus clair au centre
+	background     : url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),
+	var(--felt, radial-gradient(ellipse at 50% 42%, #2f9a59, #1f7c45 45%, #165f34 80%, #104a28));
+	box-shadow     : inset 0 0 0 2px rgba(0, 0, 0, 0.3), inset 0 6px 18px rgba(0, 0, 0, 0.55), inset 0 0 60px rgba(0, 0, 0, 0.3);
+}
+
+// coutures (cuir)
+.dice-felt::before {
+	content        : "";
+	position       : absolute;
+	inset          : max(5px, 1.2cqw);
+	border         : max(1px, 0.25cqw) dashed var(--stitch, transparent);
+	border-radius  : 6px;
+	pointer-events : none;
+}
+
+// les dés en 3D, sur tout le tapis
+.dice-canvas {
+	position : absolute;
+	inset    : 0;
+	width    : 100%;
+	height   : 100%;
+}
+
+// marquage au centre du tapis
+.dice-felt-print {
+	position       : absolute;
+	top            : 40%;
+	left           : 50%;
+	padding        : 0.4em 1.4em;
+	border         : 2px solid var(--ink, rgba(255, 255, 255, 0.08));
+	border-radius  : 50%;
+	color          : var(--ink, rgba(255, 255, 255, 0.08));
+	font-size      : 7cqw;
+	letter-spacing : 0.25em;
+	text-transform : uppercase;
+	transform      : translate(-50%, -50%);
+	pointer-events : none;
+}
+
+// ligne des dés gardés, en bas, derrière une barre de bois (RACK_Z dans yamsDice.ts : à 82,3 % de la hauteur)
+.dice-rack {
+	position        : absolute;
+	top             : 82.3%;
+	right           : 0;
+	bottom          : 0;
+	left            : 0;
+	display         : flex;
+	align-items     : center;
+	padding-left    : 3%;
+	border-top      : max(4px, 0.9cqw) solid var(--bar, #6b3f1b);
+	background      : rgba(0, 0, 0, 0.2);
+	box-shadow      : 0 -3px 6px rgba(0, 0, 0, 0.35), inset 0 4px 8px rgba(0, 0, 0, 0.35);
+	color           : rgba(255, 255, 255, 0.3);
+	font-size       : max(0.7rem, 1.6cqw);
+	letter-spacing  : 0.08em;
+	pointer-events  : none;
+}
+
+.dice-empty {
+	position       : absolute;
+	top            : 40%;
+	left           : 50%;
+	margin         : 0;
+	color          : rgba(255, 255, 255, 0.75);
+	font-size      : max(1rem, 3cqw);
+	text-align     : center;
+	transform      : translate(-50%, -50%);
+	pointer-events : none;
+}
+
+// au clavier : un bouton par dé, visible quand on y arrive avec Tab
+.dice-keys {
+	position : absolute;
+	bottom   : 0;
+	left     : 0;
+
+	button {
+		position  : absolute;
+		width     : 1px;
+		height    : 1px;
+		overflow  : hidden;
+		clip-path : inset(50%);
+
+		&:focus-visible {
+			bottom    : 0.4rem;
+			left      : 0.4rem;
+			width     : auto;
+			height    : auto;
+			padding   : 0.3rem 0.6rem;
+			clip-path : none;
+			white-space : nowrap;
+		}
+	}
+}

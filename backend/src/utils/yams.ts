@@ -7,7 +7,12 @@
  * - La partie finit quand toutes les feuilles sont remplies ; le plus gros total gagne.
  * Qui commence change à chaque partie. Fonctions pures (aussi lues par le site pour l'aperçu des points) : le hasard
  * passe par `random` (tirage du serveur, ou suite fixe dans les tests).
+ * - Sur le serveur, les dés sont lancés pour de vrai (`thrower`, physique de yamsThrow.ts) : la valeur de chaque dé est
+ *   la face du dessus où il s'arrête. Le lancer enregistré (`throw`) est rejoué par le site, et la pose de chaque dé
+ *   (`poses`) dit où il est posé sur le tapis.
  */
+
+import {type DicePose, freeSpot, rackPose, type YamsThrow} from "./yamsDice.js";
 
 export const YAMS_CATEGORIES = [
     "ones", "twos", "threes", "fours", "fives", "sixes",
@@ -35,6 +40,17 @@ export type YamsState = {
     // dernière case remplie (pour la montrer)
     last: { seat: number; category: YamsCategory } | null;
     over: boolean;
+    // dernier lancer (rejoué par le site) et pose de chaque dé sur le tapis ; absents sans physique (tests)
+    throw?: YamsThrow | null;
+    poses?: DicePose[] | null;
+    // dernière action (les robots attendent la fin du lancer pour jouer)
+    lastMove?: "roll" | "keep" | "score";
+};
+
+// Lanceur de dés : lance les dés `thrown` (les dés `kept` sont rangés à ces poses) ; `random` : le hasard (0 à 1)
+export type DiceThrower = {
+    throw: (thrown: number[], kept: { i: number; pose: DicePose }[]) => { values: number[]; poses: DicePose[]; frames: number[] };
+    random: () => number;
 };
 
 export type YamsMove = { roll: true } | { keep: number } | { score: YamsCategory };
@@ -81,21 +97,34 @@ export function yamsTotal(sheet: YamsSheet): number {
 const isCategory = (v: unknown): v is YamsCategory => typeof v === "string" && (YAMS_CATEGORIES as readonly string[]).includes(v);
 
 // Action de la place `seat` : lancer, garder / lâcher un dé, inscrire un score ; null si l'action est refusée
-export function yamsPlay(s: YamsState, seat: number, move: unknown, random: (max: number) => number): YamsState | null {
+export function yamsPlay(s: YamsState, seat: number, move: unknown, random: (max: number) => number, thrower?: DiceThrower): YamsState | null {
     if (s.over || seat !== s.turn || typeof move !== "object" || move === null) return null;
     const m = move as Record<string, unknown>;
     const rolled = s.rollsLeft < YAMS_ROLLS;
 
     if (m.roll === true) {
         if (s.rollsLeft === 0) return null;
-        const dice = s.dice.map((d, i) => rolled && s.kept[i] ? d : random(6) + 1);
-        return {...s, dice, rollsLeft: s.rollsLeft - 1, rolls: s.rolls + 1};
+        const next = {...s, rollsLeft: s.rollsLeft - 1, rolls: s.rolls + 1, lastMove: "roll" as const};
+        if (!thrower) return {...next, dice: s.dice.map((d, i) => rolled && s.kept[i] ? d : random(6) + 1)};
+        const indices = s.dice.map((_, i) => i);
+        const kept = indices.filter(i => rolled && s.kept[i]);
+        const thrown = indices.filter(i => !kept.includes(i));
+        const result = thrower.throw(thrown, kept.map(i => ({i, pose: rackPose(i, s.dice[i]!)})));
+        const dice = [...s.dice];
+        const poses: DicePose[] = s.poses ? [...s.poses] : indices.map(() => []);
+        thrown.forEach((i, k) => {
+            dice[i] = result.values[k]!;
+            poses[i] = result.poses[k]!;
+        });
+        // un dé gardé reprendra une place libre sur le tapis si on le rend
+        for (const i of kept) poses[i] = freeSpot([...thrown, ...kept.filter(j => j < i)].map(j => poses[j]!), dice[i]!, thrower.random);
+        return {...next, dice, poses, throw: {id: next.rolls, dice: thrown, frames: result.frames}};
     }
 
     if (typeof m.keep === "number") {
         const i = m.keep;
         if (!rolled || s.rollsLeft === 0 || !Number.isInteger(i) || i < 0 || i > 4) return null;
-        return {...s, kept: s.kept.map((k, j) => j === i ? !k : k)};
+        return {...s, kept: s.kept.map((k, j) => j === i ? !k : k), lastMove: "keep"};
     }
 
     if (isCategory(m.score)) {
@@ -107,6 +136,7 @@ export function yamsPlay(s: YamsState, seat: number, move: unknown, random: (max
             ...s, sheets, over, last: {seat, category},
             turn: over ? s.turn : (s.turn + 1) % s.sheets.length,
             dice: [0, 0, 0, 0, 0], kept: [false, false, false, false, false], rollsLeft: YAMS_ROLLS,
+            throw: null, poses: null, lastMove: "score",
         };
     }
     return null;

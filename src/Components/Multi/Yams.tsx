@@ -1,15 +1,27 @@
-import {FaDiceD6} from "react-icons/fa";
+import "../Dice/DiceTable3D.scss";
+import {lazy, Suspense, useState} from "react";
 import {
     YAMS_BONUS, YAMS_BONUS_AT, YAMS_CATEGORIES, YAMS_ROLLS, YAMS_UPPER, type YamsCategory, yamsPoints, type YamsState,
     yamsTotal, yamsUpper,
 } from "../../../backend/src/utils/yams.ts";
+import type {RoomView} from "../../Services/multi.service.ts";
+import {diceSkin} from "../../Services/diceSkins.ts";
+import {useMyStyle} from "../../Services/gameStyles.ts";
+import {feltVars, yamsFelt} from "../../Services/yamsFelts.ts";
+
+// la 3D (three.js) n'est chargée qu'en ouvrant un Yams
+const DiceTable3D = lazy(() => import("../Dice/DiceTable3D.tsx"));
 
 /**
- * Yams dans un salon : les 5 dés, le bouton de lancer, et la feuille de score de tous les joueurs (une colonne chacun,
- * celle du joueur dont c'est le tour en surbrillance).
+ * Yams dans un salon : les 5 dés en 3D sur leur tapis, le bouton de lancer, et la feuille de score de tous les joueurs
+ * (une colonne chacun, celle du joueur dont c'est le tour en surbrillance).
  * - À son tour (`onPlay`) : lancer, cliquer sur les dés à garder entre deux lancers (tout le monde voit les dés
  *   gardés), puis cliquer sur une case vide de sa colonne : les cases montrent les points qu'elles rapporteraient.
- * - Les dés relancés roulent (animation relancée à chaque lancer, clé `rolls`).
+ * - Les dés sont lancés pour de vrai (physique simulée par le serveur) et tombent en 3D sur un tapis vu de dessus
+ *   (voir DiceTable3D) ; les dés gardés se rangent en bas du tapis.
+ * - Tant que les dés roulent, leurs valeurs restent cachées : pas de points dans la feuille, rien à garder ni à
+ *   inscrire, pas de relance.
+ * - Les dés sont ceux du joueur dont c'est le tour (achetés dans la boutique, `room`).
  * - `small` : feuille seule, en lecture (écran de résultat).
  */
 
@@ -23,25 +35,19 @@ const HINTS: Partial<Record<YamsCategory, string>> = {
     petite: "4 dés qui se suivent : 30", grande: "5 dés qui se suivent : 40", yams: "5 dés identiques : 50", chance: "Somme des dés",
 };
 
-// points des faces d'un dé, sur une grille 3 × 3 (0 à 8)
-const PIPS: Record<number, number[]> = {1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]};
+type YamsBoardProps = { state: YamsState; onPlay?: (move: unknown) => void; small?: boolean; players: string[]; you: number; room?: RoomView };
 
-function Die({value}: { value: number }) {
-    return (
-        <svg viewBox="0 0 100 100" className="yams-die-face" aria-hidden>
-            <rect x="4" y="4" width="92" height="92" rx="18"/>
-            {(PIPS[value] ?? []).map(p => <circle key={p} cx={25 + 25 * (p % 3)} cy={25 + 25 * Math.floor(p / 3)} r="9"/>)}
-        </svg>
-    );
-}
-
-type YamsBoardProps = { state: YamsState; onPlay?: (move: unknown) => void; small?: boolean; players: string[]; you: number };
-
-export default function YamsBoard({state, onPlay, small = false, players, you}: YamsBoardProps) {
+export default function YamsBoard({state, onPlay, small = false, players, you, room}: YamsBoardProps) {
+    // dernier lancer fini de rouler (les dés sont arrêtés)
+    const [settled, setSettled] = useState<number | null>(null);
+    const rolling = !!state.throw && state.throw.id !== settled;
     const rolled = state.rollsLeft < YAMS_ROLLS;
-    const canKeep = !!onPlay && rolled && state.rollsLeft > 0;
-    const canScore = !!onPlay && rolled;
+    const canKeep = !!onPlay && rolled && state.rollsLeft > 0 && !rolling;
+    const canScore = !!onPlay && rolled && !rolling;
     const lower = YAMS_CATEGORIES.filter(c => !YAMS_UPPER.includes(c));
+    const skin = diceSkin(room?.members.find(m => m.id === room.seats[state.turn])?.dice);
+    // mon tapis (chacun voit le sien)
+    const felt = yamsFelt(useMyStyle("yams-felt"));
 
     const cell = (seat: number, c: YamsCategory) => {
         const value = state.sheets[seat]![c];
@@ -99,30 +105,28 @@ export default function YamsBoard({state, onPlay, small = false, players, you}: 
     return (
         <div className="yams">
             <div className="yams-table">
-                <div className="yams-dice" aria-label="Dés">
-                    {state.dice.map((d, i) => (
-                        <button key={`${i}-${state.kept[i] ? "k" : state.rolls}`} type="button" disabled={!canKeep}
-                                className={`yams-die ${d === 0 ? "blank" : ""} ${state.kept[i] ? "kept" : ""} ${canKeep ? "playable" : ""}`}
-                                aria-pressed={state.kept[i]} aria-label={d === 0 ? "Dé pas encore lancé" : `Dé ${d}${state.kept[i] ? ", gardé" : ""}`}
-                                onClick={() => onPlay?.({keep: i})}>
-                            {d === 0 ? <FaDiceD6 aria-hidden/> : <Die value={d}/>}
-                            {state.kept[i] && <span className="yams-kept">gardé</span>}
-                        </button>
-                    ))}
-                </div>
-                <button type="button" className="multi-btn primary big" disabled={!onPlay || state.rollsLeft === 0}
+                <Suspense fallback={<div className="dice-table" style={feltVars(felt)}><div className="dice-felt"/></div>}>
+                    <DiceTable3D dice={state.dice} kept={state.kept} throw={state.throw} poses={state.poses} skin={skin} felt={felt}
+                                 onToggle={canKeep ? i => onPlay?.({keep: i}) : undefined} onSettled={setSettled}
+                                 empty={onPlay ? "Lance les dés" : `${players[state.turn] ?? "?"} va lancer les dés`}/>
+                </Suspense>
+                <p className="yams-rolls" aria-label={`${state.rollsLeft} lancer${state.rollsLeft > 1 ? "s" : ""} restant${state.rollsLeft > 1 ? "s" : ""}`}>
+                    {Array.from({length: YAMS_ROLLS}, (_, i) => <span key={i} className={i < state.rollsLeft ? "left" : ""}/>)}
+                    <small>Dés {skin.name.toLowerCase()}</small>
+                </p>
+                <button type="button" className="multi-btn primary big yams-roll" disabled={!onPlay || state.rollsLeft === 0 || rolling}
                         onClick={() => onPlay?.({roll: true})}>
                     {rolled ? `Relancer (${state.rollsLeft})` : "Lancer les dés"}
                 </button>
                 {onPlay && (
                     <p className="morpion-hint">
-                        {!rolled ? "Lance les dés pour commencer ton tour."
+                        {rolling ? "Les dés roulent…" : !rolled ? "Lance les dés pour commencer ton tour."
                             : state.rollsLeft > 0 ? "Clique sur les dés à garder, relance, ou choisis une case de ta colonne."
                                 : "Plus de lancer : choisis une case de ta colonne."}
                     </p>
                 )}
             </div>
-            {sheet}
+            <div className="yams-sheet-wrap">{sheet}</div>
         </div>
     );
 }

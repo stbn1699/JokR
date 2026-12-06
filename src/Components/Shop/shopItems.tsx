@@ -26,6 +26,12 @@ import {CHIP_VALUES} from "../../Services/chips.ts";
 import {DEFAULT_CHIP_SET_ID, setMyChipSet, useChipSets} from "../../Services/chipSets.ts";
 import {imageCss, useImageBackgrounds} from "../../Services/imageBackgrounds.ts";
 import {DEFAULT_VICTORY_ID, setMyVictoryEffect, VICTORY_EFFECTS, VICTORY_PRICE} from "../../Services/victoryEffects.ts";
+import {DICE_PRICE, DICE_SKINS} from "../../Services/diceSkins.ts";
+import {YAMS_FELT_PRICE, YAMS_FELTS} from "../../Services/yamsFelts.ts";
+import {POOL_BALLS, POOL_BALLS_PRICE, POOL_CUE_PRICE, POOL_CUES, POOL_TABLE_PRICE, POOL_TABLES} from "../../Services/poolStyles.ts";
+import {equipStyle, type StyleKind} from "../../Services/gameStyles.ts";
+import {DicePreview, DiceThumb, FeltPreview, FeltThumb} from "./DiceArt.tsx";
+import {PoolBallsArt, PoolCueArt, PoolTableArt} from "./PoolArt.tsx";
 import {IMAGE_VEIL} from "./SiteBackground.tsx";
 import {Previews} from "./ShopPreviews.tsx";
 import PlinkoPreview from "./PlinkoPreview.tsx";
@@ -39,7 +45,13 @@ import {UPGRADE_SECTIONS} from "../../Services/upgrades.ts";
 
 // ce que l'objet personnalise (pour l'utiliser une fois acheté)
 // (pattern : un motif, à porter avec deux couleurs ; color : une couleur de motif)
-export type Kind = "background" | "pattern" | "color" | "ball" | "chips" | "victory" | "upgrade";
+export type Kind = "background" | "pattern" | "color" | "ball" | "chips" | "victory" | "dice" | "yams-felt" | "pool-table" | "pool-balls"
+    | "pool-cue" | "upgrade";
+
+// les objets qui sont des styles de jeu (dés, tapis, billes, queue) : leur sorte (voir Services/gameStyles.ts)
+export const STYLE_OF: Partial<Record<Kind, StyleKind>> = {
+    "dice": "dice-skin", "yams-felt": "yams-felt", "pool-table": "pool-table", "pool-balls": "pool-balls", "pool-cue": "pool-cue",
+};
 
 export type Item = {
     id: string;
@@ -75,7 +87,8 @@ export type Category = {
 };
 
 // Les rubriques de la boutique
-export type SectionKey = "fonds" | "plinko" | "jetons" | "victoire" | "ameliorations" | "ameliorations-plinko" | "ameliorations-keno"
+export type SectionKey = "fonds" | "plinko" | "jetons" | "victoire" | "des" | "tapis-yams" | "tapis-billard" | "billes-billard" | "queues"
+    | "ameliorations" | "ameliorations-plinko" | "ameliorations-keno"
     | "ameliorations-roulette" | "ameliorations-loterie" | "ameliorations-roue" | "ameliorations-boutique";
 
 // Piles de l'aperçu des jetons, comme sur le tapis pendant une partie
@@ -216,6 +229,66 @@ export function buildCategories(
         })),
     });
 
+    // Dés du Yams : la fiche les fait rouler
+    categories.push({
+        key: "des", section: "des", name: "Dés du Yams", kind: "dice",
+        hint: `Les dés de ton tour au Yams, vus par tous les joueurs · ${DICE_PRICE} crédits chacun, les classiques offerts`,
+        cover: <DiceThumb skin={DICE_SKINS.find(s => s.slug === "rubis")!}/>,
+        items: DICE_SKINS.map(skin => ({
+            id: skin.id,
+            name: skin.name,
+            price: skin.free ? 0 : DICE_PRICE,
+            free: skin.free,
+            description: skin.description,
+            thumb: <DiceThumb skin={skin}/>,
+            preview: <DicePreview key={skin.id} skin={skin}/>,
+        })),
+    });
+
+    // Tapis du Yams : la fiche y lance mes dés
+    categories.push({
+        key: "tapis-yams", section: "tapis-yams", name: "Tapis du Yams", kind: "yams-felt",
+        hint: `Ta table de Yams (chacun voit la sienne) · ${YAMS_FELT_PRICE} crédits chacun, le classique offert`,
+        cover: <FeltThumb felt={YAMS_FELTS.find(f => f.slug === "casino")!}/>,
+        items: YAMS_FELTS.map(felt => ({
+            id: felt.id, name: felt.name, price: felt.free ? 0 : YAMS_FELT_PRICE, free: felt.free, description: felt.description,
+            thumb: <FeltThumb felt={felt}/>,
+            preview: <FeltPreview key={felt.id} felt={felt}/>,
+        })),
+    });
+
+    // Billard : tapis, billes et queues (chacun voit son tapis et ses billes ; la queue est celle du joueur qui tire)
+    categories.push({
+        key: "tapis-billard", section: "tapis-billard", name: "Tapis de billard", kind: "pool-table",
+        hint: `Ta table de billard (chacun voit la sienne) · ${POOL_TABLE_PRICE} crédits chacun, le classique offert`,
+        cover: <PoolTableArt table={POOL_TABLES.find(t => t.slug === "tournoi")!}/>,
+        items: POOL_TABLES.map(table => ({
+            id: table.id, name: table.name, price: table.free ? 0 : POOL_TABLE_PRICE, free: table.free, description: table.description,
+            thumb: <PoolTableArt table={table}/>,
+            preview: <PoolTableArt key={table.id} table={table} preview/>,
+        })),
+    });
+    categories.push({
+        key: "billes-billard", section: "billes-billard", name: "Billes de billard", kind: "pool-balls",
+        hint: `Les billes de ta table de billard · ${POOL_BALLS_PRICE} crédits chaque jeu, les classiques offertes`,
+        cover: <PoolBallsArt set={POOL_BALLS.find(b => b.slug === "neon")!}/>,
+        items: POOL_BALLS.map(set => ({
+            id: set.id, name: set.name, price: set.free ? 0 : POOL_BALLS_PRICE, free: set.free, description: set.description,
+            thumb: <PoolBallsArt set={set}/>,
+            preview: <PoolBallsArt key={set.id} set={set} preview/>,
+        })),
+    });
+    categories.push({
+        key: "queues", section: "queues", name: "Queues de billard", kind: "pool-cue",
+        hint: `Ta queue au billard, vue par tous les joueurs · ${POOL_CUE_PRICE} crédits chacune, la classique offerte`,
+        cover: <PoolCueArt cue={POOL_CUES.find(c => c.slug === "ebene")!}/>,
+        items: POOL_CUES.map(cue => ({
+            id: cue.id, name: cue.name, price: cue.free ? 0 : POOL_CUE_PRICE, free: cue.free, description: cue.description,
+            thumb: <PoolCueArt cue={cue}/>,
+            preview: <PoolCueArt key={cue.id} cue={cue} preview/>,
+        })),
+    });
+
     if (chipSets) {
         const classic = chipSets.sets.find(s => s.id === DEFAULT_CHIP_SET_ID) ?? chipSets.sets[0];
         categories.push({
@@ -273,8 +346,8 @@ export function buildCategories(
 }
 
 /*
- * Met en place un objet possédé : le fond (setBackground : celui de la session), la bille, les jetons
- * ou l'effet de victoire. Le serveur vérifie qu'on le possède.
+ * Met en place un objet possédé : le fond (setBackground : celui de la session), la bille, les jetons,
+ * l'effet de victoire ou un style de jeu (dés, tapis, billes, queue). Le serveur vérifie qu'on le possède.
  */
 export async function equip(kind: Kind, id: string, setBackground: (id: string | null) => void) {
     if (kind === "background") {
@@ -290,5 +363,8 @@ export async function equip(kind: Kind, id: string, setBackground: (id: string |
     } else if (kind === "victory") {
         await shopService.setVictoryEffect(id === DEFAULT_VICTORY_ID ? null : id);
         setMyVictoryEffect(id);
+    } else {
+        const style = STYLE_OF[kind];
+        if (style) await equipStyle(style, id);
     }
 }

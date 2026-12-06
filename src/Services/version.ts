@@ -2,7 +2,7 @@
  * Versions du site (format 1.7.0) : comparaison et nouveautés depuis une version donnée.
  */
 
-// Version du site en cours (package.json, injectée au build)
+// Version du site en cours (package.json, injectée au build ; pendant une beta, la dernière version sortie)
 export const APP_VERSION = __APP_VERSION__;
 
 const parts = (v: string) => v.split(".").map(n => Number.parseInt(n, 10) || 0);

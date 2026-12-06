@@ -1,0 +1,70 @@
+// Dés en 3D (voir Die3D.tsx) : un cube de --die de côté (4rem si rien ne la donne), faces aux coins arrondis
+.die3d {
+	position    : relative;
+	display     : inline-block;
+	flex        : none;
+	width       : var(--die, 4rem);
+	height      : var(--die, 4rem);
+	perspective : calc(var(--die, 4rem) * 7);
+	font-size   : var(--die, 4rem);
+}
+
+// ombre sur la table
+.die3d-shadow {
+	position      : absolute;
+	bottom        : -8%;
+	left          : 50%;
+	width         : 95%;
+	height        : 30%;
+	border-radius : 50%;
+	background    : radial-gradient(closest-side, rgba(0, 0, 0, 0.55), transparent);
+	transform     : translateX(-50%);
+}
+
+.die3d-cube {
+	position        : absolute;
+	inset           : 0;
+	transform-style : preserve-3d;
+}
+
+// intérieur du dé : trois plans en croix, qui bouchent les coins arrondis des faces
+.die3d-core {
+	position      : absolute;
+	inset         : 2%;
+	border-radius : 8%;
+	background    : var(--core);
+
+	&.y { transform : rotateY(90deg); }
+
+	&.x { transform : rotateX(90deg); }
+}
+
+.die3d-face {
+	position            : absolute;
+	inset               : 0;
+	overflow            : hidden;
+	border-radius       : 17%;
+	box-shadow          : inset 0 0 0 0.025em var(--rim), inset 0 0 0.14em rgba(0, 0, 0, 0.3);
+	backface-visibility : hidden;
+
+	// ombre selon la lumière (--shade : 0 face éclairée, 0.55 face dans l'ombre)
+	&::after {
+		content        : "";
+		position       : absolute;
+		inset          : 0;
+		background     : rgba(0, 0, 0, var(--shade, 0));
+		pointer-events : none;
+	}
+}
+
+.die3d-pip {
+	position      : absolute;
+	width         : 19%;
+	height        : 19%;
+	border-radius : 50%;
+	box-shadow    : inset 0 0.06em 0.12em rgba(0, 0, 0, 0.45);
+	transform     : translate(-50%, -50%);
+}
+
+// points lumineux (néon, lave…) : ils brillent même sur une face dans l'ombre
+.die3d-face.glow .die3d-pip { z-index : 1; }

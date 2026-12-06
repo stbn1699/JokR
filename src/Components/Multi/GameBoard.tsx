@@ -3,13 +3,14 @@ import type {MorpionState} from "../../../backend/src/utils/morpion.ts";
 import type {UltimeState} from "../../../backend/src/utils/morpionUltime.ts";
 import type {QuatreState} from "../../../backend/src/utils/quatreEnLigne.ts";
 import type {YamsState} from "../../../backend/src/utils/yams.ts";
-import type {PresidentView} from "../../../backend/src/utils/president.ts";
+import type {BillardMove, BillardState} from "../../../backend/src/utils/billard.ts";
 import {multiService, type RoomGameCode, type RoomView} from "../../Services/multi.service.ts";
 import {MorpionBoard} from "./Morpion.tsx";
 import UltimeBoard from "./Ultime.tsx";
 import QuatreBoard from "./Quatre.tsx";
 import YamsBoard from "./Yams.tsx";
-import PresidentBoard from "./President.tsx";
+import BillardBoard from "./Billard.tsx";
+import {OWN_HUD} from "./multiGames.ts";
 
 /**
  * Plateaux des jeux du salon et partie en 1 contre 1 au tour par tour.
@@ -19,9 +20,13 @@ import PresidentBoard from "./President.tsx";
  */
 
 // players : noms des joueurs dans l'ordre des places (feuille de score du Yams) ; you : ma place (-1 : spectateur)
-type BoardProps = { game: RoomGameCode; state: unknown; onPlay?: (move: unknown) => void; small?: boolean; players: string[]; you?: number };
+// room : le salon (billard : avatars et manches dans sa barre des joueurs ; Yams : les dés du joueur dont c'est le tour) ; onSettled : partie finie et animée (billard)
+type BoardProps = {
+    game: RoomGameCode; state: unknown; onPlay?: (move: unknown) => void; small?: boolean; players: string[]; you?: number;
+    room?: RoomView; onSettled?: () => void;
+};
 
-export function GameBoard({game, state, onPlay, small, players, you = -1}: BoardProps): ReactNode {
+export function GameBoard({game, state, onPlay, small, players, you = -1, room, onSettled}: BoardProps): ReactNode {
     switch (game) {
         case "morpion":
             return <MorpionBoard state={state as MorpionState} onPlay={onPlay} small={small}/>;
@@ -30,13 +35,14 @@ export function GameBoard({game, state, onPlay, small, players, you = -1}: Board
         case "quatre":
             return <QuatreBoard state={state as QuatreState} onPlay={onPlay} small={small}/>;
         case "yams":
-            return <YamsBoard state={state as YamsState} onPlay={onPlay} small={small} players={players} you={you}/>;
-        case "president":
-            return <PresidentBoard state={state as PresidentView} onPlay={onPlay} small={small} players={players} you={you}/>;
+            return <YamsBoard state={state as YamsState} onPlay={onPlay} small={small} players={players} you={you} room={room}/>;
+        case "billard":
+            return <BillardBoard state={state as BillardState} onPlay={onPlay as ((move: BillardMove) => void) | undefined} small={small}
+                                 players={players} you={you} room={room} onSettled={onSettled}/>;
     }
 }
 
-export default function DuelPlay({room}: { room: RoomView<{ turn: number }> }) {
+export default function DuelPlay({room, onSettled}: { room: RoomView<{ turn: number }>; onSettled?: () => void }) {
     const [sending, setSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const state = room.state;
@@ -45,6 +51,7 @@ export default function DuelPlay({room}: { room: RoomView<{ turn: number }> }) {
     const mySeat = room.seats.indexOf(room.you ?? "");
     const myTurn = mySeat === state.turn;
     const name = room.members.find(m => m.id === room.seats[state.turn])?.name ?? "?";
+    const ownHud = OWN_HUD.includes(room.game);
 
     const play = (move: unknown) => {
         setSending(true);
@@ -56,11 +63,14 @@ export default function DuelPlay({room}: { room: RoomView<{ turn: number }> }) {
 
     return (
         <section className={`duel-play game-${room.game}`}>
-            {mySeat < 0 && <p className="morpion-watching">Tu regardes la partie</p>}
-            <p className={`morpion-status ${myTurn ? "mine" : ""}`} aria-live="polite">
-                {myTurn ? "À toi de jouer" : `Au tour de ${name}`}
-            </p>
-            <GameBoard game={room.game} state={state} onPlay={myTurn && !sending ? play : undefined} you={mySeat}
+            {!ownHud && mySeat < 0 && <p className="morpion-watching">Tu regardes la partie</p>}
+            {!ownHud && (
+                <p className={`morpion-status ${myTurn ? "mine" : ""}`} aria-live="polite">
+                    {myTurn ? "À toi de jouer" : `Au tour de ${name}`}
+                </p>
+            )}
+            <GameBoard game={room.game} state={state} onPlay={myTurn && !sending && room.phase === "playing" ? play : undefined} you={mySeat}
+                       room={room} onSettled={onSettled}
                        players={room.seats.map(id => room.members.find(m => m.id === id)?.name ?? "?")}/>
             {error && <p className="multi-error" role="alert">{error}</p>}
         </section>

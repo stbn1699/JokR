@@ -40,13 +40,14 @@ import {casinoService, WHEEL_SPUN_EVENT} from "../../Services/casino.service.ts"
 import {formatCredits, fullCredits} from "../../Services/credits.ts";
 import {SOCIAL_READ_EVENT, socialService} from "../../Services/social.service.ts";
 
-// Catégories de jeux (au centre du header) ; `match` dit si une adresse appartient à l'onglet
+// Catégories de jeux (au centre du header) ; `match` dit si une adresse appartient à l'onglet ;
+// `admin` : onglet en test, visible des administrateurs seulement
 // Les défis du jour (/defi) font partie des puzzles
 const TABS = [
     {label: "Puzzle", to: "/", match: (path: string) => path === "/" || path.startsWith("/playgame") || path.startsWith("/defi")},
     {label: "Hasard", to: "/hasard", match: (path: string) => path.startsWith("/hasard")},
     {label: "Quizz", to: "/quizz", match: (path: string) => path.startsWith("/quizz")},
-    {label: "Multijoueur", to: "/multijoueur", match: (path: string) => path.startsWith("/multijoueur")},
+    {label: "Multijoueur", to: "/multijoueur", match: (path: string) => path.startsWith("/multijoueur"), admin: true},
     {label: "Social", to: "/social", match: (path: string) => path.startsWith("/social")},
 ];
 
@@ -165,7 +166,7 @@ export default function Header() {
 
             <nav className="header-tabs" aria-label="Catégories de jeux">
                 <div className="header-tabs-track">
-                    {TABS.map(tab => {
+                    {TABS.filter(tab => !tab.admin || auth.isAdmin).map(tab => {
                         const active = tab.match(pathname);
                         const dot = tab.to === "/" ? dailyPending && "Défis du jour à faire"
                             : tab.to === "/hasard" ? wheelPending && "Roue du jour à lancer"

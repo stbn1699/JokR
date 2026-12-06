@@ -47,7 +47,7 @@ describe("parseChangelog", () => {
         ]);
     });
 
-    it("la dernière version de CHANGELOG.md est celle de package.json", () => {
+    it("la dernière version de CHANGELOG.md est celle de package.json (ou, pour une beta, celle affichée)", () => {
         expect(parseChangelog(changelog)[0]?.version).toBe(__APP_VERSION__);
     });
 });

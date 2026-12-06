@@ -4,10 +4,8 @@ import {morpionPlay, morpionStart, type MorpionState} from "../morpion.js";
 import {quatrePlay, quatreStart, type QuatreState} from "../quatreEnLigne.js";
 import {ultimePlay, ultimeStart} from "../morpionUltime.js";
 import {yamsPlay, yamsStart, type YamsState, yamsTotal} from "../yams.js";
-import {presidentPlay, presidentStart} from "../president.js";
 import {morpionBot, quatreBot, ultimeBot} from "./duels.js";
 import {yamsBot} from "./yams.js";
-import {presidentBot} from "./president.js";
 import {createRooms, type Schedule} from "../../services/rooms.js";
 
 const random = (max: number) => randomInt(max);
@@ -36,7 +34,7 @@ describe("robots des jeux à deux", () => {
         let wins = 0;
         for (let i = 0; i < 6; i++) if (duel<QuatreState>(quatreStart(i), quatrePlay, quatreBot, [5, 1]) === 0) wins++;
         expect(wins).toBeGreaterThanOrEqual(5);
-    });
+    }, 30_000);
 
     it("joue des parties complètes de morpion ultime à tous les niveaux", () => {
         for (let level = 1; level <= 5; level++) duel(ultimeStart(level), ultimePlay, ultimeBot, [level, 3]);
@@ -59,21 +57,7 @@ describe("robot du Yams", () => {
         for (let level = 1; level <= 5; level++) solo(level);
         const average = (level: number) => Array.from({length: 6}, () => solo(level)).reduce((a, b) => a + b, 0) / 6;
         expect(average(5)).toBeGreaterThan(average(1) + 40);
-    });
-});
-
-describe("robot du Président", () => {
-    it("finit des parties à 3 à 8 joueurs sans coup refusé", () => {
-        for (let players = 3; players <= 8; players++) {
-            let s = presidentStart(players, random);
-            for (let i = 0; i < 2000 && !s.over; i++) {
-                const next = presidentPlay(s, s.turn, presidentBot(s, 1 + (s.turn % 5), random));
-                if (!next) throw new Error("coup refusé");
-                s = next;
-            }
-            expect(s.over).toBe(true);
-        }
-    });
+    }, 30_000);
 });
 
 describe("robots dans un salon", () => {

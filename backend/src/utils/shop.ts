@@ -2,6 +2,7 @@ import {plinkoBall, plinkoBallSets} from "./plinkoBalls.js";
 import {chipSet, chipSets} from "./chipSets.js";
 import {imageBackground, imageBackgroundSets} from "./backgroundSets.js";
 import {upgradeItemId, UPGRADES} from "./upgrades.js";
+import {GAME_STYLES, type StyleKind, styleIds, STYLE_KINDS} from "./gameStyles.js";
 
 /*
  * Catalogue de la boutique (prix et sortes d'objets). Les couleurs des fonds sont côté site
@@ -49,7 +50,7 @@ export const VICTORY_IDS = ["artifice", "jetons", "etoiles", "cartes", "bulles"]
 
 export type ShopItem = {
     id: string;
-    kind: "background" | "pattern" | "pattern-color" | "victory-effect" | "plinko-ball" | "chip-set" | "upgrade";
+    kind: "background" | "pattern" | "pattern-color" | "victory-effect" | StyleKind | "plinko-ball" | "chip-set" | "upgrade";
     price: number;
     // amélioration : le niveau d'avant, à avoir pour acheter celui-ci
     requires?: string;
@@ -60,6 +61,7 @@ export const SHOP_ITEMS: Record<string, ShopItem> = Object.fromEntries([
     ...ANIMATED_IDS.map(slug => ({id: `anim-${slug}`, kind: "background", price: ANIMATED_PRICE} as const)),
     ...VICTORY_IDS.map(slug => ({id: `victory-${slug}`, kind: "victory-effect", price: VICTORY_PRICE} as const)),
     ...PATTERN_IDS.map(slug => ({id: `pattern-${slug}`, kind: "pattern", price: PATTERN_PRICE} as const)),
+    ...STYLE_KINDS.flatMap(kind => styleIds(kind).map(id => ({id, kind, price: GAME_STYLES[kind].price}))),
     // améliorations : chaque niveau s'achète, après celui d'avant (voir upgrades.ts)
     ...UPGRADES.flatMap(u => u.levels.map((l, i) => ({
         id: upgradeItemId(u.id, i + 1), kind: "upgrade", price: l.price,
@@ -130,6 +132,11 @@ export function shopCategoryItems(): Record<string, string[]> {
         patterns: ids("pattern"),
         colors: ids("pattern-color"),
         victory: ids("victory-effect"),
+        dice: ids("dice-skin"),
+        "yams-felts": ids("yams-felt"),
+        "pool-tables": ids("pool-table"),
+        "pool-balls": ids("pool-balls"),
+        "pool-cues": ids("pool-cue"),
         images: imageBackgroundSets().flatMap(s => s.backgrounds).filter(b => b.price > 0).map(b => b.id),
         chips: chipSets().filter(c => c.price > 0).map(c => c.id),
         balls: plinkoBallSets().flatMap(s => s.balls).filter(b => b.price > 0).map(b => b.id),

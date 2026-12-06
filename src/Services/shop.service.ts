@@ -1,3 +1,4 @@
+import type {StyleKind} from "../../backend/src/utils/gameStyles.ts";
 import {api} from "../api/api.ts";
 
 // Ce que le joueur possède dans la boutique
@@ -11,6 +12,8 @@ export interface ShopState {
     chipSet: string | null;
     // effet de victoire choisi (null : les confettis)
     victoryEffect: string | null;
+    // styles des jeux choisis (dés et tapis du Yams, tapis, billes et queue du billard ; null : le classique)
+    styles: Record<StyleKind, string | null>;
     owned: string[];
     // prix de chaque objet, donné par le serveur
     prices: Record<string, number>;
@@ -41,12 +44,17 @@ export const shopService = {
         return credits;
     },
 
-    // Choisit un jeu de jetons possédé (null : jetons classiques)
     // Choisit un effet de victoire possédé (null : les confettis)
     async setVictoryEffect(itemId: string | null): Promise<void> {
         await api("/shop/victory-effect", {method: "PUT", headers: json, body: JSON.stringify({itemId})});
     },
 
+    // Choisit un style de jeu possédé (null : le classique)
+    async setStyle(kind: StyleKind, itemId: string | null): Promise<void> {
+        await api("/shop/style", {method: "PUT", headers: json, body: JSON.stringify({kind, itemId})});
+    },
+
+    // Choisit un jeu de jetons possédé (null : jetons classiques)
     async setChipSet(itemId: string | null): Promise<void> {
         await api("/shop/chip-set", {method: "PUT", headers: json, body: JSON.stringify({itemId})});
     },

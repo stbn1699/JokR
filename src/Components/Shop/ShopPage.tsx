@@ -1,7 +1,8 @@
 /**
  * Boutique (/boutique/…) : une seule page, rangée comme un magasin de jeu.
  * - En haut, deux boutiques : « Cosmétiques » (l'apparence du site) et « Améliorations » (ce qui change le jeu)
- * - À gauche, les rubriques : Fonds, Billes Plinko, Jetons, Effets de victoire ; côté améliorations, une par jeu
+ * - À gauche, les rubriques : Fonds, Billes Plinko, Jetons, Effets de victoire, Dés et Tapis du Yams, Tapis, Billes et
+ *   Queues de billard ; côté améliorations, une par jeu
  *   (Machines à sous, Plinko, Keno, Roulette, Loterie, Roue du jour, Boutique), voir UpgradesView.
  *   Fonds et Billes Plinko s'ouvrent sur la liste de leurs collections (Dégradés, Couleurs de niveau, Drapeaux…) ;
  *   sans collection choisie, le centre montre tous les objets de la rubrique, les plus achetés d'abord
@@ -41,19 +42,26 @@ import {useChipSets, useMyChipSet} from "../../Services/chipSets.ts";
 import {useImageBackgrounds} from "../../Services/imageBackgrounds.ts";
 import {Previews} from "./ShopPreviews.tsx";
 import {useMyVictoryEffect} from "../../Services/victoryEffects.ts";
+import {useMyStyles} from "../../Services/gameStyles.ts";
 import Loader from "../Loader/Loader.tsx";
-import {buildCategories, type Category, equip, type Item, type Kind, type SectionKey} from "./shopItems.tsx";
+import {buildCategories, type Category, equip, type Item, type Kind, type SectionKey, STYLE_OF} from "./shopItems.tsx";
 
 type ShopTab = "cosmetiques" | "ameliorations";
 // Les rubriques de la colonne de gauche
 // collections : la rubrique s'ouvre sur la liste de ses collections, et `all` nomme la liste de tous ses objets
-type Section = { key: SectionKey; tab: ShopTab; name: string; collections: boolean; all?: string };
+// beta : réservée aux administrateurs pour l'instant (styles des jeux du multijoueur, en test)
+type Section = { key: SectionKey; tab: ShopTab; name: string; collections: boolean; all?: string; beta?: boolean };
 
 const SECTIONS: Section[] = [
     {key: "fonds", tab: "cosmetiques", name: "Fonds", collections: true, all: "Tous les fonds"},
     {key: "plinko", tab: "cosmetiques", name: "Billes Plinko", collections: true, all: "Toutes les billes"},
     {key: "jetons", tab: "cosmetiques", name: "Jetons", collections: false},
     {key: "victoire", tab: "cosmetiques", name: "Effets de victoire", collections: false},
+    {key: "des", tab: "cosmetiques", name: "Dés du Yams", collections: false, beta: true},
+    {key: "tapis-yams", tab: "cosmetiques", name: "Tapis du Yams", collections: false, beta: true},
+    {key: "tapis-billard", tab: "cosmetiques", name: "Tapis de billard", collections: false, beta: true},
+    {key: "billes-billard", tab: "cosmetiques", name: "Billes de billard", collections: false, beta: true},
+    {key: "queues", tab: "cosmetiques", name: "Queues de billard", collections: false, beta: true},
     ...UPGRADE_SECTIONS.map(u => ({key: u.key as SectionKey, tab: "ameliorations" as const, name: u.name, collections: false})),
 ];
 
@@ -65,6 +73,11 @@ const WORDS: Record<Kind, { owned: string; worn: string; use: string; current: s
     ball: {owned: "Possédée", worn: "Utilisée", use: "Utiliser cette bille", current: "Bille actuelle", free: "Offerte"},
     chips: {owned: "Possédés", worn: "Utilisés", use: "Utiliser ces jetons", current: "Jetons actuels", free: "Offerts"},
     victory: {owned: "Possédé", worn: "Utilisé", use: "Utiliser cet effet", current: "Effet actuel", free: "Offert"},
+    dice: {owned: "Possédés", worn: "Utilisés", use: "Utiliser ces dés", current: "Dés actuels", free: "Offerts"},
+    "yams-felt": {owned: "Possédé", worn: "Utilisé", use: "Utiliser ce tapis", current: "Tapis actuel", free: "Offert"},
+    "pool-table": {owned: "Possédé", worn: "Utilisé", use: "Utiliser ce tapis", current: "Tapis actuel", free: "Offert"},
+    "pool-balls": {owned: "Possédées", worn: "Utilisées", use: "Utiliser ces billes", current: "Billes actuelles", free: "Offertes"},
+    "pool-cue": {owned: "Possédée", worn: "Utilisée", use: "Utiliser cette queue", current: "Queue actuelle", free: "Offerte"},
     upgrade: {owned: "Débloquée", worn: "Active", use: "Activer", current: "Active", free: "Offerte"},
 };
 
@@ -76,6 +89,11 @@ const APPLIES_TO: Record<Kind, string> = {
     ball: "Plinko",
     chips: "Roulette et Plinko",
     victory: "Fin de grille",
+    dice: "Yams (multijoueur)",
+    "yams-felt": "Yams (multijoueur)",
+    "pool-table": "Billard (multijoueur)",
+    "pool-balls": "Billard (multijoueur)",
+    "pool-cue": "Billard (multijoueur)",
     upgrade: "Le jeu",
 };
 
@@ -97,6 +115,7 @@ export default function ShopPage() {
     const myBall = useMyPlinkoBall();
     const myChips = useMyChipSet();
     const myVictory = useMyVictoryEffect();
+    const myStyles = useMyStyles();
     const levels = useUpgradeLevels();
 
     useEffect(() => {
@@ -111,7 +130,9 @@ export default function ShopPage() {
     }, [auth.isLoggedIn]);
 
     // prix des cosmétiques avec la remise du joueur (les améliorations n'en ont pas)
-    const categories = buildCategories(imageSets, balls, chipSets).map(c => c.kind === "upgrade" ? c : {
+    // les rubriques en test (beta) : administrateurs seulement
+    const sections = SECTIONS.filter(s => !s.beta || auth.isAdmin);
+    const categories = buildCategories(imageSets, balls, chipSets).filter(c => sections.some(s => s.key === c.section)).map(c => c.kind === "upgrade" ? c : {
         ...c, items: c.items.map(i => ({...i, price: discountedPrice(i.price, levels)})),
     });
     const bought = (id: string) => {
@@ -122,7 +143,7 @@ export default function ShopPage() {
 
     // pas de rubrique : l'accueil de la boutique, « À la une »
     const home = sectionParam === undefined;
-    const section = SECTIONS.find(s => s.key === sectionParam);
+    const section = sections.find(s => s.key === sectionParam);
     const tab: ShopTab = section?.tab ?? "cosmetiques";
     const inSection = categories.filter(c => c.section === section?.key);
     // rang de vente de chaque objet (les objets jamais vendus après tous les autres)
@@ -157,7 +178,7 @@ export default function ShopPage() {
         setSeen(section?.key);
         setBrowsing(section?.collections ? section.key : null);
     }
-    const browsed = SECTIONS.find(s => s.key === browsing);
+    const browsed = sections.find(s => s.key === browsing);
 
     const isOwned = (item: Item) =>
         item.free === true || owned.includes(item.id) || (item.minLevel !== undefined && auth.level >= item.minLevel);
@@ -169,6 +190,7 @@ export default function ShopPage() {
             : cat.kind === "ball" ? myBall === item.id
             : cat.kind === "chips" ? myChips === item.id
             : cat.kind === "victory" ? myVictory === item.id
+            : STYLE_OF[cat.kind] ? myStyles[STYLE_OF[cat.kind]!] === item.id
             : false;
     const progress = (items: Item[]) => {
         if (items.length > 0 && items.every(i => i.soon)) return <small><FaLock aria-hidden/> Bientôt</small>;
@@ -236,7 +258,7 @@ export default function ShopPage() {
                                     </span>
                                 </Link>
                             )}
-                            {SECTIONS.filter(s => s.tab === tab).map(s => {
+                            {sections.filter(s => s.tab === tab).map(s => {
                                 const cats = categories.filter(c => c.section === s.key);
                                 return (
                                     <Link key={s.key} to={`/boutique/${s.key}`} className={`shop-nav-item ${s === section ? "active" : ""}`}

@@ -29,4 +29,7 @@ export type User = {
     pronouns: string | null;
     last_version: string | null;
     background: string | null;
+    // dés choisis dans la boutique (Yams), null : les dés classiques
+    dice_skin?: string | null;
+    pool_cue?: string | null;
 };

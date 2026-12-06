@@ -8,7 +8,15 @@ import {multiService, type RoomView} from "../../Services/multi.service.ts";
  * `closed` : le salon n'existe pas (ou plus). `refresh` relance le chargement (après être entré dans le salon).
  */
 export function useRoom<S>(code: string) {
-    const [room, setRoom] = useState<RoomView<S> | null>(null);
+    return useLiveRoom<RoomView<S>>(code, multiService.room<S>);
+}
+
+// Même chose avec une autre façon de charger le salon (`load` : une fonction stable, ex. celle de l'administrateur)
+export function useLiveRoom<R extends { version: number }>(
+    code: string,
+    load: (code: string, since: number | null, signal: AbortSignal) => Promise<R>,
+) {
+    const [room, setRoom] = useState<R | null>(null);
     const [closed, setClosed] = useState<string | null>(null);
     const [offline, setOffline] = useState(false);
     const [reloads, setReloads] = useState(0);
@@ -20,7 +28,7 @@ export function useRoom<S>(code: string) {
             let since: number | null = null;
             while (!signal.aborted) {
                 try {
-                    const next: RoomView<S> = await multiService.room<S>(code, since, signal);
+                    const next: R = await load(code, since, signal);
                     since = next.version;
                     setRoom(next);
                     setClosed(null);
@@ -37,7 +45,7 @@ export function useRoom<S>(code: string) {
             }
         })();
         return () => controller.abort();
-    }, [code, reloads]);
+    }, [code, reloads, load]);
 
     const refresh = useCallback(() => setReloads(n => n + 1), []);
     return {room, closed, offline, refresh};

@@ -3,14 +3,16 @@ import {rateLimit} from "express-rate-limit";
 import {pool} from "../db/pool.js";
 import {createDb} from "../db/kysely.js";
 import {asyncHandler} from "../AsyncRouteHandlerMiddleware.js";
-import {peekUserId} from "../middleware/auth.js";
+import {peekUserId, requireAuth} from "../middleware/auth.js";
+import {requireAdmin} from "../middleware/admin.js";
 import {routeParam} from "../utils/validation.js";
 import {UsersRepository} from "../repository/Users.repository.js";
 import {isBotLevel} from "../utils/bots/levels.js";
 import {cleanCode, cleanName, createRooms, type Identity, isRoomGame, NAME_MAX, NAME_MIN, RoomError} from "../services/rooms.js";
 
 /*
- * Onglet Multijoueur : salons à code, ouverts aux joueurs connectés comme aux invités (voir services/rooms.ts)
+ * Onglet Multijoueur : salons à code (voir services/rooms.ts). En test (beta de la version 6) : réservé aux
+ * administrateurs connectés ; le code des invités reste en place pour l'ouverture à tous.
  * Le jeton du joueur dans un salon passe dans l'en-tête `X-Room-Token`.
  * - POST /multi/rooms { game, name? } : nouveau salon, jeu présélectionné ({ code, token }) ; `name` : pseudo d'un invité
  * - POST /multi/rooms/:code/join { name? } : entrer dans le salon ({ token })
@@ -22,9 +24,14 @@ import {cleanCode, cleanName, createRooms, type Identity, isRoomGame, NAME_MAX, 
  *   POST /multi/rooms/:code/bots/:id/remove : le retirer
  * - POST /multi/rooms/:code/play { move } : un coup (le dernier ramène le salon en attente, avec le résultat)
  * - POST /multi/rooms/:code/leave : quitter le salon
+ * - Administrateur : GET /multi/admin/rooms : tous les salons ; GET /multi/admin/rooms/:code?v=<version> : un salon et
+ *   sa partie (attente longue comme pour les joueurs), sans en devenir membre ; POST /multi/admin/rooms/:code/close :
+ *   le fermer ; POST /multi/admin/rooms/:code/lobby : retour au salon d'attente ;
+ *   POST /multi/admin/rooms/:code/members/:id/kick : exclure ; POST /multi/admin/rooms/:code/members/:id/host : nommer chef
  */
 const router = Router();
-const users = new UsersRepository(createDb(pool));
+const db = createDb(pool);
+const users = new UsersRepository(db);
 export const rooms = createRooms();
 setInterval(() => rooms.sweep(), 5_000).unref();
 
@@ -43,7 +50,7 @@ async function identity(req: Request): Promise<Identity> {
     const userId = peekUserId(req);
     if (userId) {
         const user = await users.findByUuid(userId);
-        if (user) return {userId, name: user.username, avatar: user.avatar};
+        if (user) return {userId, name: user.username, avatar: user.avatar, dice: user.dice_skin ?? null, cue: user.pool_cue ?? null};
     }
     const name = cleanName((req.body as { name?: unknown } | undefined)?.name);
     if (!name) throw new RoomError(`Choisis un pseudo de ${NAME_MIN} à ${NAME_MAX} caractères (lettres, chiffres, espaces)`);
@@ -56,10 +63,25 @@ function codeParam(req: Request): string {
     return code;
 }
 
+// `?v=<version>` : attend une version plus récente du salon ; false si la requête a été abandonnée entre-temps
+async function waitForVersion(req: Request, res: Response, code: string): Promise<boolean> {
+    const v = Number(req.query.v);
+    if (!Number.isInteger(v)) return true;
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    res.on("close", abort);
+    await rooms.wait(code, v, controller.signal);
+    res.off("close", abort);
+    return !controller.signal.aborted;
+}
+
 function fail(res: Response, err: unknown) {
     if (!(err instanceof RoomError)) throw err;
     res.status(err.status).json({status: "error", message: err.message});
 }
+
+// beta : administrateurs seulement (toutes les routes, celles de /admin comprises)
+router.use(requireAuth, requireAdmin(db));
 
 router.post("/rooms", createLimiter, asyncHandler(async (req, res) => {
     try {
@@ -83,15 +105,7 @@ router.post("/rooms/:code/join", joinLimiter, asyncHandler(async (req, res) => {
 router.get("/rooms/:code", asyncHandler(async (req, res) => {
     try {
         const code = codeParam(req);
-        const v = Number(req.query.v);
-        if (Number.isInteger(v)) {
-            const controller = new AbortController();
-            const abort = () => controller.abort();
-            res.on("close", abort);
-            await rooms.wait(code, v, controller.signal);
-            res.off("close", abort);
-            if (controller.signal.aborted) return;
-        }
+        if (!await waitForVersion(req, res, code)) return;
         res.setHeader("Cache-Control", "no-store");
         res.status(200).json({status: "ok", data: rooms.view(code, roomToken(req))});
     } catch (err) {
@@ -175,5 +189,41 @@ router.post("/rooms/:code/leave", (req, res) => {
         fail(res, err);
     }
 });
+
+// Administrateur
+const admin = Router();
+admin.use(requireAuth, requireAdmin(db));
+
+admin.get("/rooms", (_req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.status(200).json({status: "ok", data: rooms.adminList()});
+});
+
+admin.get("/rooms/:code", asyncHandler(async (req, res) => {
+    try {
+        const code = codeParam(req);
+        if (!await waitForVersion(req, res, code)) return;
+        res.setHeader("Cache-Control", "no-store");
+        res.status(200).json({status: "ok", data: rooms.adminView(code)});
+    } catch (err) {
+        fail(res, err);
+    }
+}));
+
+const adminAction = (path: string, action: (req: Request) => void) => admin.post(path, (req, res) => {
+    try {
+        action(req);
+        res.status(204).end();
+    } catch (err) {
+        fail(res, err);
+    }
+});
+
+adminAction("/rooms/:code/close", req => rooms.adminClose(codeParam(req)));
+adminAction("/rooms/:code/lobby", req => rooms.adminLobby(codeParam(req)));
+adminAction("/rooms/:code/members/:id/kick", req => rooms.adminKick(codeParam(req), routeParam(req.params, "id")));
+adminAction("/rooms/:code/members/:id/host", req => rooms.adminHost(codeParam(req), routeParam(req.params, "id")));
+
+router.use("/admin", admin);
 
 export default router;

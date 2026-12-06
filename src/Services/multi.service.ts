@@ -6,10 +6,13 @@ import {api} from "../api/api.ts";
  * Le pseudo d'invité est aussi retenu pour la prochaine fois.
  */
 
-export type RoomGameCode = "morpion" | "ultime" | "quatre" | "yams" | "president";
+export type RoomGameCode = "morpion" | "ultime" | "quatre" | "yams" | "billard";
 
 // bot : niveau du robot (1 à 5), null pour un humain
-export type RoomMember = { id: string; name: string; avatar: string | null; account: boolean; online: boolean; seat: number | null; bot: number | null };
+// dice, cue : dés (Yams) et queue (billard) de la boutique, null : les classiques
+export type RoomMember = {
+    id: string; name: string; avatar: string | null; account: boolean; online: boolean; seat: number | null; bot: number | null; dice: string | null; cue: string | null;
+};
 
 // Dernière partie finie : classement (du premier au dernier, ex æquo possibles), membres présents à la fin, plateau final
 export type RoomResult<S = unknown> = {
@@ -41,6 +44,17 @@ export type RoomView<S = unknown> = {
     draws: number;
     result: RoomResult<S> | null;
 };
+
+// Salon vu par l'administrateur (liste : sans la partie). lastSeen : dernières nouvelles du membre (ms) ;
+// emptyClosesAt : fermeture prévue faute d'humain connecté (null : quelqu'un est là)
+export type AdminRoomSummary = Pick<RoomView, "code" | "game" | "phase" | "hostId" | "seats" | "round"> & {
+    members: (RoomMember & { lastSeen: number })[];
+    createdAt: number;
+    updatedAt: number;
+    emptyClosesAt: number | null;
+};
+
+export type AdminRoomView<S = unknown> = Omit<RoomView<S>, keyof AdminRoomSummary> & AdminRoomSummary;
 
 const TOKENS_KEY = "multiRooms";
 const NAME_KEY = "multiGuestName";
@@ -145,4 +159,18 @@ export const multiService = {
             forgetRoom(code);
         }
     },
+};
+
+// Administrateur : salons ouverts, partie regardée sans être membre (personne ne le voit), actions de modération
+const adminPost = (code: string, action: string) => api<void>(`/multi/admin/rooms/${code}/${action}`, {method: "POST"});
+
+export const multiAdminService = {
+    list: (signal?: AbortSignal) => api<AdminRoomSummary[]>("/multi/admin/rooms", {}, signal),
+    // `since` : attend une version plus récente (attente longue, comme pour les joueurs)
+    room: <S>(code: string, since: number | null, signal?: AbortSignal) =>
+        api<AdminRoomView<S>>(`/multi/admin/rooms/${code}${since === null ? "" : `?v=${since}`}`, {}, signal),
+    close: (code: string) => adminPost(code, "close"),
+    toLobby: (code: string) => adminPost(code, "lobby"),
+    kick: (code: string, memberId: string) => adminPost(code, `members/${memberId}/kick`),
+    makeHost: (code: string, memberId: string) => adminPost(code, `members/${memberId}/host`),
 };

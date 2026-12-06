@@ -7,6 +7,7 @@ import {QuizzActivity, QuizzBank} from "../Stats/QuizzStats.tsx";
 import ShopStats from "../Stats/ShopStats.tsx";
 import StatsLive from "../Stats/StatsLive.tsx";
 import FeedbackAdmin from "../Feedback/FeedbackAdmin.tsx";
+import {RoomAdmin, RoomsAdmin} from "../Multi/MultiAdmin.tsx";
 import {QuizzQuestionsAdmin, QuizzReportsAdmin, QuizzThemesAdmin} from "../Quizz/QuizzAdmin.tsx";
 
 // Pages de la console d'administration (/admin/…), dans l'ordre de la barre latérale (voir adminNav.ts)
@@ -29,6 +30,8 @@ export default function AdminRoutes() {
                 <Route path="hasard/keno" element={<CasinoKeno/>}/>
                 <Route path="hasard/poker" element={<CasinoPoker/>}/>
                 <Route path="hasard/joueurs" element={<CasinoPlayers/>}/>
+                <Route path="multijoueur" element={<RoomsAdmin/>}/>
+                <Route path="multijoueur/:code" element={<RoomAdmin/>}/>
                 <Route path="boutique" element={<ShopStats/>}/>
                 <Route path="retours" element={<FeedbackAdmin/>}/>
                 <Route path="quizz" element={<Navigate to="activite" replace/>}/>

@@ -1,0 +1,713 @@
+import {
+    type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore,
+} from "react";
+import {createPortal} from "react-dom";
+import {
+    type BillardFoul, type BillardGroup, type BillardMove, type BillardShot, type BillardState, billardPlay, canPlaceCue, GROUP_BALLS, KITCHEN_X,
+    targets,
+} from "../../../backend/src/utils/billard.ts";
+import {
+    BALL_R, type Balls, castRay, DT, MAX_SPEED, PLAYBACK, POCKETS, type Pos, SHOT_INTRO_MS, SHOT_OUTRO_MS, simulate, TABLE_H, TABLE_W,
+} from "../../../backend/src/utils/billardPhysics.ts";
+import type {RoomView} from "../../Services/multi.service.ts";
+import Avatar from "../Avatar/Avatar.tsx";
+import {IDENTITY, type Orientation, paintBall, roll} from "./billardBalls.ts";
+import {type CueView, drawBall, drawCue, drawShadow, RAIL, tableImage, tableTransform, VIEW_H, VIEW_W} from "./billardDraw.ts";
+import {useMyStyles} from "../../Services/gameStyles.ts";
+import {type PoolBalls, poolBalls, type PoolCue, poolCue, type PoolTable, poolTable} from "../../Services/poolStyles.ts";
+
+/**
+ * Table de billard d'un salon (jeu de la 8), dessinée dans un canvas.
+ * - Rien ne bouge dans la page pendant la partie : en haut les deux joueurs (avatar, manches gagnées, billes de leur
+ *   groupe encore sur la table, à qui le tour), au milieu la table entre la jauge de puissance et la molette de visée
+ *   fine ; les messages (faute, billes rentrées, groupes) passent par-dessus la table.
+ * - Un coup se joue en trois temps : la queue se place, recule et frappe la blanche ; les billes roulent (au ralenti,
+ *   positions intermédiaires entre deux images calculées, rotation en 3D, voir billardBalls.ts) et glissent dans les
+ *   poches ; puis la table se pose et le tour passe. Le coup de l'adversaire est rejoué à partir du coup gardé par le
+ *   serveur (même calcul, même résultat, voir billardPhysics.ts) ; le mien part tout de suite (même calcul en local).
+ * - `display` : la partie telle qu'affichée, qui suit `state` une fois l'animation finie (le tour ne passe qu'à la fin).
+ * - À son tour : on vise en touchant la table (glisser pour ajuster, molette pour affiner), on tire la jauge de
+ *   puissance vers le bas puis on la lâche ; la queue recule avec la jauge. Blanche en main : on la fait glisser.
+ * - Effet : la petite blanche au-dessus de la molette montre où la queue frappera ; on la touche pour choisir le point
+ *   sur une grande blanche (haut : coulé, bas : rétro, côtés : latéral). La queue se décale du côté de l'effet.
+ * - Écran étroit (téléphone en portrait) : la table est debout. La queue est dessinée sur un calque fixe par-dessus la
+ *   fenêtre, pour dépasser de la table comme une vraie.
+ * - Styles de la boutique : chacun voit son tapis et ses billes ; la queue est celle du joueur qui tire.
+ * - `small` : plateau final de l'écran de résultat (immobile). `onSettled` : la partie est finie et la table posée.
+ */
+
+type Props = {
+    state: BillardState; onPlay?: (move: BillardMove) => void; small?: boolean; players: string[]; you?: number;
+    room?: RoomView; onSettled?: () => void;
+};
+
+// table debout : écran en portrait et étroit
+const VERTICAL_QUERY = "(orientation: portrait) and (max-width: 700px)";
+const subscribeVertical = (onChange: () => void) => {
+    const query = window.matchMedia(VERTICAL_QUERY);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+};
+const useVertical = () => useSyncExternalStore(subscribeVertical, () => window.matchMedia(VERTICAL_QUERY).matches, () => false);
+
+// une image d'animation toutes les 4 étapes de calcul ; durée d'une image à l'écran
+const FRAME_EVERY = 4;
+const FRAME_MS = FRAME_EVERY * DT * 1000 / PLAYBACK;
+// mon coup : la queue frappe depuis là où je l'ai tirée
+const LOCAL_STRIKE_MS = 160;
+// une bille glisse dans la poche
+const FALL_MS = 320;
+// queue : écart au repos, recul à pleine puissance (unités de table)
+const CUE_GAP = 1.4;
+const CUE_PULL = 18;
+const MIN_POWER = 0.03;
+// effet : au centre, décalage latéral de la queue à plein effet, place du point au plus fort sur la blanche dessinée (%)
+const CENTER: Pos = {x: 0, y: 0};
+const CUE_SIDE = BALL_R * 0.65;
+const SPIN_REACH = 38;
+// l'effet reste dans le disque de rayon 1
+const clampSpin = (p: Pos): Pos => {
+    const l = Math.hypot(p.x, p.y);
+    return l > 1 ? {x: p.x / l, y: p.y / l} : p;
+};
+
+const GROUP_LABEL: Record<BillardGroup, string> = {solids: "Pleines", stripes: "Rayées"};
+const FOUL_LABEL: Record<BillardFoul, string> = {
+    "scratch": "la blanche est tombée",
+    "no-hit": "aucune bille touchée",
+    "wrong-first": "mauvaise bille touchée en premier",
+    "no-rail": "aucune bande touchée après le contact",
+};
+
+const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
+const easeInOut = (t: number) => t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+const easeIn = (t: number) => t * t * t;
+const easeOut = (t: number) => 1 - (1 - t) ** 3;
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const angleTo = (from: Pos, to: Pos) => Math.atan2(to.y - from.y, to.x - from.x);
+
+// Une place libre pour la blanche en main : celle du serveur si elle convient, sinon on cherche
+function defaultPlace(s: BillardState): Pos {
+    const tries = [s.balls[0], {x: KITCHEN_X - 10, y: TABLE_H / 2}, {x: TABLE_W / 4, y: TABLE_H / 2}];
+    for (const p of tries) if (p && canPlaceCue(s.balls, p, s.kitchen)) return p;
+    for (let x = BALL_R; x < (s.kitchen ? KITCHEN_X : TABLE_W); x += 3) {
+        for (let y = BALL_R; y < TABLE_H; y += 3) if (canPlaceCue(s.balls, {x, y}, s.kitchen)) return {x, y};
+    }
+    return {x: BALL_R, y: BALL_R};
+}
+
+// Visée par défaut : vers la bille à jouer la plus proche de la blanche
+function defaultAngle(s: BillardState, cue: Pos | null): number {
+    if (!cue) return 0;
+    const dist = (p: Pos) => (p.x - cue.x) * (p.x - cue.x) + (p.y - cue.y) * (p.y - cue.y);
+    const aims = targets(s, s.turn).map(b => s.balls[b]!).sort((a, b) => dist(a) - dist(b));
+    return aims[0] ? angleTo(cue, aims[0]) : 0;
+}
+
+// Visée : la ligne jusqu'à la première bille, la bille fantôme, la direction de la bille touchée et celle de la blanche
+function drawAim(ctx: CanvasRenderingContext2D, balls: Balls, cue: Pos, angle: number) {
+    const dir = {x: Math.cos(angle), y: Math.sin(angle)};
+    const {t, ball} = castRay(balls, cue, dir);
+    const ghost = {x: cue.x + dir.x * t, y: cue.y + dir.y * t};
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(255,255,255,0.8)";
+    ctx.lineWidth = 0.3;
+    ctx.beginPath();
+    ctx.moveTo(cue.x + dir.x * BALL_R, cue.y + dir.y * BALL_R);
+    ctx.lineTo(ghost.x, ghost.y);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.12)";
+    ctx.beginPath();
+    ctx.arc(ghost.x, ghost.y, BALL_R, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    if (ball !== null) {
+        const target = balls[ball]!;
+        const nx = (target.x - ghost.x) / (2 * BALL_R), ny = (target.y - ghost.y) / (2 * BALL_R);
+        // part de l'élan donnée à la bille touchée : plus le coup est plein, plus la ligne est longue
+        const full = Math.max(0, nx * dir.x + ny * dir.y);
+        ctx.strokeStyle = "rgba(255,255,255,0.9)";
+        ctx.lineWidth = 0.4;
+        ctx.beginPath();
+        ctx.moveTo(target.x + nx * BALL_R, target.y + ny * BALL_R);
+        ctx.lineTo(target.x + nx * (BALL_R + 6 + 22 * full), target.y + ny * (BALL_R + 6 + 22 * full));
+        ctx.stroke();
+        // la blanche part à angle droit
+        const side = dir.x * ny - dir.y * nx > 0 ? 1 : -1;
+        const tx = -ny * side, ty = nx * side;
+        ctx.strokeStyle = "rgba(255,255,255,0.35)";
+        ctx.lineWidth = 0.3;
+        ctx.beginPath();
+        ctx.moveTo(ghost.x, ghost.y);
+        ctx.lineTo(ghost.x + tx * (4 + 14 * (1 - full)), ghost.y + ty * (4 + 14 * (1 - full)));
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+
+type Fall = { b: number; from: Pos; to: Pos; t: number };
+type Scene = {
+    balls: Balls; falls: Fall[]; now: number; kitchen: boolean;
+    // la queue, et la place du joueur qui la tient (son style)
+    cue: CueView | null; shooter: number;
+    // visée (mon tour) ; blanche en main : anneau autour, et à moitié transparente si la place ne convient pas
+    aim: { angle: number } | null; ring: boolean; badPlace: boolean;
+};
+
+// Le coup qu'on anime, et la partie avant et après
+type Anim = { shots: number; last: BillardShot; before: BillardState; next: BillardState; local: boolean; pull: number };
+
+const nearestPocket = (p: Pos) => POCKETS.reduce((best, q) => (q.x - p.x) ** 2 + (q.y - p.y) ** 2 < (best.x - p.x) ** 2 + (best.y - p.y) ** 2 ? q : best);
+
+// Bille de la barre des joueurs : la même bille en 3D, de face
+function BallIcon({ball, set}: { ball: number; set: PoolBalls }) {
+    const ref = useRef<HTMLCanvasElement>(null);
+    useEffect(() => {
+        const el = ref.current;
+        if (!el) return;
+        const size = Math.max(12, Math.round(el.clientWidth * (window.devicePixelRatio || 1)));
+        el.width = size;
+        el.height = size;
+        paintBall(el, ball, IDENTITY, 0, set);
+    }, [ball, set]);
+    return <canvas ref={ref} className="billard-ball-icon" aria-hidden/>;
+}
+
+type Seat = { name: string; avatar: string | null; score: number | null; bot: boolean; away: boolean };
+
+function PlayerCard({seat, info, state, onTable, active, you, set}: {
+    seat: number; info: Seat; state: BillardState; onTable: (b: number) => boolean; active: boolean; you: boolean; set: PoolBalls;
+}) {
+    const group = state.groups?.[seat] ?? null;
+    const balls = group ? GROUP_BALLS[group] : [];
+    const left = balls.filter(onTable);
+    const onEight = group !== null && left.length === 0;
+    return (
+        <div className={`billard-card seat-${seat} ${active ? "active" : ""}`}>
+            <Avatar seed={info.avatar} fallback={info.name} size={2.6}/>
+            <div className="billard-card-main">
+                <div className="billard-card-name">
+                    <strong>{info.name}</strong>
+                    {you && <small>toi</small>}
+                    {info.bot && <small>robot</small>}
+                    {info.away && <small className="away">hors ligne</small>}
+                    {info.score !== null && <span className="billard-card-score" title="Manches gagnées">{info.score}</span>}
+                </div>
+                <div className="billard-sockets" aria-label={group ? `${GROUP_LABEL[group]} : ${onEight ? "à la noire" : `${left.length} sur la table`}` : "Table ouverte"}>
+                    {group ? (onEight ? (
+                        <>
+                            <span className="billard-socket eight"><BallIcon ball={8} set={set}/></span>
+                            <em>à la noire</em>
+                        </>
+                    ) : balls.map(b => <span key={b} className="billard-socket">{onTable(b) && <BallIcon ball={b} set={set}/>}</span>))
+                        : <em>Table ouverte</em>}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export default function BillardBoard({state, onPlay, small = false, players, you = -1, room, onSettled}: Props) {
+    const canvas = useRef<HTMLCanvasElement>(null);
+    // calque de la queue, fixe sur toute la fenêtre
+    const cueLayer = useRef<HTMLCanvasElement>(null);
+    const vertical = useVertical();
+    const [display, setDisplay] = useState(state);
+    const [anim, setAnim] = useState<Anim | null>(null);
+    // billes tombées pendant le coup en cours (la barre des joueurs les retire tout de suite)
+    const [fallen, setFallen] = useState<number[]>([]);
+    const [toast, setToast] = useState<{ key: number; text: string; tone: string } | null>(null);
+    const latest = useRef(state);
+    const orient = useRef<Orientation[]>(Array.from({length: 16}, () => IDENTITY));
+    const lastScene = useRef<Scene | null>(null);
+    // visée et blanche placée pendant ce coup (`shots`) ; nouveau coup : valeurs par défaut
+    const [aim, setAim] = useState<{ shots: number; angle: number } | null>(null);
+    const [placed, setPlaced] = useState<{ shots: number; pos: Pos } | null>(null);
+    const [power, setPower] = useState(0);
+    const drag = useRef<"aim" | "place" | null>(null);
+    const powerDrag = useRef<{ y: number; height: number } | null>(null);
+    const wheelDrag = useRef<number | null>(null);
+    const [wheel, setWheel] = useState(0);
+    // effet choisi pour ce coup (`shots`) ; nouveau coup : au centre
+    const [spinPick, setSpinPick] = useState<{ shots: number; spin: Pos } | null>(null);
+    const [picking, setPicking] = useState(false);
+    const spinDrag = useRef(false);
+    // styles de la boutique : mon tapis et mes billes, la queue de chaque joueur (lus par le dessin, sans le relancer)
+    const myStyles = useMyStyles();
+    const tableStyle = poolTable(myStyles["pool-table"]);
+    const ballSet = poolBalls(myStyles["pool-balls"]);
+    const cues = useMemo(() => [0, 1].map(seat => poolCue(room?.members.find(m => m.id === room.seats[seat])?.cue)), [room]);
+    const looks = useRef<{ table: PoolTable; balls: PoolBalls; cues: PoolCue[] }>({table: tableStyle, balls: ballSet, cues});
+
+    useEffect(() => {
+        latest.current = state;
+    }, [state]);
+
+    // La partie affichée suit celle du serveur : un nouveau coup est d'abord animé ; un coup que j'ai déjà joué (en
+    // local) attend la réponse du serveur ; une nouvelle partie remplace tout
+    if (!anim && state !== display) {
+        if (state.shots > display.shots && state.last && !small) {
+            setAnim({shots: state.shots, last: state.last, before: display, next: state, local: false, pull: 0});
+        } else if (state.shots >= display.shots || state.shots === 0) {
+            setDisplay(state);
+        }
+    }
+
+    const interactive = !!onPlay && !small && !anim && display.shots === state.shots && display.winner === null;
+    const start = useMemo(() => display.ballInHand ? defaultPlace(display) : display.balls[0], [display]);
+    const cue = display.ballInHand ? (placed?.shots === display.shots ? placed.pos : start) : display.balls[0];
+    const angle = aim?.shots === display.shots ? aim.angle : defaultAngle(display, start);
+    const spin = spinPick?.shots === display.shots ? spinPick.spin : CENTER;
+    const setSpin = (next: Pos) => setSpinPick({shots: display.shots, spin: clampSpin(next)});
+    const setAngle = (next: number) => setAim({shots: display.shots, angle: next});
+    const setPlace = (pos: Pos) => setPlaced({shots: display.shots, pos});
+    // billes pour la visée : la blanche à sa place (en main) ou à la sienne
+    const aimBalls = useMemo(() => display.balls.map((b, i) => i === 0 ? cue : b), [display.balls, cue]);
+
+    const paint = useCallback((scene: Scene) => {
+        lastScene.current = scene;
+        const el = canvas.current;
+        const ctx = el?.getContext("2d");
+        if (!el || !ctx || el.width === 0) return;
+        const scale = el.width / (vertical ? VIEW_H : VIEW_W);
+        const upright = vertical ? -Math.PI / 2 : 0;
+        const look = looks.current;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, el.width, el.height);
+        ctx.drawImage(tableImage(el.width, el.height, vertical, scene.kitchen, look.table), 0, 0);
+        tableTransform(ctx, scale, vertical);
+
+        // billes qui glissent dans une poche : elles rapetissent et s'éteignent
+        for (const f of scene.falls) {
+            const p = clamp01((scene.now - f.t) / FALL_MS);
+            if (p >= 1) continue;
+            const e = easeOut(p);
+            const at = {x: lerp(f.from.x, f.to.x, e), y: lerp(f.from.y, f.to.y, e)};
+            ctx.save();
+            ctx.globalAlpha = 1 - p * p;
+            drawBall(ctx, f.b, at, orient.current[f.b]!, scale, upright, look.balls, 1 - 0.45 * e);
+            ctx.fillStyle = `rgba(0,0,0,${0.6 * e})`;
+            ctx.beginPath();
+            ctx.arc(at.x, at.y, BALL_R * (1 - 0.45 * e), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+        scene.balls.forEach(p => p && drawShadow(ctx, p));
+        scene.balls.forEach((p, b) => {
+            if (!p || b === 0) return;
+            drawBall(ctx, b, p, orient.current[b]!, scale, upright, look.balls);
+        });
+        const white = scene.balls[0];
+        if (white) {
+            ctx.save();
+            if (scene.badPlace) ctx.globalAlpha = 0.5;
+            drawBall(ctx, 0, white, orient.current[0]!, scale, upright, look.balls);
+            ctx.restore();
+            if (scene.ring) {
+                ctx.strokeStyle = "rgba(255,255,255,0.85)";
+                ctx.lineWidth = 0.3;
+                ctx.setLineDash([0.9, 0.9]);
+                ctx.beginPath();
+                ctx.arc(white.x, white.y, BALL_R + 1.5, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+            if (scene.aim) drawAim(ctx, scene.balls, white, scene.aim.angle);
+        }
+
+        // la queue, sur le calque fixe de la fenêtre
+        const layer = cueLayer.current;
+        const lctx = layer?.getContext("2d");
+        if (!layer || !lctx) return;
+        const ratio = window.devicePixelRatio || 1;
+        const view = document.documentElement;
+        const width = Math.round(view.clientWidth * ratio), height = Math.round(view.clientHeight * ratio);
+        if (layer.width !== width || layer.height !== height) {
+            layer.width = width;
+            layer.height = height;
+        }
+        lctx.setTransform(1, 0, 0, 1, 0, 0);
+        lctx.clearRect(0, 0, width, height);
+        if (!scene.cue || scene.cue.alpha <= 0) return;
+        const rect = el.getBoundingClientRect();
+        tableTransform(lctx, rect.width / (vertical ? VIEW_H : VIEW_W) * ratio, vertical, rect.left * ratio, rect.top * ratio);
+        drawCue(lctx, scene.cue, look.cues[scene.shooter] ?? poolCue(null));
+    }, [vertical]);
+
+    // Styles changés (lus, achetés, queue d'un joueur) : on redessine avec
+    useEffect(() => {
+        looks.current = {table: tableStyle, balls: ballSet, cues};
+        if (lastScene.current) paint(lastScene.current);
+    }, [tableStyle, ballSet, cues, paint]);
+
+    // Table au repos (et ma visée)
+    useEffect(() => {
+        if (anim) return;
+        const white = aimBalls[0];
+        paint({
+            balls: interactive ? aimBalls : display.balls, falls: [], now: 0, kitchen: display.kitchen,
+            cue: interactive && white ? {at: white, angle, dist: BALL_R + CUE_GAP + power * CUE_PULL, alpha: 1, side: spin.x * CUE_SIDE} : null,
+            aim: interactive ? {angle} : null, shooter: display.turn,
+            ring: interactive && display.ballInHand,
+            badPlace: interactive && display.ballInHand && !!white && !canPlaceCue(display.balls, white, display.kitchen),
+        });
+    }, [anim, aimBalls, angle, display, interactive, paint, power, spin.x]);
+
+    // Taille du canvas : la taille affichée, à la résolution de l'écran ; le calque suit défilement et fenêtre
+    useEffect(() => {
+        const el = canvas.current;
+        if (!el) return;
+        const repaint = () => lastScene.current && paint(lastScene.current);
+        const resize = () => {
+            const ratio = window.devicePixelRatio || 1;
+            el.width = Math.round(el.clientWidth * ratio);
+            el.height = Math.round(el.clientHeight * ratio);
+            repaint();
+        };
+        const observer = new ResizeObserver(resize);
+        observer.observe(el);
+        resize();
+        window.addEventListener("scroll", repaint, {passive: true});
+        window.addEventListener("resize", repaint);
+        return () => {
+            observer.disconnect();
+            window.removeEventListener("scroll", repaint);
+            window.removeEventListener("resize", repaint);
+        };
+    }, [paint]);
+
+    // Animation d'un coup : la queue, les billes, la table qui se pose
+    useEffect(() => {
+        if (!anim) return;
+        const {last, before} = anim;
+        const {frames} = simulate(last.from, last.dir, last.speed, FRAME_EVERY, last.spin);
+        const side = (last.spin?.x ?? 0) * CUE_SIDE;
+        const angleShot = Math.atan2(last.dir.y, last.dir.x);
+        const pull = BALL_R + CUE_GAP + (anim.local ? anim.pull : last.speed / MAX_SPEED) * CUE_PULL;
+        const intro = anim.local ? LOCAL_STRIKE_MS : SHOT_INTRO_MS;
+        const rollMs = (frames.length - 1) * FRAME_MS;
+        // blanche placée par l'adversaire : elle glisse jusqu'à sa place pendant que la queue arrive
+        const placedFrom = before.balls[0] ?? null;
+        const falls: Fall[] = [];
+        let shown: Balls = last.from;
+        let gone: number[] = [];
+        let t0 = -1;
+        let raf = 0;
+
+        const cueAt = (t: number): CueView | null => {
+            const at = last.from[0]!;
+            if (t < intro) {
+                if (anim.local) return {at, angle: angleShot, dist: lerp(pull, BALL_R, easeIn(clamp01(t / intro))), alpha: 1, side};
+                const rest = BALL_R + CUE_GAP;
+                const dist = t < 320 ? rest
+                    : t < 720 ? lerp(rest, pull, easeInOut((t - 320) / 400))
+                        : t < 810 ? pull
+                            : lerp(pull, BALL_R, easeIn(clamp01((t - 810) / (intro - 810))));
+                return {at, angle: angleShot, dist, alpha: clamp01(t / 260), side};
+            }
+            const after = t - intro;
+            if (after > 420) return null;
+            return {at, angle: angleShot, dist: BALL_R - 1.8 * easeOut(clamp01(after / 140)), alpha: 1 - clamp01(after / 420), side};
+        };
+
+        const tick = (now: number) => {
+            if (t0 < 0) t0 = now;
+            const t = now - t0;
+            let balls: Balls;
+            if (t < intro) {
+                balls = last.from;
+                if (!anim.local && placedFrom) {
+                    const target = last.from[0]!;
+                    const e = easeInOut(clamp01(t / 420));
+                    balls = last.from.map((p, b) => b === 0 ? {x: lerp(placedFrom.x, target.x, e), y: lerp(placedFrom.y, target.y, e)} : p);
+                }
+            } else {
+                const f = Math.min(frames.length - 1, (t - intro) / FRAME_MS);
+                const i = Math.max(0, Math.min(frames.length - 2, Math.floor(f)));
+                const a = f - i, from = frames[i]!, to = frames[i + 1] ?? from;
+                balls = from.map((p, b) => {
+                    const q = to[b];
+                    if (p && q) return {x: p.x + (q.x - p.x) * a, y: p.y + (q.y - p.y) * a};
+                    // tombée entre deux images : elle reste à sa place jusqu'à la suivante
+                    return a >= 1 ? q ?? null : p;
+                });
+                // rotation des billes qui roulent ; celles qui disparaissent glissent dans la poche
+                balls.forEach((p, b) => {
+                    const q = shown[b];
+                    if (p && q) orient.current[b] = roll(orient.current[b]!, p.x - q.x, p.y - q.y);
+                    if (!p && q) {
+                        falls.push({b, from: q, to: nearestPocket(q), t: now});
+                        gone = [...gone, b];
+                        setFallen(gone);
+                    }
+                });
+                shown = balls;
+            }
+            paint({balls, falls, now, kitchen: false, cue: cueAt(t), shooter: before.turn, aim: null, ring: false, badPlace: false});
+            if (t < intro + rollMs + SHOT_OUTRO_MS) {
+                raf = requestAnimationFrame(tick);
+                return;
+            }
+            // fin : la partie affichée rattrape le serveur, le message du coup s'affiche
+            const fresh = latest.current.shots === anim.shots ? latest.current : anim.next;
+            const message = shotMessage(before, fresh, players, you);
+            if (message) setToast({key: anim.shots, ...message});
+            setFallen([]);
+            setDisplay(fresh);
+            setAnim(null);
+        };
+        raf = requestAnimationFrame(tick);
+        return () => cancelAnimationFrame(raf);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- un coup s'anime une fois, avec les noms du moment
+    }, [anim, paint]);
+
+    // Partie finie et table posée : on laisse voir la table un instant
+    const finished = !anim && display.winner !== null && display.shots === state.shots;
+    const settled = useRef(onSettled);
+    useEffect(() => {
+        settled.current = onSettled;
+    }, [onSettled]);
+    useEffect(() => {
+        if (!finished) return;
+        const timer = setTimeout(() => settled.current?.(), 3000);
+        return () => clearTimeout(timer);
+    }, [finished]);
+
+    const toTable = (e: ReactPointerEvent<HTMLCanvasElement>): Pos => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        if (vertical) {
+            const u = (e.clientX - rect.left) / rect.width * VIEW_H, v = (e.clientY - rect.top) / rect.height * VIEW_W;
+            return {x: v - RAIL, y: RAIL + TABLE_H - u};
+        }
+        return {x: (e.clientX - rect.left) / rect.width * VIEW_W - RAIL, y: (e.clientY - rect.top) / rect.height * VIEW_H - RAIL};
+    };
+
+    const pointerAt = (p: Pos) => {
+        if (drag.current === "place") {
+            const max = display.kitchen ? KITCHEN_X : TABLE_W - BALL_R;
+            const next = {x: Math.min(max, Math.max(BALL_R, p.x)), y: Math.min(TABLE_H - BALL_R, Math.max(BALL_R, p.y))};
+            if (canPlaceCue(display.balls, next, display.kitchen)) setPlace(next);
+        } else if (drag.current === "aim" && cue) {
+            if ((p.x - cue.x) ** 2 + (p.y - cue.y) ** 2 > 1) setAngle(angleTo(cue, p));
+        }
+    };
+
+    const onTablePointerDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+        if (!interactive || !cue) return;
+        const p = toTable(e);
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = display.ballInHand && (p.x - cue.x) ** 2 + (p.y - cue.y) ** 2 < (BALL_R * 2.5) ** 2 ? "place" : "aim";
+        pointerAt(p);
+    };
+
+    const shoot = (strength: number) => {
+        setPower(0);
+        if (!interactive || !cue || strength < MIN_POWER) return;
+        if (display.ballInHand && !canPlaceCue(display.balls, cue, display.kitchen)) return;
+        const move: BillardMove = {
+            dir: {x: Math.cos(angle), y: Math.sin(angle)}, power: Math.min(1, strength),
+            ...(display.ballInHand ? {place: cue} : {}), ...(spin.x !== 0 || spin.y !== 0 ? {spin} : {}),
+        };
+        setPicking(false);
+        // même calcul que le serveur : le coup part tout de suite
+        const next = billardPlay(display, you, move);
+        if (!next?.last) return;
+        setAnim({shots: next.shots, last: next.last, before: display, next, local: true, pull: strength});
+        onPlay!(move);
+    };
+
+    // Jauge de puissance : on tire vers le bas, on lâche pour tirer (revenir en haut : annule)
+    const onPowerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+        if (!interactive) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        powerDrag.current = {y: e.clientY, height: e.currentTarget.clientHeight};
+    };
+    const onPowerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+        const d = powerDrag.current;
+        if (d) setPower(clamp01((e.clientY - d.y) / (d.height * 0.8)));
+    };
+    const onPowerUp = () => {
+        if (!powerDrag.current) return;
+        powerDrag.current = null;
+        shoot(power);
+    };
+    const onPowerKey = (e: ReactKeyboardEvent) => {
+        if (!interactive) return;
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            setPower(p => clamp01(p + (e.key === "ArrowDown" ? 0.05 : -0.05)));
+        } else if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            shoot(power);
+        }
+    };
+
+    // Molette de visée fine : un cran de molette, un petit angle
+    const turn = (pixels: number) => {
+        setAngle(angle + pixels * 0.0012);
+        setWheel(w => w + pixels);
+    };
+    const onWheelDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+        if (!interactive) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        wheelDrag.current = e.clientY;
+    };
+    const onWheelMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+        const from = wheelDrag.current;
+        if (from === null) return;
+        const at = e.clientY;
+        turn(at - from);
+        wheelDrag.current = at;
+    };
+    const onWheelKey = (e: ReactKeyboardEvent) => {
+        if (!interactive) return;
+        const step = e.shiftKey ? 10 : 2;
+        if (e.key === "ArrowDown" || e.key === "ArrowRight") turn(step);
+        else if (e.key === "ArrowUp" || e.key === "ArrowLeft") turn(-step);
+        else return;
+        e.preventDefault();
+    };
+
+    // Effet : point choisi sur la grande blanche (y vers le haut), ou aux flèches
+    const spinAt = (e: ReactPointerEvent<HTMLDivElement>) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const reach = rect.width * SPIN_REACH / 100;
+        setSpin({x: (e.clientX - rect.left - rect.width / 2) / reach, y: -(e.clientY - rect.top - rect.height / 2) / reach});
+    };
+    const onSpinKey = (e: ReactKeyboardEvent) => {
+        if (!interactive) return;
+        const moves: Record<string, Pos> = {ArrowUp: {x: 0, y: 0.25}, ArrowDown: {x: 0, y: -0.25}, ArrowLeft: {x: -0.25, y: 0}, ArrowRight: {x: 0.25, y: 0}};
+        const d = moves[e.key];
+        if (!d) return;
+        e.preventDefault();
+        setSpin({x: spin.x + d.x, y: spin.y + d.y});
+    };
+
+    const table = (
+        <canvas ref={canvas} className={`billard-table ${interactive ? "interactive" : ""} ${vertical ? "vertical" : ""}`} role="img"
+                aria-label="Table de billard" onPointerDown={onTablePointerDown}
+                onPointerMove={e => drag.current && pointerAt(toTable(e))}
+                onPointerUp={() => drag.current = null} onPointerCancel={() => drag.current = null}/>
+    );
+    if (small) return <div className="billard small">{table}</div>;
+
+    const seatInfo = (seat: number): Seat => {
+        const member = room?.members.find(m => m.id === room.seats[seat]);
+        return {
+            name: member?.name ?? players[seat] ?? "?", avatar: member?.avatar ?? null,
+            score: member && room ? room.scores[member.id] ?? 0 : null, bot: member?.bot != null, away: !!member && !member.online,
+        };
+    };
+    const onTable = (b: number) => display.balls[b] !== null && !fallen.includes(b);
+    const shooter = anim ? anim.last.seat : null;
+    const status = display.winner !== null ? (display.winner === you ? "Tu as gagné !" : `${seatInfo(display.winner).name} a gagné`)
+        : shooter !== null ? (shooter === you ? "Ton coup…" : `${seatInfo(shooter).name} tire…`)
+            : display.turn === you ? "À toi de jouer" : `Au tour de ${seatInfo(display.turn).name}`;
+    const hint = !interactive ? null
+        : display.ballInHand ? (display.kitchen ? "Casse : place la blanche derrière la ligne" : "Blanche en main : fais-la glisser")
+            : spin.x !== 0 || spin.y !== 0 ? `Effet : ${spinLabel(spin)}` : "Vise sur la table, tire la jauge vers le bas";
+    const watchers = room?.members.filter(m => m.seat === null) ?? [];
+
+    return (
+        <div className="billard">
+            {createPortal(<canvas ref={cueLayer} className="billard-cue-layer" aria-hidden/>, document.body)}
+            <div className="billard-hud">
+                <PlayerCard seat={0} info={seatInfo(0)} state={display} onTable={onTable} you={you === 0} set={ballSet}
+                            active={display.winner === null && (shooter ?? display.turn) === 0}/>
+                <div className="billard-status">
+                    <p className={`billard-turn ${interactive ? "mine" : ""}`} aria-live="polite">{status}</p>
+                    <p className="billard-hint">
+                        {hint ?? (you < 0 ? "Tu regardes la partie" : watchers.length > 0 ? `${watchers.length} spectateur${watchers.length > 1 ? "s" : ""}` : "")}
+                    </p>
+                </div>
+                <PlayerCard seat={1} info={seatInfo(1)} state={display} onTable={onTable} you={you === 1} set={ballSet}
+                            active={display.winner === null && (shooter ?? display.turn) === 1}/>
+            </div>
+            <div className={`billard-stage ${vertical ? "vertical" : ""}`}>
+                <div className={`billard-power ${interactive ? "" : "off"}`} role="slider" tabIndex={interactive ? 0 : -1}
+                     aria-label="Puissance : tire vers le bas puis lâche pour jouer" aria-valuemin={0} aria-valuemax={100}
+                     aria-valuenow={Math.round(power * 100)} aria-disabled={!interactive}
+                     onPointerDown={onPowerDown} onPointerMove={onPowerMove} onPointerUp={onPowerUp}
+                     onPointerCancel={() => {
+                         powerDrag.current = null;
+                         setPower(0);
+                     }} onKeyDown={onPowerKey}>
+                    <div className="billard-power-fill" style={{height: `${power * 100}%`}}/>
+                    <div className="billard-power-cue" style={{transform: `translateY(${power * 80}%)`}}/>
+                    <span className="billard-power-value">{power > 0 ? Math.round(power * 100) : ""}</span>
+                </div>
+                <div className="billard-felt">
+                    {table}
+                    {toast && <p key={toast.key} className={`billard-toast ${toast.tone}`} role="status">{toast.text}</p>}
+                    {picking && interactive && (
+                        <div className="billard-spin-picker" onPointerDown={e => e.target === e.currentTarget && setPicking(false)}>
+                            <div className="billard-spin-panel">
+                                <div className="billard-spin-ball big" role="slider" aria-label="Effet" aria-valuetext={spinLabel(spin)}
+                                     tabIndex={0} onKeyDown={onSpinKey}
+                                     onPointerDown={e => {
+                                         e.currentTarget.setPointerCapture(e.pointerId);
+                                         spinDrag.current = true;
+                                         spinAt(e);
+                                     }}
+                                     onPointerMove={e => spinDrag.current && spinAt(e)}
+                                     onPointerUp={() => spinDrag.current = false} onPointerCancel={() => spinDrag.current = false}>
+                                    <SpinDot spin={spin}/>
+                                </div>
+                                <p>{spinLabel(spin)}</p>
+                                <small>Haut : coulé · bas : rétro · côtés : latéral</small>
+                                <div className="billard-spin-actions">
+                                    <button type="button" className="multi-btn small" onClick={() => setSpin(CENTER)}>Au centre</button>
+                                    <button type="button" className="multi-btn small primary" onClick={() => setPicking(false)}>OK</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+                <div className="billard-side">
+                    <button type="button" className={`billard-spin-ball ${interactive ? "" : "off"}`} disabled={!interactive}
+                            aria-label={`Effet : ${spinLabel(spin)} (choisir)`} title="Effet" onClick={() => setPicking(p => !p)}
+                            onKeyDown={onSpinKey}>
+                        <SpinDot spin={spin}/>
+                    </button>
+                <div className={`billard-wheel ${interactive ? "" : "off"}`} role="slider" tabIndex={interactive ? 0 : -1}
+                     aria-label="Visée fine : fais tourner la molette" aria-valuenow={Math.round(angle * 180 / Math.PI)} aria-disabled={!interactive}
+                     style={{backgroundPosition: `0 ${wheel}px`}}
+                     onPointerDown={onWheelDown} onPointerMove={onWheelMove}
+                     onPointerUp={() => wheelDrag.current = null} onPointerCancel={() => wheelDrag.current = null} onKeyDown={onWheelKey}/>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+// Point de frappe sur la blanche (au plus fort, il reste à l'intérieur de la bille dessinée)
+function SpinDot({spin}: { spin: Pos }) {
+    return <span className="billard-spin-dot" style={{left: `${50 + spin.x * SPIN_REACH}%`, top: `${50 - spin.y * SPIN_REACH}%`}}/>;
+}
+
+function spinLabel(spin: Pos): string {
+    const vertical = spin.y > 0.15 ? "coulé" : spin.y < -0.15 ? "rétro" : "";
+    const side = spin.x > 0.15 ? "à droite" : spin.x < -0.15 ? "à gauche" : "";
+    return vertical && side ? `${vertical}, ${side}` : vertical || (side ? `latéral ${side}` : "au centre");
+}
+
+// Message après un coup : victoire, faute, groupes attribués, billes rentrées
+function shotMessage(before: BillardState, after: BillardState, players: string[], you: number): { text: string; tone: string } | null {
+    const last = after.last;
+    if (!last) return null;
+    const name = (seat: number) => players[seat] ?? "?";
+    if (after.winner !== null) return {text: after.winner === you ? "Tu gagnes la partie !" : `${name(after.winner)} gagne la partie !`, tone: "win"};
+    if (last.foul) {
+        const next = after.turn === you ? "pour toi" : `pour ${name(after.turn)}`;
+        return {text: `Faute : ${FOUL_LABEL[last.foul]}. Blanche en main ${next}`, tone: "foul"};
+    }
+    if (!before.groups && after.groups) {
+        const group = GROUP_LABEL[after.groups[last.seat]!].toLowerCase();
+        return {text: last.seat === you ? `Tu joues les ${group}` : `${name(last.seat)} joue les ${group}`, tone: "good"};
+    }
+    const potted = last.pocketed.filter(b => b !== 0);
+    if (potted.length === 0) return null;
+    const list = potted.map(b => `la ${b}`).join(", ");
+    return {text: last.seat === you ? `Tu rentres ${list}` : `${name(last.seat)} rentre ${list}`, tone: "good"};
+}

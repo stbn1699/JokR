@@ -11,8 +11,7 @@ import type {AuthLocals} from "./auth.js";
 export function requireAdmin(db: Kysely<DB>) {
     return async (_req: Request, res: Response<unknown, AuthLocals>, next: NextFunction) => {
         try {
-            const user = await db.selectFrom("users").select("is_admin").where("id", "=", res.locals.userId!).executeTakeFirst();
-            if (!user?.is_admin) {
+            if (!await isAdmin(db, res.locals.userId!)) {
                 res.status(403).json({status: "error", message: "Accès réservé à l'administrateur"});
                 return;
             }
@@ -21,4 +20,10 @@ export function requireAdmin(db: Kysely<DB>) {
             next(err);
         }
     };
+}
+
+// Le joueur est-il administrateur (users.is_admin) ?
+export async function isAdmin(db: Kysely<DB>, userId: string): Promise<boolean> {
+    const user = await db.selectFrom("users").select("is_admin").where("id", "=", userId).executeTakeFirst();
+    return user?.is_admin === true;
 }

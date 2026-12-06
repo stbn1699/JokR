@@ -2,10 +2,14 @@ import {randomBytes, randomInt, randomUUID} from "node:crypto";
 import {morpionOver, morpionPlay, morpionStart, type MorpionState} from "../utils/morpion.js";
 import {ultimeOver, ultimePlay, ultimeStart, type UltimeState} from "../utils/morpionUltime.js";
 import {quatreOver, quatrePlay, quatreStart, type QuatreState} from "../utils/quatreEnLigne.js";
-import {presidentPlay, presidentRanks, presidentStart, presidentView} from "../utils/president.js";
+import {billardOver, billardPlay, billardStart, type BillardState} from "../utils/billard.js";
+import {shotDuration} from "../utils/billardPhysics.js";
 import {BOTS} from "../utils/bots/index.js";
 import {BOT_NAMES} from "../utils/bots/levels.js";
 import {yamsPlay, yamsRanks, yamsStart, type YamsState, yamsTotal} from "../utils/yams.js";
+import {styleIds} from "../utils/gameStyles.js";
+import {throwDuration} from "../utils/yamsDice.js";
+import {simulateThrow} from "../utils/yamsThrow.js";
 
 // Place de chaque joueur d'un 1 contre 1 fini : [1, 1] match nul, sinon le gagnant premier
 const duelRanks = (winner: 0 | 1 | null) => winner === null ? [1, 1] : winner === 0 ? [1, 2] : [2, 1];
@@ -26,7 +30,11 @@ const duelRanks = (winner: 0 | 1 | null) => winner === null ? [1, 1] : winner ==
  * - Robots : le chef en ajoute au salon d'attente (niveau 1 à 5, voir utils/bots) ; ce sont des membres comme les autres,
  *   que le serveur fait jouer à leur tour, après un court délai. Un salon sans plus aucun humain est fermé.
  * - Chaque changement augmente `version` : les clients attendent la suivante (GET en attente longue, voir `wait`).
- * - Un salon sans activité depuis IDLE_MS, ou vide, est fermé.
+ * - Un salon sans activité depuis IDLE_MS, ou vide, est fermé. Il l'est aussi quand plus aucun humain n'y est
+ *   connecté depuis EMPTY_MS (onglets fermés sans « Quitter »), pour ne pas garder des salons abandonnés.
+ * - Administrateur (fonctions `admin…`) : liste des salons, partie regardée sans être membre (les joueurs ne le voient
+ *   pas : ni membre, ni présence), fermer un salon, exclure un membre (il ne peut plus revenir dans ce salon),
+ *   ramener le salon au salon d'attente, changer de chef.
  */
 
 // Jeu à places : règles pures, l'état de la partie est gardé par le salon
@@ -45,6 +53,8 @@ type SeatGame<S> = {
     // ce que voit la place `seat` (-1 : spectateur) quand le jeu cache des choses (mains des jeux de cartes) ;
     // sans `view`, tout le monde voit tout l'état
     view?: (state: S, seat: number) => unknown;
+    // temps d'animation du dernier coup (ms) : un robot attend la fin avant de jouer
+    pause?: (state: S) => number;
 };
 
 export const ROOM_GAMES = {
@@ -77,18 +87,20 @@ export const ROOM_GAMES = {
         minSeats: 2,
         maxSeats: 6,
         start: yamsStart,
-        play: (s: YamsState, seat: number, move: unknown) => yamsPlay(s, seat, move, max => randomInt(max)),
+        play: (s: YamsState, seat: number, move: unknown) => yamsPlay(s, seat, move, max => randomInt(max), DICE_THROWER),
+        // les robots attendent que les dés soient arrêtés
+        pause: (s: YamsState) => s.lastMove === "roll" && s.throw ? throwDuration(s.throw) : 0,
         ranks: yamsRanks,
         points: (s: YamsState) => s.sheets.map(yamsTotal),
     },
-    president: {
-        name: "Président",
-        minSeats: 3,
-        maxSeats: 8,
-        start: (_round: number, players: number) => presidentStart(players, max => randomInt(max)),
-        play: presidentPlay,
-        ranks: presidentRanks,
-        view: presidentView,
+    billard: {
+        name: "Billard",
+        minSeats: 2,
+        maxSeats: 2,
+        start: (round: number) => billardStart(round, max => randomInt(max)),
+        play: billardPlay,
+        ranks: (s: BillardState) => billardOver(s) ? duelRanks(s.winner) : null,
+        pause: (s: BillardState) => s.last ? shotDuration(s.last.steps) : 0,
     },
 } as const;
 
@@ -98,6 +110,8 @@ export const isRoomGame = (v: unknown): v is RoomGameCode => typeof v === "strin
 const CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const CODE_LENGTH = 5;
 export const IDLE_MS = 2 * 60 * 60 * 1000;
+// plus aucun humain connecté depuis ce délai : le salon est fermé
+export const EMPTY_MS = 15 * 60 * 1000;
 // sans nouvelles depuis ce délai : affiché hors ligne
 export const ONLINE_MS = 30_000;
 export const WAIT_MS = 25_000;
@@ -106,7 +120,8 @@ const MAX_MEMBERS = 12;
 export const NAME_MIN = 2;
 export const NAME_MAX = 16;
 
-export type Identity = { userId: string; name: string; avatar: string | null } | { userId: null; name: string };
+// dice, cue : dés (Yams) et queue (billard) choisis dans la boutique, null ou absent : les classiques
+export type Identity = { userId: string; name: string; avatar: string | null; dice?: string | null; cue?: string | null } | { userId: null; name: string };
 
 type Member = {
     id: string;
@@ -114,6 +129,9 @@ type Member = {
     name: string;
     userId: string | null;
     avatar: string | null;
+    // dés (Yams) et queue (billard) de la boutique, null : les classiques
+    dice: string | null;
+    cue: string | null;
     lastSeen: number;
     online: boolean;
     // robot : son niveau (1 à 5) ; null pour un humain
@@ -148,13 +166,18 @@ type Room = {
     draws: number;
     result: RoomResult | null;
     version: number;
+    createdAt: number;
     updatedAt: number;
     // coup de robot prévu (un seul à la fois)
     botPending: boolean;
+    // exclus par l'administrateur : comptes et jetons qui ne peuvent plus entrer
+    kicked: Set<string>;
 };
 
 export type RoomMemberView = {
     id: string; name: string; avatar: string | null; account: boolean; online: boolean; seat: number | null;
+    dice: string | null;
+    cue: string | null;
     // robot : son niveau (1 à 5)
     bot: number | null;
 };
@@ -181,6 +204,23 @@ export type RoomView = {
     result: RoomResult | null;
 };
 
+// Salon vu par l'administrateur (liste : sans la partie)
+export type AdminRoomSummary = {
+    code: string;
+    game: RoomGameCode;
+    phase: RoomPhase;
+    hostId: string;
+    members: (RoomMemberView & { lastSeen: number })[];
+    seats: string[];
+    round: number;
+    createdAt: number;
+    updatedAt: number;
+    // fermeture prévue faute d'humain connecté (null : quelqu'un est là)
+    emptyClosesAt: number | null;
+};
+
+export type AdminRoomView = AdminRoomSummary & Omit<RoomView, keyof AdminRoomSummary>;
+
 export class RoomError extends Error {
     constructor(message: string, readonly status = 400) {
         super(message);
@@ -205,6 +245,10 @@ type Waiter = { version: number; resolve: () => void };
 
 // Lance `fn` dans `ms` millisecondes (remplaçable dans les tests)
 export type Schedule = (fn: () => void, ms: number) => void;
+// Yams : les dés sont lancés pour de vrai (physique), avec le hasard du serveur
+const serverRandom = () => randomInt(1_000_000_000) / 1_000_000_000;
+const DICE_THROWER = {random: serverRandom, throw: (thrown: number[], kept: { i: number; pose: number[] }[]) => simulateThrow(thrown, kept, serverRandom)};
+
 const defaultSchedule: Schedule = (fn, ms) => void setTimeout(fn, ms).unref();
 // Temps de réflexion affiché d'un robot (le calcul lui-même est quasi instantané)
 const BOT_DELAY_MS = 700;
@@ -243,7 +287,7 @@ export function createRooms(now: () => number = Date.now, schedule: Schedule = d
                 toLobby(room);
             }
             touch(room);
-        }, BOT_DELAY_MS + randomInt(BOT_DELAY_SPREAD_MS));
+        }, BOT_DELAY_MS + randomInt(BOT_DELAY_SPREAD_MS) + ((ROOM_GAMES[room.game] as SeatGame<unknown>).pause?.(room.state) ?? 0));
     }
 
     function newCode(): string {
@@ -298,7 +342,9 @@ export function createRooms(now: () => number = Date.now, schedule: Schedule = d
     function addMember(room: Room, identity: Identity, bot: number | null = null): Member {
         const member: Member = {
             id: randomUUID(), token: randomBytes(24).toString("base64url"), name: identity.name,
-            userId: identity.userId, avatar: identity.userId ? identity.avatar : null, lastSeen: now(), online: true, bot,
+            userId: identity.userId, avatar: identity.userId ? identity.avatar : null,
+            dice: identity.userId ? identity.dice ?? null : null, cue: identity.userId ? identity.cue ?? null : null,
+            lastSeen: now(), online: true, bot,
         };
         room.members.push(member);
         return member;
@@ -316,7 +362,7 @@ export function createRooms(now: () => number = Date.now, schedule: Schedule = d
             code: room.code, game: room.game, phase: room.phase, capacity: ROOM_GAMES[room.game].maxSeats,
             minPlayers: ROOM_GAMES[room.game].minSeats, version: room.version, you: member?.id ?? null, hostId: room.hostId,
             members: room.members.map(m => ({
-                id: m.id, name: m.name, avatar: m.avatar, account: m.userId !== null, online: m.online,
+                id: m.id, name: m.name, avatar: m.avatar, account: m.userId !== null, online: m.online, dice: m.dice, cue: m.cue,
                 seat: room.seats.includes(m.id) ? room.seats.indexOf(m.id) : null, bot: m.bot,
             })),
             seats: room.seats, state: seen(room, room.game, room.state, member), round: room.round, scores: room.scores, draws: room.draws,
@@ -324,13 +370,30 @@ export function createRooms(now: () => number = Date.now, schedule: Schedule = d
         };
     }
 
+    // Dernière fois qu'un humain du salon a donné des nouvelles
+    const lastHumanSeen = (room: Room) => Math.max(room.createdAt, ...room.members.filter(m => m.bot === null).map(m => m.lastSeen));
+
+    function summary(room: Room): AdminRoomSummary {
+        const seen = lastHumanSeen(room);
+        return {
+            code: room.code, game: room.game, phase: room.phase, hostId: room.hostId, seats: room.seats, round: room.round,
+            members: view(room, undefined).members.map((m, i) => ({...m, lastSeen: room.members[i]!.lastSeen})),
+            createdAt: room.createdAt, updatedAt: room.updatedAt,
+            emptyClosesAt: now() - seen < ONLINE_MS ? null : seen + EMPTY_MS,
+        };
+    }
+
+    function close(room: Room) {
+        rooms.delete(room.code);
+        touch(room);
+    }
+
     function remove(room: Room, member: Member) {
         room.members = room.members.filter(m => m !== member);
         delete room.scores[member.id];
         // plus d'humain : le salon ferme
         if (!room.members.some(m => m.bot === null)) {
-            rooms.delete(room.code);
-            touch(room);
+            close(room);
             return;
         }
         // un joueur en moins : retour au salon d'attente (la manche en cours ne compte pas)
@@ -367,7 +430,7 @@ export function createRooms(now: () => number = Date.now, schedule: Schedule = d
             const code = newCode();
             const room: Room = {
                 code, game, phase: "lobby", hostId: "", members: [], seats: [], state: null, round: 0,
-                scores: {}, draws: 0, result: null, version: 1, updatedAt: now(), botPending: false,
+                scores: {}, draws: 0, result: null, version: 1, createdAt: now(), updatedAt: now(), botPending: false, kicked: new Set(),
             };
             const member = addMember(room, identity);
             room.hostId = member.id;
@@ -383,7 +446,16 @@ export function createRooms(now: () => number = Date.now, schedule: Schedule = d
                 ?? (identity.userId ? room.members.find(m => m.userId === identity.userId) : undefined);
             if (known) {
                 known.lastSeen = now();
+                // dés ou queue changés dans la boutique depuis : pris en revenant
+                if (identity.userId && ((identity.dice ?? null) !== known.dice || (identity.cue ?? null) !== known.cue)) {
+                    known.dice = identity.dice ?? null;
+                    known.cue = identity.cue ?? null;
+                    touch(room);
+                }
                 return {token: known.token};
+            }
+            if ((token && room.kicked.has(token)) || (identity.userId && room.kicked.has(identity.userId))) {
+                throw new RoomError("Tu as été exclu de ce salon", 403);
             }
             if (room.members.length >= MAX_MEMBERS) throw new RoomError("Ce salon est complet");
             const taken = identity.name.toLocaleLowerCase("fr");
@@ -499,6 +571,10 @@ export function createRooms(now: () => number = Date.now, schedule: Schedule = d
             const bot = addMember(room, {userId: null, name}, level);
             // icône de profil : graine a-z0-9 tirée du nom
             bot.avatar = `robot${name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "")}`;
+            // des dés et une queue de la boutique, tirés au hasard
+            const pick = (ids: string[]) => ids[randomInt(ids.length)]!;
+            bot.dice = pick(styleIds("dice-skin"));
+            bot.cue = pick(styleIds("pool-cue"));
             fillSeats(room);
             touch(room);
         },
@@ -521,9 +597,8 @@ export function createRooms(now: () => number = Date.now, schedule: Schedule = d
         sweep() {
             const t = now();
             for (const room of rooms.values()) {
-                if (t - room.updatedAt > IDLE_MS) {
-                    rooms.delete(room.code);
-                    touch(room);
+                if (t - room.updatedAt > IDLE_MS || t - lastHumanSeen(room) > EMPTY_MS) {
+                    close(room);
                     continue;
                 }
                 let changed = false;
@@ -537,6 +612,49 @@ export function createRooms(now: () => number = Date.now, schedule: Schedule = d
                 }
                 if (changed) touch(room);
             }
+        },
+
+        // Administrateur : tous les salons, les plus récents d'abord
+        adminList(): AdminRoomSummary[] {
+            return [...rooms.values()].sort((a, b) => b.createdAt - a.createdAt).map(summary);
+        },
+
+        // Administrateur : le salon et la partie comme un spectateur, sans en être membre (personne ne le voit)
+        adminView(code: string): AdminRoomView {
+            const room = find(code);
+            return {...view(room, undefined), ...summary(room)};
+        },
+
+        adminClose(code: string) {
+            close(find(code));
+        },
+
+        // Exclure un membre (humain ou robot) : il ne peut plus revenir dans ce salon
+        adminKick(code: string, memberId: unknown) {
+            const room = find(code);
+            const member = room.members.find(m => m.id === memberId);
+            if (!member) throw new RoomError("Ce membre n'est plus dans le salon", 404);
+            if (member.bot === null) {
+                room.kicked.add(member.token);
+                if (member.userId) room.kicked.add(member.userId);
+            }
+            remove(room, member);
+        },
+
+        adminLobby(code: string) {
+            const room = find(code);
+            if (room.phase === "lobby") return;
+            toLobby(room);
+            touch(room);
+        },
+
+        adminHost(code: string, memberId: unknown) {
+            const room = find(code);
+            const member = room.members.find(m => m.id === memberId && m.bot === null);
+            if (!member) throw new RoomError("Seul un humain du salon peut en être le chef");
+            if (room.hostId === member.id) return;
+            room.hostId = member.id;
+            touch(room);
         },
 
         // Pour les tests et les statistiques
