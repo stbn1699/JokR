@@ -59,6 +59,22 @@ function art(slug: string) {
                     <circle cx={x! - r! * 0.35} cy={y! - r! * 0.35} r={r! * 0.22} fill="white" fillOpacity="0.85"/>
                 </g>
             ));
+        case "noel":
+            return (
+                <>
+                    {[[30, 38, "#dc2626", "#facc15", -12], [66, 56, "#16a34a", "#fef3c7", 10], [38, 74, "#2563eb", "#f8fafc", 4]].map(([x, y, box, ribbon, r], i) => (
+                        <g key={i} transform={`rotate(${r} ${x} ${y})`}>
+                            <rect x={(x as number) - 12} y={(y as number) - 10} width="24" height="20" rx="2" fill={box as string}/>
+                            <rect x={(x as number) - 2.5} y={(y as number) - 10} width="5" height="20" fill={ribbon as string}/>
+                            <rect x={(x as number) - 12} y={(y as number) - 2.5} width="24" height="5" fill={ribbon as string}/>
+                            <path d={`M${x} ${(y as number) - 10}c-6 -8 -12 -2 0 0c6 -8 12 -2 0 0`} fill="none" stroke={ribbon as string} strokeWidth="2.2"/>
+                        </g>
+                    ))}
+                    {[[78, 24], [16, 20], [84, 84], [56, 16]].map(([x, y], i) => (
+                        <text key={`f${i}`} x={x} y={y} fontSize="12" textAnchor="middle" fill="white">❄</text>
+                    ))}
+                </>
+            );
         default:
             return null;
     }

@@ -19,7 +19,7 @@
 import "./Shop.scss";
 import {useEffect, useState} from "react";
 import {Link, useParams, useSearchParams} from "react-router-dom";
-import {FaBolt, FaCheck, FaChevronLeft, FaChevronRight, FaCoins, FaExchangeAlt, FaFire, FaLock, FaPalette, FaThLarge} from "react-icons/fa";
+import {FaBolt, FaCheck, FaChevronLeft, FaChevronRight, FaCoins, FaExchangeAlt, FaFire, FaGift, FaLock, FaPalette, FaThLarge} from "react-icons/fa";
 import {discountedPrice, upgrade as findUpgrade} from "../../../backend/src/utils/upgrades.ts";
 import {addOwnedUpgrade, setOwnedItems, UPGRADE_SECTIONS, useUpgradeLevels} from "../../Services/upgrades.ts";
 import UpgradesView from "./UpgradesView.tsx";
@@ -28,6 +28,7 @@ import BuyButton from "./BuyButton.tsx";
 import {useAuth} from "../../Context/authContext.ts";
 import {ApiError} from "../../api/api.ts";
 import {type BestSeller, shopService} from "../../Services/shop.service.ts";
+import {ADVENT_PATH} from "../../Services/advent.service.ts";
 import {
     DEFAULT_BACKGROUND,
     DEFAULT_PATTERN_COLORS,
@@ -396,7 +397,8 @@ function CategoryView({category, preselect, filter, setFilter, isOwned, isWorn, 
     const [error, setError] = useState<string | null>(null);
 
     const selected = items.find(i => i.id === picked) ?? items[0];
-    const shown = items.filter(i => filter === "all" || (filter === "owned") === isOwned(i));
+    // « À acheter » : sans les objets d'événement, qui se gagnent
+    const shown = items.filter(i => filter === "all" || (filter === "owned" ? isOwned(i) : !isOwned(i) && !i.event));
     const mine = items.filter(isOwned).length;
     const words = WORDS[kind];
 
@@ -425,6 +427,7 @@ function CategoryView({category, preselect, filter, setFilter, isOwned, isWorn, 
         if (isWorn(item)) return <span className="shop-tile-tag worn"><FaCheck aria-hidden/> {words.worn}</span>;
         if (isOwned(item)) return <span className="shop-tile-tag owned">{item.free ? words.free : item.minLevel ? "Débloqué" : words.owned}</span>;
         if (item.minLevel !== undefined) return <span className="shop-tile-tag locked"><FaLock aria-hidden/> Niv. {item.minLevel}</span>;
+        if (item.event) return <span className="shop-tile-tag locked event"><FaGift aria-hidden/> Avent</span>;
         return <span className="shop-tile-tag price"><FaCoins aria-hidden/> {item.price}</span>;
     };
 
@@ -452,7 +455,7 @@ function CategoryView({category, preselect, filter, setFilter, isOwned, isWorn, 
                     {shown.map(item => (
                         <button key={item.id} type="button" role="option" aria-selected={item === selected} title={item.name}
                                 className={`shop-tile ${item === selected ? "selected" : ""} ${isWorn(item) ? "worn" : ""}
-                                    ${!isOwned(item) && (item.minLevel !== undefined || item.soon) ? "locked" : ""}`}
+                                    ${!isOwned(item) && (item.minLevel !== undefined || item.soon || item.event) ? "locked" : ""}`}
                                 onClick={() => setPicked(item.id)}>
                             <span className="shop-tile-art">{item.thumb}</span>
                             <span className="shop-tile-foot">
@@ -480,10 +483,11 @@ function CategoryView({category, preselect, filter, setFilter, isOwned, isWorn, 
                     <dl className="shop-detail-facts">
                         <div><dt>S'applique à</dt><dd>{APPLIES_TO[kind]}</dd></div>
                         <div>
-                            <dt>{selected.minLevel !== undefined ? "Se débloque" : "Prix"}</dt>
+                            <dt>{selected.minLevel !== undefined || selected.event ? "Se débloque" : "Prix"}</dt>
                             <dd className={selected.minLevel === undefined && selected.price > 0 ? "gold" : ""}>
                                 {selected.soon ? "Bientôt"
                                     : selected.minLevel !== undefined ? `Au niveau ${selected.minLevel}`
+                                    : selected.event ? "Calendrier de l'avent"
                                     : selected.price > 0 ? <><FaCoins aria-hidden/> {selected.price} crédits</> : "Gratuit"}
                             </dd>
                         </div>
@@ -492,7 +496,7 @@ function CategoryView({category, preselect, filter, setFilter, isOwned, isWorn, 
                                 <dt>Statut</dt>
                                 <dd className={isOwned(selected) ? "green" : ""}>
                                     {isWorn(selected) ? words.worn : isOwned(selected) ? words.owned
-                                        : selected.minLevel !== undefined ? "Verrouillé" : "Pas encore à toi"}
+                                        : selected.minLevel !== undefined || selected.event ? "Verrouillé" : "Pas encore à toi"}
                                 </dd>
                             </div>
                         )}
@@ -505,6 +509,8 @@ function CategoryView({category, preselect, filter, setFilter, isOwned, isWorn, 
                             <Link to="/login" className="shop-button">Connecte-toi pour acheter</Link>
                         ) : !isOwned(selected) && selected.minLevel !== undefined ? (
                             <button type="button" className="shop-button" disabled><FaLock aria-hidden/> Se débloque au niveau {selected.minLevel}</button>
+                        ) : !isOwned(selected) && selected.event ? (
+                            <Link to={ADVENT_PATH} className="shop-button use"><FaGift aria-hidden/> Voir le calendrier de l'avent</Link>
                         ) : !isOwned(selected) ? (
                             <BuyButton price={selected.price} credits={auth.credits} busy={busy} onBuy={() => void buy(selected)}/>
                         ) : kind === "color" ? (

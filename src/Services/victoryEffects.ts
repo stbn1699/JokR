@@ -11,7 +11,8 @@ import {playVictoryEffect} from "../Components/Confetti/VictoryEffects.ts";
 export const VICTORY_PRICE = 30;
 export const DEFAULT_VICTORY_ID = "victory-confettis";
 
-export type VictoryEffect = { id: string; slug: string; name: string; description: string; free: boolean };
+// event : effet gagné dans le calendrier de l'avent, pas vendu
+export type VictoryEffect = { id: string; slug: string; name: string; description: string; free: boolean; event?: boolean };
 
 export const VICTORY_EFFECTS: VictoryEffect[] = [
     {slug: "confettis", name: "Confettis", description: "Une pluie de confettis de toutes les couleurs.", free: true},
@@ -20,6 +21,8 @@ export const VICTORY_EFFECTS: VictoryEffect[] = [
     {slug: "etoiles", name: "Étoiles", description: "Une explosion d'étoiles dorées depuis le centre.", free: false},
     {slug: "cartes", name: "Pluie de cartes", description: "Des cartes à jouer qui tombent en virevoltant.", free: false},
     {slug: "bulles", name: "Bulles", description: "Des bulles qui montent et éclatent en haut de l'écran.", free: false},
+    {slug: "noel", name: "Pluie de cadeaux", description: "Des cadeaux et des flocons qui tombent du ciel. Gagné dans le calendrier de l'avent.",
+        free: false, event: true},
 ].map(e => ({...e, id: `victory-${e.slug}`}));
 
 export const findVictoryEffect = (id: string | null | undefined) => VICTORY_EFFECTS.find(e => e.id === id);

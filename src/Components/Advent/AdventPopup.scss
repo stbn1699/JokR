@@ -1,0 +1,86 @@
+// Popup « Le calendrier de l'avent est là ! » (AdventPopup.tsx) : nuit bleue, neige qui tombe derrière le texte
+.modal.success-modal.advent-popup {
+	position   : relative;
+	overflow   : hidden;
+	width      : min(30rem, calc(100vw - 2rem));
+	background : linear-gradient(#071433, #12306a 70%, #1e4a8a);
+	border     : 2px solid #fde68a;
+	animation  : advent-popup-in 0.45s cubic-bezier(.2, .9, .3, 1.3);
+
+	// la neige : derrière le contenu, dans la popup seulement
+	.advent-popup-snow {
+		position       : absolute;
+		inset          : 0;
+		z-index        : 0;
+		width          : 100%;
+		height         : 100%;
+		pointer-events : none;
+	}
+
+	.advent-popup-body {
+		position : relative;
+		z-index  : 1;
+	}
+
+	.advent-popup-icon {
+		display         : inline-flex;
+		align-items     : center;
+		justify-content : center;
+		width           : 4rem;
+		height          : 4rem;
+		border-radius   : 50%;
+		background      : #dc2626;
+		color           : #fde68a;
+		font-size       : 2rem;
+		box-shadow      : 0 0 0 4px #fde68a, 0 0 1.5rem rgba(253, 230, 138, 0.6);
+		animation       : advent-popup-bounce 2.4s ease-in-out infinite;
+	}
+
+	.advent-popup-badge {
+		width         : fit-content;
+		margin        : 0.9rem auto 0.4rem;
+		padding       : 0.2rem 0.8rem;
+		border-radius : 999px;
+		background    : rgba(220, 38, 38, 0.25);
+		color         : #fecaca;
+		font-weight   : 700;
+	}
+
+	h2 {
+		margin : 0 0 0.8rem;
+		color  : #fef3c7;
+	}
+
+	p {
+		margin    : 0 0 0.6rem;
+		font-size : 1.1rem;
+	}
+
+	.advent-popup-small {
+		margin-bottom : 1.3rem;
+		font-size     : 0.95rem;
+		opacity       : 0.8;
+	}
+
+	.modal-button svg {
+		margin-right   : 0.35rem;
+		vertical-align : -0.1em;
+	}
+}
+
+@keyframes advent-popup-in {
+	from { opacity : 0; transform : scale(0.7) rotate(-3deg); }
+	to { opacity : 1; transform : none; }
+}
+
+@keyframes advent-popup-bounce {
+	0%, 100% { transform : translateY(0) rotate(0); }
+	50% { transform : translateY(-0.3rem) rotate(-6deg); }
+}
+
+@media (prefers-reduced-motion : reduce) {
+	.modal.success-modal.advent-popup,
+	.modal.success-modal.advent-popup .advent-popup-icon {
+		animation : none;
+	}
+}

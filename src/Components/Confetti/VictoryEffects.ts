@@ -6,6 +6,7 @@
  * - jetons, cartes : une pluie d'objets qui tournoient en tombant
  * - etoiles : une gerbe d'étoiles dorées depuis le centre
  * - bulles : des bulles qui montent en ondulant et éclatent en haut
+ * - noel : une pluie de cadeaux et de flocons (calendrier de l'avent)
  * Avec « réduire les animations » (prefers-reduced-motion), seuls les confettis (courts) sont joués.
  */
 
@@ -164,6 +165,25 @@ function bubbles() {
     }
 }
 
+// ---------- Pluie de cadeaux (calendrier de l'avent) : paquets enrubannés et flocons qui tombent en tournoyant
+const GIFT_COLORS = [["#dc2626", "#facc15"], ["#16a34a", "#fef3c7"], ["#2563eb", "#f8fafc"], ["#facc15", "#dc2626"], ["#f8fafc", "#16a34a"]] as const;
+
+function giftRain() {
+    rain("victory-gifts", 44, () => {
+        const el = document.createElement("span");
+        if (Math.random() < 0.35) {
+            el.className = "flake";
+            el.textContent = "❄";
+        } else {
+            const [box, ribbon] = pick(GIFT_COLORS);
+            el.className = "gift";
+            el.style.setProperty("--box", box);
+            el.style.setProperty("--ribbon", ribbon);
+        }
+        return el;
+    });
+}
+
 const EFFECTS: Record<string, () => void> = {
     "victory-confettis": confetti,
     "victory-artifice": fireworks,
@@ -171,6 +191,7 @@ const EFFECTS: Record<string, () => void> = {
     "victory-etoiles": stars,
     "victory-cartes": cardRain,
     "victory-bulles": bubbles,
+    "victory-noel": giftRain,
 };
 
 // Joue un effet de victoire (inconnu : les confettis)

@@ -93,6 +93,27 @@
 		box-shadow : 0 0 0 2px #374151;
 	}
 
+	// Calendrier de l'avent : rouge de Noël, avec un point orange tant qu'une case attend
+	.header-advent {
+		position : relative;
+		color    : #b91c1c;
+
+		&:hover {
+			animation : header-advent-shake 0.5s ease;
+		}
+	}
+
+	.header-icon-dot {
+		position      : absolute;
+		top           : 0.2rem;
+		right         : 0.2rem;
+		width         : 0.55rem;
+		height        : 0.55rem;
+		border-radius : 50%;
+		background    : #f59e0b;
+		box-shadow    : 0 0 0 2px #F4E5CB;
+	}
+
 	// Classement et Boutique : icônes rondes, comme la cloche
 	.header-icon {
 		display         : flex;
@@ -676,4 +697,11 @@ body:has([aria-modal="true"]) .header.scrolled-away {
 		font-weight   : 700;
 		transform     : translateX(-50%);
 	}
+}
+
+@keyframes header-advent-shake {
+	0%, 100% { transform : rotate(0); }
+	25% { transform : rotate(-12deg); }
+	50% { transform : rotate(10deg); }
+	75% { transform : rotate(-6deg); }
 }

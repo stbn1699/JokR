@@ -13,12 +13,14 @@ import {chipSet, chipSets, DEFAULT_CHIP_SET} from "../utils/chipSets.js";
 import {imageBackgroundSets} from "../utils/backgroundSets.js";
 import {defaultStyleId, isStyleKind} from "../utils/gameStyles.js";
 import {discountedPrice} from "../utils/upgrades.js";
+import {ADVENT_ITEMS} from "../utils/advent.js";
 
 /*
  * Boutique (JWT requis)
  * - GET /shop : prix des objets, objets possédés, fond choisi et crédits du joueur
  * - POST /shop/buy { itemId } : achète un objet avec ses crédits (cosmétiques : remise de l'amélioration « Remise » ;
- *   améliorations : un niveau après l'autre, voir utils/upgrades.ts)
+ *   améliorations : un niveau après l'autre, voir utils/upgrades.ts). Les objets de Noël ne s'achètent pas (403) :
+ *   ils se gagnent dans le calendrier de l'avent (utils/advent.ts), puis se portent comme les autres.
  * - PUT /shop/background { itemId } : choisit un fond possédé ou débloqué par le niveau (null : fond par défaut),
  *   ou un fond à motif « pat:<motif>/<couleur 1>/<couleur 2> » dont on a le motif et les couleurs
  * - GET /shop/plinko-balls : séries de billes de Plinko (lues dans public/plinko_ball), couleurs et prix
@@ -46,6 +48,7 @@ const everything = () => [
     ...plinkoBallSets().flatMap(s => s.balls.map(b => b.id)),
     ...chipSets().map(s => s.id),
     ...imageBackgroundSets().flatMap(s => s.backgrounds.map(b => b.id)),
+    ...Object.keys(ADVENT_ITEMS),
 ];
 
 router.get("/", asyncHandler(async (_req: Request, res: Response<unknown, AuthLocals>) => {
@@ -100,6 +103,7 @@ router.put("/plinko-ball", asyncHandler(async (req: Request, res: Response<unkno
 router.post("/buy", asyncHandler(async (req: Request, res: Response<unknown, AuthLocals>) => {
     const item = shopItem(req.body?.itemId);
     if (!item) return void res.status(404).json({status: "error", message: "Cet objet n'existe pas"});
+    if (item.event) return void res.status(403).json({status: "error", message: "Cet objet se gagne dans le calendrier de l'avent"});
     if (res.locals.ghost) return void res.status(409).json({status: "error", message: "Mode admin : tout est déjà débloqué"});
     const userId = res.locals.userId!;
     if (await betaRefused(item.kind, userId)) return void res.status(404).json({status: "error", message: "Cet objet n'existe pas"});

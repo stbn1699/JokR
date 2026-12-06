@@ -18,6 +18,8 @@ import {formatDailyDate} from "../../Services/daily.service.ts";
 import {isNewSince} from "../../Services/version.ts";
 import {useWhatsNew} from "./useWhatsNew.ts";
 import WhatsNewPopup from "./WhatsNewPopup.tsx";
+import AdventPopup from "../Advent/AdventPopup.tsx";
+import {useAdventAnnouncement} from "../Advent/useAdventAnnouncement.ts";
 import {GAME_TYPE_ORDER, GAME_TYPES, gameType, type GameType, groupGamesByType} from "../../Services/gameTypes.ts";
 
 // Pastille du type de jeu (chiffres, grille, mots), en haut à droite de la carte
@@ -186,6 +188,8 @@ export default function GameList() {
     const daily = useDailyOverview();
     // Nouvelle version depuis la dernière visite : popup des nouveautés, pastille « Nouveau » sur les jeux apparus depuis
     const whatsNew = useWhatsNew(isLoggedIn);
+    // Du 1er au 25 décembre 2026 : l'annonce du calendrier de l'avent remplace la popup des nouveautés
+    const advent = useAdventAnnouncement();
 
     useEffect(() => {
         const controller = new AbortController();
@@ -309,7 +313,8 @@ export default function GameList() {
 
     return (
         <>
-            {whatsNew.versions.length > 0 && <WhatsNewPopup versions={whatsNew.versions} onClose={whatsNew.closePopup}/>}
+            {advent.show && <AdventPopup onClose={advent.close}/>}
+            {!advent.replacesWhatsNew && whatsNew.versions.length > 0 && <WhatsNewPopup versions={whatsNew.versions} onClose={whatsNew.closePopup}/>}
 
             {/* overlay covering the whole viewport when a game is selected */}
             <div className={`click-overlay ${overlayVisible ? 'visible' : ''}`}/>

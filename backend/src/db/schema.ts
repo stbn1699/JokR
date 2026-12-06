@@ -289,6 +289,18 @@ export type AdRewardsTable = {
     credits: Generated<number>;
 };
 
+// Calendrier de l'avent (voir utils/advent.ts) : une ligne par case ouverte, par joueur et par année
+export type AdventOpeningsTable = {
+    user_id: string;
+    year: number;
+    day: number;
+    // ce que la case a donné (objet déjà possédé : des crédits à la place)
+    credits: Generated<number>;
+    xp: Generated<number>;
+    item_id: string | null;
+    opened_at: Generated<Date>;
+};
+
 // Quizz : toutes les questions, celles du site (number, sans auteur) et celles proposées par les joueurs (voir
 // utils/quizz.ts), jouables une fois validées
 export type QuizzQuestionsTable = {
@@ -495,6 +507,7 @@ export type DB = {
     lottery_draws: LotteryDrawsTable;
     daily_wheel_spins: DailyWheelSpinsTable;
     ad_rewards: AdRewardsTable;
+    advent_openings: AdventOpeningsTable;
     quizz_questions: QuizzQuestionsTable;
     quizz_themes: QuizzThemesTable;
     quizz_duels: QuizzDuelsTable;

@@ -85,8 +85,19 @@ export function gradientLayers({glows}: Gradient): string {
 // Fond complet (calques puis couleur de base), pour les aperçus
 export const gradientCss = (gradient: Gradient) => `${gradientLayers(gradient)}, ${gradient.base}`;
 
+/*
+ * Dégradés de Noël : gagnés dans le calendrier de l'avent (backend/src/utils/advent.ts), jamais vendus.
+ */
+export const NOEL_GRADIENTS: Gradient[] = [
+    g("noel-sapin", "Sapin", ["rgba(22,101,52,.65)", "rgba(21,128,61,.5)", "rgba(4,120,87,.5)", "rgba(220,38,38,.3)"], "#03140a"),
+    g("noel-givre", "Givre", ["rgba(224,242,254,.35)", "rgba(147,197,253,.4)", "rgba(186,230,253,.3)", "rgba(255,255,255,.2)"], "#0a1628"),
+    g("noel-houx", "Houx", ["rgba(185,28,28,.6)", "rgba(22,101,52,.55)", "rgba(21,128,61,.45)", "rgba(220,38,38,.45)"], "#120406"),
+    g("noel-sucre", "Sucre d'orge", ["rgba(239,68,68,.6)", "rgba(255,255,255,.25)", "rgba(255,255,255,.2)", "rgba(220,38,38,.55)"], "#1a0508"),
+    g("noel-reveillon", "Réveillon", ["rgba(234,179,8,.5)", "rgba(185,28,28,.5)", "rgba(250,204,21,.35)", "rgba(127,29,29,.55)"], "#140806"),
+];
+
 export const findGradient = (id: string | null | undefined): Gradient | undefined =>
-    GRADIENTS.find(gr => gr.id === id) ?? TIER_GRADIENTS.find(gr => gr.id === id);
+    GRADIENTS.find(gr => gr.id === id) ?? TIER_GRADIENTS.find(gr => gr.id === id) ?? NOEL_GRADIENTS.find(gr => gr.id === id);
 
 // Fonds utilisables : achetés, ou de palier débloqués par le niveau (le fond par défaut en premier)
 export function usableBackgrounds(owned: string[], level: number): Gradient[] {
@@ -250,4 +261,13 @@ export const ANIMATED_BACKGROUNDS: AnimatedBackgroundItem[] = [
         base: "linear-gradient(#020a06, #0d2618 70%, #14301f)"},
 ].map(a => ({...a, id: `anim-${a.slug}`}));
 
-export const findAnimatedBackground = (id: string | null | undefined) => ANIMATED_BACKGROUNDS.find(a => a.id === id);
+// Fonds animés de Noël : gagnés dans le calendrier de l'avent, jamais vendus
+export const NOEL_ANIMATED_BACKGROUNDS: AnimatedBackgroundItem[] = [
+    {slug: "noel-guirlande", name: "Guirlandes", description: "Les lumières d'une guirlande de Noël qui clignotent dans la nuit.",
+        base: "linear-gradient(#05060f, #0d1426 70%, #14102a)"},
+    {slug: "noel-neige", name: "Nuit de Noël", description: "Une neige épaisse qui tombe sur une nuit bleue, avec des étoiles.",
+        base: "linear-gradient(#030b1f, #10264d 65%, #2b4a7c)"},
+].map(a => ({...a, id: `anim-${a.slug}`}));
+
+export const findAnimatedBackground = (id: string | null | undefined) =>
+    ANIMATED_BACKGROUNDS.find(a => a.id === id) ?? NOEL_ANIMATED_BACKGROUNDS.find(a => a.id === id);

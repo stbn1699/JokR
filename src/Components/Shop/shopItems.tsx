@@ -14,6 +14,8 @@ import {
     GRADIENT_PRICE,
     GRADIENTS,
     gradientCss,
+    NOEL_ANIMATED_BACKGROUNDS,
+    NOEL_GRADIENTS,
     PATTERN_COLOR_PRICE,
     PATTERN_COLORS,
     PATTERN_PRICE,
@@ -63,6 +65,8 @@ export type Item = {
     free?: boolean;
     // pas encore en vente
     soon?: boolean;
+    // objet d'événement (calendrier de l'avent) : il se gagne, il ne s'achète pas
+    event?: boolean;
     thumb: ReactNode;
     preview: ReactNode;
     description?: string;
@@ -155,6 +159,25 @@ export function buildCategories(
         })),
     });
 
+    // Noël : dégradés et fonds animés gagnés dans le calendrier de l'avent (pas en vente)
+    const noelEvent = {price: 0, event: true};
+    categories.push({
+        key: "fonds/noel", section: "fonds", name: "Noël", kind: "background",
+        hint: "À gagner dans le calendrier de l'avent, en décembre",
+        cover: <Mosaic layers={NOEL_GRADIENTS.map(gradientCss)}/>,
+        items: [
+            ...NOEL_GRADIENTS.map(gr => gradientItem(gr, {...noelEvent, description: "Un dégradé de Noël, à gagner dans le calendrier de l'avent."})),
+            ...NOEL_ANIMATED_BACKGROUNDS.map(a => ({
+                id: a.id,
+                name: a.name,
+                ...noelEvent,
+                description: `${a.description} À gagner dans le calendrier de l'avent.`,
+                thumb: <AnimatedBackground id={a.id} className="shop-art-fill"/>,
+                preview: <Previews backdrop={<AnimatedBackground id={a.id}/>}/>,
+            })),
+        ],
+    });
+
     // Motifs et leurs couleurs : un motif se porte avec deux couleurs (voir PatternsView)
     categories.push({
         key: "fonds/motifs", section: "fonds", name: "Motifs", kind: "pattern",
@@ -221,8 +244,9 @@ export function buildCategories(
         items: VICTORY_EFFECTS.map(effect => ({
             id: effect.id,
             name: effect.name,
-            price: effect.free ? 0 : VICTORY_PRICE,
+            price: effect.free || effect.event ? 0 : VICTORY_PRICE,
             free: effect.free,
+            event: effect.event,
             description: effect.description,
             thumb: <VictoryThumb slug={effect.slug} className="shop-art-fill"/>,
             preview: <VictoryPreview id={effect.id} slug={effect.slug}/>,

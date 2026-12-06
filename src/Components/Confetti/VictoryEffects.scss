@@ -15,7 +15,8 @@
 
 // ---------- Pluie de jetons et de cartes
 .victory-chips img,
-.victory-cards .card {
+.victory-cards .card,
+.victory-gifts span {
 	position                  : absolute;
 	top                       : -80px;
 	animation-name            : victory-fall;
@@ -110,4 +111,45 @@
 		opacity   : 0;
 		transform : translate(var(--sway), -100vh) scale(1.5);
 	}
+}
+
+// ---------- Pluie de cadeaux : un paquet (deux rubans croisés et un nœud) ou un flocon
+.victory-gifts .gift {
+	width         : 38px;
+	height        : 34px;
+	border-radius : 4px;
+	background    :
+		linear-gradient(90deg, transparent 42%, var(--ribbon) 42% 58%, transparent 58%),
+		linear-gradient(transparent 42%, var(--ribbon) 42% 58%, transparent 58%),
+		var(--box);
+	box-shadow    : 0 4px 8px rgba(0, 0, 0, 0.4);
+
+	&::before,
+	&::after {
+		content       : "";
+		position      : absolute;
+		top           : -9px;
+		width         : 12px;
+		height        : 10px;
+		border        : 3px solid var(--ribbon);
+		border-radius : 50% 50% 0 50%;
+	}
+
+	&::before {
+		left      : 5px;
+		transform : rotate(-10deg);
+	}
+
+	&::after {
+		right         : 5px;
+		border-radius : 50% 50% 50% 0;
+		transform     : rotate(10deg);
+	}
+}
+
+.victory-gifts .flake {
+	color       : #ffffff;
+	font-size   : 28px;
+	line-height : 1;
+	text-shadow : 0 0 8px rgba(186, 230, 253, 0.9);
 }

@@ -7,7 +7,7 @@
  *   Un point orange sur Puzzle tant que le joueur n'a pas fini les défis du jour, et sur Hasard tant qu'il n'a pas
  *   lancé la roue du jour. Sur Social, tant qu'un message d'ami·e n'est pas lu.
  * - Connecté : niveau (étoile bleue + petite barre d'XP), crédits (vers la boutique ; au survol, « Obtenir plus de
- *   crédits » contre une pub), Classement et Boutique en
+ *   crédits » contre une pub), Calendrier de l'avent (du 1er au 25 décembre 2026), Classement et Boutique en
  *   icônes (et Administration pour les administrateurs), cloche des notifications, puis l'icône de profil (contour selon le niveau) qui ouvre le menu du
  *   compte (profil, personnaliser, nouveautés, retours, mode admin et stats ; voir ProfileMenu)
  * - Invité : icône pour aller à la page de connexion
@@ -19,7 +19,7 @@
  */
 
 import "./Header.scss"
-import {FaChartBar, FaCoins, FaShoppingBag, FaStar, FaTrophy, FaUser} from "react-icons/fa";
+import {FaChartBar, FaCoins, FaGift, FaShoppingBag, FaStar, FaTrophy, FaUser} from "react-icons/fa";
 import NotificationBell from "../Notifications/NotificationBell.tsx";
 import {Link, useLocation, useNavigate} from "react-router-dom";
 import {useAuth} from "../../Context/authContext.ts";
@@ -39,6 +39,7 @@ import {dailyService} from "../../Services/daily.service.ts";
 import {casinoService, WHEEL_SPUN_EVENT} from "../../Services/casino.service.ts";
 import {formatCredits, fullCredits} from "../../Services/credits.ts";
 import {SOCIAL_READ_EVENT, socialService} from "../../Services/social.service.ts";
+import {ADVENT_OPENED_EVENT, ADVENT_PATH, adventPending, adventService} from "../../Services/advent.service.ts";
 
 // Catégories de jeux (au centre du header) ; `match` dit si une adresse appartient à l'onglet ;
 // `admin` : onglet en test, visible des administrateurs seulement
@@ -108,6 +109,28 @@ function useSocialUnread(enabled: boolean, pathname: string): boolean {
     return enabled && unread > 0;
 }
 
+// Calendrier de l'avent 2026 : montré du 1er au 25 décembre, puis il disparaît tout seul (la page reste ouverte) ;
+// les administrateurs le voient aussi avant décembre, pour tester. Un point tant que la case du jour (ou une case
+// oubliée) n'est pas ouverte ; relu à chaque changement de page et après chaque case ouverte
+function useAdvent(enabled: boolean, pathname: string): { shown: boolean; pending: boolean } {
+    const [state, setState] = useState({shown: false, pending: false});
+    const [opened, setOpened] = useState(0);
+    useEffect(() => {
+        const onOpened = () => setOpened(n => n + 1);
+        window.addEventListener(ADVENT_OPENED_EVENT, onOpened);
+        return () => window.removeEventListener(ADVENT_OPENED_EVENT, onOpened);
+    }, []);
+    useEffect(() => {
+        if (!enabled) return;
+        const controller = new AbortController();
+        adventService.status(controller.signal)
+            .then(s => setState({shown: s.promoted || (s.admin && !s.active && !s.ended), pending: adventPending(s)}))
+            .catch(() => undefined);
+        return () => controller.abort();
+    }, [enabled, pathname, opened]);
+    return enabled ? state : {shown: false, pending: false};
+}
+
 export default function Header() {
     const navigate = useNavigate();
     const {pathname} = useLocation();
@@ -116,6 +139,7 @@ export default function Header() {
     const dailyPending = useDailyPending(isLoggedIn, pathname);
     const wheelPending = useWheelPending(isLoggedIn, pathname);
     const socialUnread = useSocialUnread(isLoggedIn, pathname);
+    const advent = useAdvent(isLoggedIn, pathname);
     // Hors des deux pages d'accueil (Puzzle et Hasard) : caché quand on descend, de retour dès qu'on remonte
     // la console d'administration garde le header en place (sa barre latérale et ses en-têtes se calent dessous)
     const autoHide = pathname !== "/" && pathname !== "/hasard" && !pathname.startsWith("/admin");
@@ -241,6 +265,15 @@ export default function Header() {
                             </span>
                         </span>
 
+                        {/* calendrier de l'avent (décembre) : un point tant qu'une case attend d'être ouverte */}
+                        {advent.shown && (
+                            <Link to={ADVENT_PATH} className={`header-icon header-advent ${pathname.startsWith(ADVENT_PATH) ? "active" : ""}`}
+                                  title={advent.pending ? "Calendrier de l'avent · une case t'attend !" : "Calendrier de l'avent"}
+                                  aria-label={advent.pending ? "Calendrier de l'avent (une case à ouvrir)" : "Calendrier de l'avent"}>
+                                <FaGift aria-hidden/>
+                                {advent.pending && <span className="header-icon-dot" aria-hidden/>}
+                            </Link>
+                        )}
                         <Link to="/classements" className={`header-icon ${pathname.startsWith("/classements") ? "active" : ""}`}
                               title="Classements" aria-label="Classements">
                             <FaTrophy aria-hidden/>

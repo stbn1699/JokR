@@ -11,7 +11,11 @@ import "./AnimatedBackground.scss";
 import {useEffect, useRef} from "react";
 import {findAnimatedBackground} from "../../Services/shopCatalog.ts";
 
-type Particle = { x: number; y: number; r: number; vx: number; vy: number; phase: number; speed: number };
+// color : couleur de la particule (Guirlandes : une place dans GARLAND)
+type Particle = { x: number; y: number; r: number; vx: number; vy: number; phase: number; speed: number; color?: number };
+
+// Couleurs des lumières de la guirlande (rouge, or, vert, bleu, blanc chaud)
+const GARLAND: readonly [number, number, number][] = [[255, 70, 70], [255, 200, 60], [80, 230, 120], [90, 160, 255], [255, 240, 210]];
 
 type Effect = {
     // nombre de particules pour une zone de w × h (s : échelle, 1 en plein écran)
@@ -97,6 +101,53 @@ const EFFECTS: Record<string, Effect> = {
             ctx.fillStyle = halo;
             ctx.beginPath();
             ctx.arc(p.x, p.y, p.r * 5, 0, Math.PI * 2);
+            ctx.fill();
+        },
+    },
+    // Noël (calendrier de l'avent) : lumières de guirlande floues qui clignotent et dérivent lentement
+    "noel-guirlande": {
+        count: (w, h) => Math.max(14, Math.round((w * h) / 26000)),
+        spawn: (w, h, s) => ({x: rand(0, w), y: rand(0, h), r: rand(6, 22) * Math.max(s, 0.45), vx: rand(-6, 6) * s, vy: rand(-10, -3) * s,
+            phase: rand(0, Math.PI * 2), speed: rand(0.8, 2.4), color: Math.floor(rand(0, GARLAND.length))}),
+        step: (p, dt, w, h) => {
+            p.phase += p.speed * dt;
+            p.x = (p.x + p.vx * dt + w) % w;
+            p.y += p.vy * dt;
+            if (p.y < -p.r * 2) p.y = h + p.r * 2;
+        },
+        draw: (ctx, p) => {
+            const [r, g, b] = GARLAND[p.color ?? 0]!;
+            const glow = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(p.phase));
+            const halo = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+            halo.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${0.75 * glow})`);
+            halo.addColorStop(0.45, `rgba(${r}, ${g}, ${b}, ${0.3 * glow})`);
+            halo.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+        },
+    },
+    // Noël : neige épaisse (les gros flocons, plus proches, tombent plus vite) sous quelques étoiles
+    "noel-neige": {
+        count: (w, h) => Math.max(40, Math.round((w * h) / 6000)),
+        spawn: (w, h, s, anywhere) => {
+            const r = rand(0.8, 4) * Math.max(s, 0.5);
+            return {x: rand(0, w), y: anywhere ? rand(0, h) : rand(-30, 0), r, vx: 0, vy: (15 + r * 14) * Math.max(s, 0.5),
+                phase: rand(0, Math.PI * 2), speed: rand(0.4, 1.2)};
+        },
+        step: (p, dt, w, h, s) => {
+            p.phase += p.speed * dt;
+            p.y += p.vy * dt;
+            p.x += Math.sin(p.phase) * 14 * s * dt;
+            if (p.y > h + 10) Object.assign(p, EFFECTS["noel-neige"]!.spawn(w, h, s, false));
+        },
+        draw: (ctx, p) => {
+            ctx.globalAlpha = Math.min(0.95, 0.35 + p.r * 0.18);
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
             ctx.fill();
         },
     },
