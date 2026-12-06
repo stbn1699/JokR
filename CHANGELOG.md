@@ -4,6 +4,17 @@ Ce fichier est affiché sur le site (page « Nouveautés »). Pour une nouvelle 
 en haut et mettre le même numéro dans le champ `version` de `package.json`.
 Pour remercier un joueur (idée ou bug remonté), écrire son pseudo précédé de @ : il devient un lien vers son profil.
 
+## 5.1.0 — 6 décembre 2026
+
+C'est Noël sur JokR : le calendrier de l'avent est ouvert ! Une case par jour jusqu'au 24 décembre.
+
+### Calendrier de l'avent
+- 24 cases à ouvrir, une par jour du 1er au 24 décembre : des crédits, de l'XP et des objets de Noël
+- 8 objets introuvables en boutique : 5 fonds dégradés, 2 fonds animés (guirlande, neige) et un effet de victoire pluie de cadeaux
+- Une case oubliée s'ouvre encore jusqu'au 31 décembre
+- Le calendrier est accessible depuis l'icône cadeau du header jusqu'au 25 décembre, puis reste à l'adresse /calendrieravent2026
+- Dans la boutique, les objets de Noël sont marqués « Avent » et mènent au calendrier
+
 ## 5.0.1 — 26 novembre 2026
 
 Tectonic, Binero et Rikudo se jouent enfin sur iPhone, merci à @Eau_rayée de l'avoir signalé ! Et ta flamme reste allumée quoi que tu joues.
