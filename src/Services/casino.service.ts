@@ -134,7 +134,8 @@ export interface LotteryInfo {
     // prochain tirage, et début de la période (ms, temps Unix)
     drawAt: number;
     periodStart: number;
-    // part des mises reversée au gagnant (%), mises de tout le monde, et cagnotte (ce que gagnerait le gagnant)
+    // cagnotte de départ, part des mises qui s'y ajoute (%), mises de tout le monde, et cagnotte (ce que gagnerait le gagnant)
+    base: number;
     percent: number;
     totalBet: number;
     prize: number;

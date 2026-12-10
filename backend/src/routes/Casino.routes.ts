@@ -30,7 +30,7 @@ import {isPokerBet, isPokerHolds, pokerView} from "../utils/poker.js";
 import {encodeKenoDraw, isKenoBet, isKenoPicks, kenoDraw, kenoHits, kenoMultiplier, kenoPayout} from "../utils/keno.js";
 import {blackjackView, isBlackjackAction, isBlackjackBet, totalBet, totalPayout} from "../utils/blackjack.js";
 import {dailyDate, nextDailyChange} from "../utils/dailyDate.js";
-import {LOTTERY_KINDS, LOTTERY_PERCENT, lotteryPeriod, lotteryPrize, nextLotteryDraw} from "../utils/lottery.js";
+import {LOTTERY_BASE_PRIZE, LOTTERY_KINDS, LOTTERY_PERCENT, lotteryPeriod, lotteryPrize, nextLotteryDraw} from "../utils/lottery.js";
 import {achievements} from "../services/achievements/index.js";
 import {blackjackPlayed, kenoPlayed, plinkoDrop, pokerPlayed, rouletteAllIn, slotSpinPlayed, wheelSpun} from "../services/achievements/events.js";
 
@@ -61,7 +61,7 @@ import {blackjackPlayed, kenoPlayed, plinkoDrop, pokerPlayed, rouletteAllIn, slo
  *   mise et paie les lignes gagnantes → { stops, grid, wins: [{ line, symbol, count, pays }], payout, credits }
  *   Partie enregistrée sous le jeu « slots » (seed : machine, colonnes, lignes et arrêts ; outcome : lignes gagnantes).
  * - GET /casino/lottery : les trois loteries (jour, semaine, mois, voir backend/src/utils/lottery.ts) →
- *   [{ kind, drawAt, periodStart, percent, totalBet, prize, totalTickets, players, myBet, myTickets, nextTicketIn,
+ *   [{ kind, drawAt, periodStart, base, percent, totalBet, prize, totalTickets, players, myBet, myTickets, nextTicketIn,
  *   winners: [{ date, username, prize, tickets, totalTickets }] }] (prize : ce que gagnerait le gagnant maintenant)
  *   Les tirages sont faits par services/lotteryScheduler.ts.
  * - Roue du jour (voir backend/src/utils/wheel.ts) : un lancer gratuit par jour (heure de Paris), plus un par
@@ -476,7 +476,7 @@ router.get("/lottery", asyncHandler(async (_req: Request, res: Response<unknown,
         const mine = players.find(b => b.userId === me);
         const myBet = mine?.bet ?? 0;
         return {
-            kind, drawAt, periodStart: start, percent: LOTTERY_PERCENT[kind],
+            kind, drawAt, periodStart: start, base: LOTTERY_BASE_PRIZE[kind], percent: LOTTERY_PERCENT[kind],
             totalBet, prize: lotteryPrize(kind, totalBet),
             // tickets des mises et tickets offerts par la roue du jour
             totalTickets: players.reduce((sum, b) => sum + b.tickets, 0),

@@ -2,7 +2,8 @@
  * Loteries du Hasard : une du jour, une de la semaine, une du mois.
  * - chaque tranche de LOTTERY_TICKET_CREDITS crédits misés (Plinko, roulette, machines à sous) sur la période donne un ticket
  * - au tirage, un ticket gagnant est tiré au sort (plus on a de tickets, plus on a de chances)
- * - le gagnant reçoit LOTTERY_PERCENT % de tous les crédits misés sur la période
+ * - le gagnant reçoit la cagnotte : LOTTERY_BASE_PRIZE crédits de départ (dès l'ouverture de la période),
+ *   plus LOTTERY_PERCENT % de tous les crédits misés sur la période
  * Tirages à 23 h 59, heure de Paris : chaque jour, chaque dimanche, et le dernier jour du mois (28, 29, 30 ou 31).
  * Une période va du tirage précédent (exclu) au tirage (compris).
  */
@@ -13,6 +14,8 @@ export type LotteryKind = typeof LOTTERY_KINDS[number];
 export const LOTTERY_TICKET_CREDITS = 10;
 // Part des crédits misés sur la période reversée au gagnant (en %)
 export const LOTTERY_PERCENT: Record<LotteryKind, number> = {day: 5, week: 5, month: 5};
+// Cagnotte de départ de chaque période, offerte par la maison : les mises s'y ajoutent
+export const LOTTERY_BASE_PRIZE: Record<LotteryKind, number> = {day: 2000, week: 15000, month: 60000};
 
 const TIME_ZONE = "Europe/Paris";
 const DRAW_HOUR = 23;
@@ -20,7 +23,7 @@ const DRAW_MINUTE = 59;
 
 // price : crédits par ticket du joueur (moins avec l'amélioration « Prix du ticket », voir upgrades.ts)
 export const lotteryTickets = (bet: number, price: number = LOTTERY_TICKET_CREDITS) => Math.floor(Math.max(0, bet) / price);
-export const lotteryPrize = (kind: LotteryKind, totalBet: number) => Math.floor(totalBet * LOTTERY_PERCENT[kind] / 100);
+export const lotteryPrize = (kind: LotteryKind, totalBet: number) => LOTTERY_BASE_PRIZE[kind] + Math.floor(Math.max(0, totalBet) * LOTTERY_PERCENT[kind] / 100);
 
 type Day = { y: number; m: number; d: number };
 

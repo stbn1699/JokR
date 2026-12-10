@@ -45,7 +45,15 @@ describe("loteries : tickets, cagnotte et tirage", () => {
     it("un ticket par tranche de 10 crédits misés, 5 % des mises pour le gagnant", () => {
         expect(lotteryTickets(9)).toBe(0);
         expect(lotteryTickets(25)).toBe(2);
-        expect(lotteryPrize("day", 1999)).toBe(99);
+    });
+
+    it("cagnotte : montant de départ, puis les mises s'ajoutent", () => {
+        expect(lotteryPrize("day", 0)).toBe(2000);
+        expect(lotteryPrize("week", 0)).toBe(15000);
+        expect(lotteryPrize("month", 0)).toBe(60000);
+        expect(lotteryPrize("day", 1999)).toBe(2099);
+        expect(lotteryPrize("week", 100000)).toBe(20000);
+        expect(lotteryPrize("month", 1000000)).toBe(110000);
     });
 
     it("tire un ticket : chacun gagne selon ses tickets", () => {

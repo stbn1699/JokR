@@ -51,7 +51,7 @@ export default function LotteryPage() {
                                 <div className="lottery-prize">
                                     <span>Cagnotte</span>
                                     <strong><FaCoins aria-hidden/> {fmt(l.prize)}</strong>
-                                    <small>{l.percent} % des {fmt(l.totalBet)} crédits misés sur la période</small>
+                                    <small>{fmt(l.base)} de départ + {l.percent} % des {fmt(l.totalBet)} crédits misés sur la période</small>
                                 </div>
 
                                 <dl className="lottery-mine">

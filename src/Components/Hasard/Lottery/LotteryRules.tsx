@@ -1,4 +1,5 @@
-import {LOTTERY_PERCENT, LOTTERY_TICKET_CREDITS} from "../../../../backend/src/utils/lottery.ts";
+import {LOTTERY_BASE_PRIZE, LOTTERY_PERCENT, LOTTERY_TICKET_CREDITS} from "../../../../backend/src/utils/lottery.ts";
+import {fmt} from "./lotteryFormat.ts";
 
 export default function LotteryRules() {
     return (
@@ -14,12 +15,14 @@ export default function LotteryRules() {
                 <li>
                     La roue du jour peut aussi t'offrir des tickets : 1 000 pour la loterie du jour, 7 000 pour celle de
                     la semaine, ou 1 000 par jour du mois pour celle du mois. Ils comptent comme les autres pour le tirage,
-                    mais n'augmentent pas la cagnotte (elle ne vient que des mises).
+                    mais n'augmentent pas la cagnotte (seules les mises la font grossir).
                 </li>
                 <li>Au tirage, un ticket gagnant est tiré au sort parmi tous ceux de la période : plus tu as de tickets, plus tu as de chances.</li>
                 <li>
-                    Le gagnant remporte la cagnotte : {LOTTERY_PERCENT.day} % de tous les crédits misés par tout le monde
-                    sur la période (jour, semaine ou mois). Il est prévenu par une notification.
+                    Le gagnant remporte la cagnotte. Elle démarre à {fmt(LOTTERY_BASE_PRIZE.day)} crédits pour la loterie
+                    du jour, {fmt(LOTTERY_BASE_PRIZE.week)} pour celle de la semaine et {fmt(LOTTERY_BASE_PRIZE.month)} pour
+                    celle du mois, puis grossit de {LOTTERY_PERCENT.day} % de tous les crédits misés par tout le monde
+                    sur la période. Il est prévenu par une notification.
                 </li>
             </ul>
 
@@ -29,7 +32,7 @@ export default function LotteryRules() {
                 <li><strong>Semaine</strong> : le dimanche à 23 h 59.</li>
                 <li><strong>Mois</strong> : le dernier jour du mois à 23 h 59.</li>
             </ul>
-            <p>Après un tirage, tout repart de zéro : les mises suivantes comptent pour la période d'après.</p>
+            <p>Après un tirage, la cagnotte repart de son montant de départ : les mises suivantes comptent pour la période d'après.</p>
         </>
     );
 }
