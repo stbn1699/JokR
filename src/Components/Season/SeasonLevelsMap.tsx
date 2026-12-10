@@ -170,7 +170,7 @@ export default function SeasonLevelsMap() {
     const info = data?.worlds.find(w => w.world === world);
     const slots = data ? data.slots.filter(s => s.world === world).sort((a, b) => a.index - b.index) : [];
     const boss = slots.find(s => s.boss);
-    const layout = size && slots.length ? winterPath(slots.length, size.width, size.height) : null;
+    const layout = size && slots.length ? winterPath(slots.length, size.width, size.height, world) : null;
 
     return shell(
         <>

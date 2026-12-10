@@ -92,6 +92,13 @@ describe("pushMessage", () => {
         expect(m?.url).toBe("/hasard/loterie");
     });
 
+    it("annonce les récompenses de fin de saison", () => {
+        const m = pushMessage({id: "9", kind: "season_rewards", data: {name: "Hiver", credits: 225, xp: 0, tickets: 2, spins: 1, items: ["Dés givrés"]}});
+        expect(m?.title).toBe("Saison Hiver terminée");
+        expect(m?.body).toBe("Tes récompenses pas récupérées t'ont été données : +225 crédits, 2 tickets de loterie, 1 tour de roue, Dés givrés");
+        expect(m?.url).toBe("/");
+    });
+
     it("annonce une question du Quizz validée", () => {
         const m = pushMessage({id: "7", kind: "quizz_approved", data: {topicId: "star-wars", topicName: "Star Wars", question: "?", credits: 10}});
         expect(m).toMatchObject({title: "Ta question est validée !", body: "+10 crédits : elle arrive dans les parties de Star Wars.",

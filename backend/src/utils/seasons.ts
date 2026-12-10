@@ -106,6 +106,15 @@ export function seasonLevel(xp: number): number {
     return Math.min(SEASON_MAX_LEVEL, 1 + Math.floor(Math.max(0, xp) / SEASON_LEVEL_XP));
 }
 
+// Saisons terminées au jour `date` (leur dernier jour est passé)
+export const endedSeasons = (date: string): Season[] => SEASONS.filter(s => s.end < date);
+
+// Niveaux atteints dont la récompense attend d'être récupérée (2 à level, sauf ceux déjà récupérés)
+export function pendingLevels(level: number, claimed: readonly number[]): number[] {
+    const done = new Set(claimed);
+    return Array.from({length: Math.max(0, Math.min(level, SEASON_MAX_LEVEL) - 1)}, (_, i) => i + 2).filter(l => !done.has(l));
+}
+
 // XP dans le niveau de saison en cours (sur SEASON_LEVEL_XP ; au niveau 100, la barre reste pleine)
 export function seasonXpInLevel(xp: number): number {
     return seasonLevel(xp) >= SEASON_MAX_LEVEL ? SEASON_LEVEL_XP : Math.max(0, xp) % SEASON_LEVEL_XP;

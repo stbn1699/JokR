@@ -102,7 +102,24 @@ export interface StreakReminderNotification extends BaseNotification {
     data: { date: string; days: number };
 }
 
-export type AppNotification = DailyResultsNotification | FriendNotification | ChallengeNotification | LotteryWinNotification | WelcomeNotification | StreakReminderNotification | QuizzApprovedNotification | QuizzThemeNotification | QuizzReportNotification;
+// Fin de saison : les récompenses du passe pas récupérées ont été données d'office (déjà ajoutées)
+export interface SeasonRewardsNotification extends BaseNotification {
+    kind: "season_rewards";
+    data: { season: string; name: string; levels: number; credits: number; xp: number; tickets: number; spins: number; items: string[] };
+}
+
+export type AppNotification = DailyResultsNotification | FriendNotification | ChallengeNotification | LotteryWinNotification | WelcomeNotification | StreakReminderNotification | QuizzApprovedNotification | QuizzThemeNotification | QuizzReportNotification | SeasonRewardsNotification;
+
+export const isSeasonRewards = (n: AppNotification): n is SeasonRewardsNotification => n.kind === "season_rewards";
+
+// Ce qu'une fin de saison a donné : « +225 crédits, 2 tickets de loterie, Dés givrés »
+export const seasonRewardsText = ({data}: SeasonRewardsNotification) => [
+    ...data.credits > 0 ? [`+${data.credits.toLocaleString("fr-FR")} crédits`] : [],
+    ...data.xp > 0 ? [`+${data.xp.toLocaleString("fr-FR")} XP`] : [],
+    ...data.tickets > 0 ? [`${data.tickets} ticket${data.tickets > 1 ? "s" : ""} de loterie`] : [],
+    ...data.spins > 0 ? [`${data.spins} tour${data.spins > 1 ? "s" : ""} de roue`] : [],
+    ...data.items,
+].join(", ");
 
 export const isStreakReminder = (n: AppNotification): n is StreakReminderNotification => n.kind === "streak_reminder";
 

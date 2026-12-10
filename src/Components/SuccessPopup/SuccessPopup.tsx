@@ -1,4 +1,4 @@
-import {FaCheck, FaCoins} from "react-icons/fa";
+import {FaCheck, FaCoins, FaSnowflake} from "react-icons/fa";
 import {type ReactNode, useEffect, useMemo, useRef, useState} from "react";
 import "./SuccessPopup.scss";
 import StreakFlame from "../Streak/StreakFlame.tsx";
@@ -6,6 +6,8 @@ import type {StreakWin} from "../../Models/gameResult.model.ts";
 import {Link, useNavigate} from "react-router-dom";
 import {playMyVictoryEffect} from "../../Services/victoryEffects.ts";
 import {xpSteps} from "../../Services/leveling.ts";
+import {currentSeason, seasonBadge, seasonXpSteps} from "../../Services/seasons.ts";
+import {SEASON_MAX_LEVEL} from "../../../backend/src/utils/seasons.ts";
 import {formatDuration} from "../../Services/format.ts";
 import {rewardFx} from "../../Services/rewardFx.ts";
 import {DAILY_HOME} from "../../Services/dailyGames.ts";
@@ -27,7 +29,8 @@ const SLAM_MS = 1150;
 // base : gain avant multiplication · slam : le « ×2 » arrive · full : gain total
 type GainPhase = "base" | "slam" | "full";
 
-export type Progress = { level: number; xp: number };
+// season : XP de saison avant la victoire (pendant une saison, la barre montre le niveau de saison, plafonné à 100)
+export type Progress = { level: number; xp: number; season?: { xp: number } | null };
 
 type SuccessPopupProps = {
     // Nom affiché du jeu ("Sudoku", "Binero")
@@ -86,7 +89,8 @@ const SWEEP_MS = 700;
 /**
  * Popup de victoire. À afficher seulement quand la partie est gagnée (chaque affichage repart de zéro).
  *
- * Barre d'XP animée : en vert l'XP déjà acquise, en bleu l'XP gagnée qui se remplit.
+ * Barre d'XP animée : en vert l'XP déjà acquise, en bleu l'XP gagnée qui se remplit. Pendant une saison, c'est le
+ * niveau de saison (500 XP par niveau, jusqu'au 100) qui s'affiche, en version givrée aux couleurs de la saison.
  * Si le gain fait monter de niveau, la barre se remplit, "Niveau N atteint !" s'affiche,
  * puis elle repart sur le niveau suivant.
  * Gains multipliés : la barre se remplit d'abord du gain de base ; à l'impact du « ×2 », le bonus
@@ -113,12 +117,15 @@ export function SuccessPopup(props: SuccessPopupProps) {
         return () => document.body.classList.remove("game-review");
     }, [reviewing]);
 
+    // Niveau de saison (pendant une saison) ou niveau du compte
+    const season = before?.season ? currentSeason() : undefined;
     // Étapes de la barre (une par niveau traversé), avec la limite entre gain de base et bonus
     const steps = useMemo(() => {
         if (!before || xpAwarded === null) return [];
         const base = rewardMultiplier > 1 ? Math.round(xpAwarded / rewardMultiplier) : xpAwarded;
         let gainedBefore = 0;
-        return xpSteps(before.level, before.xp, xpAwarded).map(s => {
+        const raw = before.season ? seasonXpSteps(before.season.xp, xpAwarded) : xpSteps(before.level, before.xp, xpAwarded);
+        return raw.map(s => {
             const size = s.to - s.from;
             const baseEnd = s.from + Math.min(size, Math.max(0, base - gainedBefore));
             gainedBefore += size;
@@ -221,6 +228,10 @@ export function SuccessPopup(props: SuccessPopupProps) {
     const bonusShown = hasBonus && rank >= PHASE_RANK.bonus;
     const sweepShown = hasBonus && rank >= PHASE_RANK.sweep;
     const levelsGained = steps.slice(0, stepIndex + (phase === "levelUp" ? 1 : 0)).filter(s => s.levelUp).length;
+    const startLevel = steps[0]?.level ?? before?.level ?? 1;
+    // pastille du niveau de saison affiché (couleur de sa dizaine)
+    const badge = season && step ? seasonBadge(step.level, season) : undefined;
+    const maxed = !!season && !!step && step.level >= SEASON_MAX_LEVEL;
 
     if (reviewing) {
         return (
@@ -293,9 +304,28 @@ export function SuccessPopup(props: SuccessPopupProps) {
                 )}
 
                 {step && xpAwarded !== null ? (
-                    <div className="xp-progress">
+                    <div className={`xp-progress ${season ? "season-frost" : ""} ${maxed ? "maxed" : ""}`}>
+                        {season && (
+                            <>
+                                {/* givre aux coins et flocons qui tombent sur l'encadré */}
+                                <span className="frost-corner tl" aria-hidden/>
+                                <span className="frost-corner br" aria-hidden/>
+                                <span className="frost-snow" aria-hidden>{Array.from({length: 8}, (_, i) => <i key={i}/>)}</span>
+                            </>
+                        )}
                         <div className="xp-progress-header">
-                            <span className="xp-progress-level">Niveau {step.level}</span>
+                            {season && badge ? (
+                                <span className="xp-progress-level season">
+                                    <span className={`season-level-badge ${badge.top ? "top" : ""}`}
+                                          style={{background: badge.bg, color: badge.ink}} key={step.level}>{step.level}</span>
+                                    <span className="season-level-text">
+                                        <small><FaSnowflake aria-hidden/> Saison {season.name}</small>
+                                        Niveau {step.level}
+                                    </span>
+                                </span>
+                            ) : (
+                                <span className="xp-progress-level">Niveau {step.level}</span>
+                            )}
                             <span ref={gainLabelRef}
                                   className={`xp-progress-gain-label ${multiplied && gainPhase === "full" ? "impact" : ""}`}>
                                 <span ref={xpGainRef} className="xp-gain">
@@ -350,12 +380,12 @@ export function SuccessPopup(props: SuccessPopupProps) {
                         </div>
 
                         <div className="xp-progress-numbers">
-                            {bonusShown ? step.to : baseShown ? step.baseEnd : step.from} / {step.max} XP
+                            {maxed ? "Niveau de saison maximum !" : <>{bonusShown ? step.to : baseShown ? step.baseEnd : step.from} / {step.max} XP</>}
                         </div>
 
                         {levelsGained > 0 && (
                             <p className="level-up" key={levelsGained}>
-                                Niveau {before!.level + levelsGained} atteint !
+                                {season ? "Niveau de saison" : "Niveau"} {startLevel + levelsGained} atteint !
                             </p>
                         )}
                     </div>

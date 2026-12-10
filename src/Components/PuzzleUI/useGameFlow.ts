@@ -4,6 +4,7 @@ import type {Progress} from "../SuccessPopup/SuccessPopup.tsx";
 import type {WinResult} from "../../Models/gameResult.model.ts";
 import {rewardFx} from "../../Services/rewardFx.ts";
 import {useActivity} from "../../Services/useActivity.ts";
+import {currentSeason} from "../../Services/seasons.ts";
 
 export type ValidationResult =
     | { ok: true; result: WinResult }
@@ -43,7 +44,7 @@ export type Clock = { startedAt: number | null; finalMs: number | null };
  * joueur a le temps de finir sa grille. `challenge` : défi du jour, rejoué ou d'un ami.
  */
 export function useGameFlow(gameCode: string, challenge = false) {
-    const {isLoggedIn, level, xp, credits, refresh} = useAuth();
+    const {isLoggedIn, level, xp, credits, season, refresh} = useAuth();
 
     const [showSettings, setShowSettings] = useState(true);
     const [notice, setNotice] = useState<string | null>(null);
@@ -75,8 +76,9 @@ export function useGameFlow(gameCode: string, challenge = false) {
 
     const submit = async (run: () => Promise<ValidationResult>) => {
         setNotice(null);
-        // Progression avant la victoire, pour animer la barre d'XP
-        const before = isLoggedIn ? {level, xp} : null;
+        // Progression avant la victoire, pour animer la barre d'XP : pendant une saison, celle du niveau de saison
+        const inSeason = season && season.id === currentSeason()?.id;
+        const before = isLoggedIn ? {level, xp, season: inSeason ? {xp: season.xp} : null} : null;
 
         // Chrono figé pendant que le serveur vérifie : c'est lui qui mesure le temps officiel, inutile de
         // voir les secondes défiler si la réponse tarde (il repart si la grille est refusée)

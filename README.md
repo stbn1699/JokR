@@ -293,12 +293,14 @@ update users set is_admin = false where username = 'pseudo';  -- retirer
 - **Saisons** : trois mois chacune (Hiver : 1er décembre → 28 février). Toute l'XP gagnée fait aussi monter
   le niveau de saison (500 XP par niveau, jusqu'au 100, table `season_progress`), qui repart à 1 à la saison
   suivante. Il donne le numéro et la couleur de la pastille de l'icône : une teinte tous les 10 niveaux.
-  Chaque niveau de saison donne une récompense, remise tout de suite (passe de saison façon passe de combat, page
-  `/saison`), de plus en plus grosse à chaque dizaine : crédits, coffres de crédits, un peu d'XP du compte, tickets
+  Chaque niveau de saison donne une récompense, à récupérer d'un clic sur sa carte (passe de saison façon passe de
+  combat, page `/saison`, `POST /seasons/claim`, `season_progress.claimed_levels`), de plus en plus grosse à chaque dizaine : crédits, coffres de crédits, un peu d'XP du compte, tickets
   de la loterie de la semaine (`lottery_bonus_tickets`, source `season`), tours de roue en plus (`users.bonus_spins`,
   utilisés une fois les tours du jour faits), et un objet de la saison tous les 10 niveaux (il se gagne, il ne
   s'achète pas ; déjà possédé : 150 crédits), plus 2 000 crédits au niveau 100. Chaque niveau a une rareté (commune
-  à mythique). Barème dans `seasonReward` ; `season_progress.rewarded_level` retient le dernier niveau récompensé.
+  à mythique). Barème dans `seasonReward` ; `season_progress.claimed_levels` retient les niveaux récupérés.
+  Celles qui ne sont pas récupérées à la fin de la saison sont données le lendemain à minuit, avec une notification
+  (`services/seasonScheduler.ts`).
   Niveaux de saison (`/saison/niveaux`) : 10 mondes de 20 niveaux, un niveau de chacun des 19 jeux puis un boss
   (à faire dans l'ordre : chaque niveau s'ouvre après le précédent, les suivants restent cachés ; le boss rapporte
   double plus un coffre de 100 crédits et ouvre le monde suivant).

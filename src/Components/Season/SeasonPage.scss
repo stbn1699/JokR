@@ -700,7 +700,147 @@ $rarities: (
 	}
 }
 
+.bp-track-note {
+	margin     : 0.6rem 0 0;
+	color      : #94a3b8;
+	font-size  : 0.8rem;
+	text-align : center;
+}
+
+// ---------- Récompenses à récupérer
+// Carte atteinte pas encore récupérée : elle brille en doré et se clique
+.bp-card.claimable {
+	border-color : #fde68a;
+	box-shadow   : 0 0 0 2px rgba(253, 230, 138, 0.7), 0 0 1.4rem rgba(253, 230, 138, 0.75);
+	animation    : bp-claim-glow 1.6s ease-in-out infinite;
+	cursor       : pointer;
+
+	// reflet qui passe sur la carte
+	&::after {
+		content        : "";
+		position       : absolute;
+		inset          : 0;
+		z-index        : 1;
+		pointer-events : none;
+		background     : linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.45) 50%, transparent 65%);
+		background-size: 250% 100%;
+		animation      : bp-claim-shine 2.4s ease-in-out infinite;
+	}
+
+	&:hover {
+		transform : translateY(-5px) scale(1.03);
+	}
+}
+
+// Récompense récupérée : un peu plus sombre, avec sa coche
+.bp-card.claimed:not(.current) {
+	filter : saturate(0.8) brightness(0.88);
+}
+
+// la carte cliquable est un bouton qui prend toute la carte
+.bp-card-button {
+	all            : unset;
+	// au-dessus du halo de la carte (::before), sinon il prend le clic
+	position       : relative;
+	z-index        : 2;
+	display        : flex;
+	flex           : 1;
+	flex-direction : column;
+	align-items    : center;
+	align-self     : stretch;
+	cursor         : pointer;
+
+	&:focus-visible {
+		outline        : 3px solid #fde68a;
+		outline-offset : -3px;
+	}
+
+	&:disabled {
+		cursor : progress;
+	}
+}
+
+.bp-card-claim {
+	margin-top     : 0.35rem;
+	padding        : 0.2rem 0.6rem;
+	border-radius  : 999px;
+	background     : linear-gradient(135deg, #fde68a, #f59e0b);
+	color          : #3b2600;
+	font-size      : 0.7rem;
+	font-weight    : 900;
+	text-transform : uppercase;
+	letter-spacing : 0.04em;
+	box-shadow     : 0 0 0.7rem rgba(253, 230, 138, 0.9);
+}
+
+.bp-claim-all {
+	display       : inline-flex;
+	gap           : 0.4rem;
+	align-items   : center;
+	padding       : 0.5rem 1rem;
+	border        : 0;
+	border-radius : 0.7rem;
+	background    : linear-gradient(135deg, #fde68a, #f59e0b);
+	color         : #3b2600;
+	font          : inherit;
+	font-weight   : 900;
+	cursor        : pointer;
+	box-shadow    : 0 0 1rem rgba(253, 230, 138, 0.7);
+	animation     : bp-claim-glow 1.6s ease-in-out infinite;
+
+	&:disabled {
+		cursor  : progress;
+		opacity : 0.7;
+	}
+}
+
+.bp-button.glow {
+	border     : 0;
+	background : linear-gradient(135deg, #fde68a, #f59e0b);
+	color      : #3b2600;
+	font       : inherit;
+	font-weight: 900;
+	cursor     : pointer;
+	box-shadow : 0 0 1rem rgba(253, 230, 138, 0.8);
+}
+
+// page qui a une récompense en attente
+.bp-page-dot.waiting {
+	position : relative;
+	opacity  : 1;
+
+	&::after {
+		content       : "";
+		position      : absolute;
+		top           : -0.25rem;
+		right         : -0.25rem;
+		width         : 0.6rem;
+		height        : 0.6rem;
+		border-radius : 50%;
+		background    : #fde68a;
+		box-shadow    : 0 0 0.5rem #fde68a;
+	}
+}
+
+@keyframes bp-claim-glow {
+	50% {
+		box-shadow : 0 0 0 2px rgba(253, 230, 138, 0.9), 0 0 2.2rem rgba(253, 230, 138, 1);
+	}
+}
+
+@keyframes bp-claim-shine {
+	from {
+		background-position : 150% 0;
+	}
+	to {
+		background-position : -50% 0;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
+	.bp-card.claimable,
+	.bp-card.claimable::after,
+	.bp-claim-all,
 	.bp-level-badge.top,
 	.bp-card.current,
 	.bp-card.mythic,

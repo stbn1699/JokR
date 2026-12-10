@@ -35,7 +35,7 @@ export function parsePushSubscription(body: unknown): PushKeys | null {
 
 // Annonces automatiques de la nuit (loteries à 23 h 59, défis à minuit) : gardées de 22 h à 9 h, heure de Paris.
 // Les demandes d'ami·e et les défis viennent d'une vraie personne : ils partent tout de suite.
-export const NIGHT_HELD_KINDS = ["daily_results", "lottery_win"];
+export const NIGHT_HELD_KINDS = ["daily_results", "lottery_win", "season_rewards"];
 const NIGHT_START_HOUR = 22;
 const NIGHT_END_HOUR = 9;
 
@@ -59,6 +59,19 @@ function duration(ms: number) {
 function challengeOutcome(by: string, playerMs: number, senderMs: number) {
     if (playerMs < senderMs) return `${by} te bat`;
     return playerMs > senderMs ? "tu restes devant" : "égalité";
+}
+
+// Résumé des récompenses de fin de saison (crédits, XP, tickets, tours, objets)
+function seasonRewardsText(data: Record<string, unknown>): string {
+    const n = (key: string) => (data[key] as number | undefined) ?? 0;
+    const items = (data.items as string[] | undefined) ?? [];
+    return [
+        ...n("credits") > 0 ? [`+${fr(n("credits"))} crédits`] : [],
+        ...n("xp") > 0 ? [`+${fr(n("xp"))} XP`] : [],
+        ...n("tickets") > 0 ? [`${n("tickets")} ticket${n("tickets") > 1 ? "s" : ""} de loterie`] : [],
+        ...n("spins") > 0 ? [`${n("spins")} tour${n("spins") > 1 ? "s" : ""} de roue`] : [],
+        ...items,
+    ].join(", ");
 }
 
 // Message d'une notification ; null pour celles qui ne partent pas en push (bienvenue, sorte inconnue)
@@ -104,6 +117,9 @@ export function pushMessage(n: { id: string; kind: string; data: unknown }): Pus
                 body: `+${fr(data.prize as number)} crédits avec ${fr(tickets)} ticket${tickets > 1 ? "s" : ""} sur ${fr(data.totalTickets as number)}`,
                 url: "/hasard/loterie", tag};
         }
+        case "season_rewards":
+            return {title: `Saison ${data.name as string} terminée`, body: `Tes récompenses pas récupérées t'ont été données : ${seasonRewardsText(data)}`,
+                url: "/", tag};
         case "quizz_approved":
             return {title: "Ta question est validée !",
                 body: `+${fr(data.credits as number)} crédits : elle arrive dans les parties de ${data.topicName as string}.`,

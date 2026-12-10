@@ -57,6 +57,8 @@ import {startPushDispatcher} from "./services/pushDispatcher.js";
 import {startNotificationStream} from "./services/notificationStream.js";
 import {StreakRepository} from "./repository/Streak.repository.js";
 import {startStreakScheduler} from "./services/streakScheduler.js";
+import {SeasonsRepository} from "./repository/Seasons.repository.js";
+import {startSeasonScheduler} from "./services/seasonScheduler.js";
 import adminModeRoutes from "./routes/AdminMode.routes.js";
 import maintenanceRoutes from "./routes/Maintenance.routes.js";
 import {blockNewGames} from "./middleware/maintenance.js";
@@ -218,6 +220,8 @@ startDailyScheduler(createDailyService(createDb(pool)), console.log, async date 
 startRouletteScheduler(new LiveRouletteRepository(createDb(pool)));
 // Loteries du Hasard : tirages du jour, de la semaine et du mois, à 23 h 59 (heure de Paris)
 startLotteryScheduler(new LotteryRepository(createDb(pool)));
+// Fin des saisons : à minuit, les récompenses du passe pas récupérées sont données (avec une notification)
+startSeasonScheduler(new SeasonsRepository(createDb(pool)));
 // Notifications en direct : les onglets ouverts sont prévenus dès qu'une notification arrive
 const stopNotificationStream = startNotificationStream(pool);
 // Notifications push : envoie aux appareils abonnés ce qui arrive dans la cloche (si les clés sont configurées)

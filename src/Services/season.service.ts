@@ -27,15 +27,16 @@ export type SeasonPage =
     level: number;
     // XP de saison totale
     xp: number;
-    // dernier niveau dont la récompense est remise
-    rewardedLevel: number;
+    // niveaux dont la récompense est récupérée (le joueur clique dessus dans le passe)
+    claimed: number[];
     // tours de roue gagnés en plus, pas encore utilisés
     bonusSpins: number;
-    // solde après les récompenses remises (null en mode admin)
+    // solde (null en mode admin)
     credits: number | null;
-    // récompenses remises par cet appel (niveaux atteints depuis la dernière visite)
-    rewards: GrantedSeasonReward[];
 };
+
+// Après « récupérer » : la page à jour, et ce qui vient d'être récupéré
+export type SeasonClaim = Extract<SeasonPage, { season: string }> & { rewards: GrantedSeasonReward[] };
 
 // Un des 200 niveaux de saison (voir backend/src/utils/seasonLevels.ts)
 export interface SeasonLevelSlot {
@@ -71,5 +72,12 @@ export const seasonService = {
 
     current(signal?: AbortSignal): Promise<SeasonPage> {
         return api<SeasonPage>("/seasons/current", {method: "GET"}, signal);
+    },
+
+    // Récupère la récompense d'un niveau atteint (level absent : toutes celles qui attendent)
+    claim(level?: number): Promise<SeasonClaim> {
+        return api<SeasonClaim>("/seasons/claim", {
+            method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(level === undefined ? {} : {level}),
+        });
     },
 };

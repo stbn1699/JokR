@@ -62,7 +62,7 @@ Changements décidés en codant : palier 30 = fond animé « Givre » (au lieu d
 
 - Dans `seasons.ts`, pour chaque palier 1 → 100 : un cosmétique tous les 10, et entre les deux des crédits, des tours de roue ou des tickets de loterie.
 - Les cosmétiques sont des objets de boutique à prix 0, réservés à la saison, sur le modèle de `ADVENT_ITEMS` / `isAdventItem` dans `shop.ts` (`event: "season"`). Ils restent à vie.
-- **Remise des récompenses :** automatique à la montée de niveau, dans la transaction de gain d'XP (insertion dans `user_items`, crédits ajoutés). Plus simple qu'un bouton « réclamer » et rien ne se perd en fin de saison.
+- **Remise des récompenses :** ~~automatique à la montée de niveau~~ ; depuis le 2026-12-10, à récupérer d'un clic sur la carte du passe (ou « Tout récupérer »), route `POST /seasons/claim`, niveaux récupérés dans `season_progress.claimed_levels` (migration 1.0.88). Une récompense pas récupérée avant la fin de la saison est donnée d'office le lendemain, à minuit, avec une notification `season_rewards` (`services/seasonScheduler.ts`, `SeasonsRepository.settleEnded`).
 - **Économie :** les crédits du passe s'ajoutent aux autres gains. Faire le total d'une saison complète et le comparer aux prix de la boutique avant de fixer le barème.
 - **Page `/saison`** : la piste des 100 paliers (frise horizontale qui défile, centrée sur le palier en cours, comme `TierTrack`), le temps restant, et l'accès aux 200 niveaux. Un bouton dans le header pendant toute la saison (comme celui du calendrier de l'Avent).
 

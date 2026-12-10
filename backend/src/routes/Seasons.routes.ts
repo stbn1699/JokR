@@ -11,18 +11,19 @@ import {isSlotHidden, isSlotPlayable, isWorldOpen, SEASON_WORLDS, seasonSlot, se
 import {isPuzzleGame, startPuzzle} from "../services/puzzleGames.js";
 import {routeParam} from "../utils/validation.js";
 import {tracker} from "../services/tracker.js";
-import {seasonAt} from "../utils/seasons.js";
+import {SEASON_MAX_LEVEL, seasonAt} from "../utils/seasons.js";
 import {dailyDate} from "../utils/dailyDate.js";
 
 /*
  * Saison en cours et passe de saison (JWT requis, voir backend/src/utils/seasons.ts). Les règles (dates, teintes,
  * récompenses de chaque niveau) sont communes au site : seule la progression du joueur vient d'ici.
  * - GET /seasons/current → { season: null } entre deux saisons, sinon
- *   { season: id, level, xp, rewardedLevel, bonusSpins, credits, rewards: [{ level, credits, spins, item }] }
- *   (credits : solde après les récompenses remises)
- *   rewards : récompenses remises par cet appel (niveaux atteints avant, par exemple avec l'XP reprise depuis le
- *   début de la saison) ; rewardedLevel : dernier niveau dont la récompense est remise.
- *   Mode admin : rien n'est remis ni enregistré (niveau 1).
+ *   { season: id, level, xp, claimed: [niveaux dont la récompense est récupérée], bonusSpins, credits }.
+ *   Les récompenses des niveaux atteints attendent dans le passe : le joueur clique dessus pour les récupérer.
+ *   Mode admin : rien n'est enregistré (niveau 1).
+ * - POST /seasons/claim { level? } → la même page, plus rewards: [{ level, credits, spins, tickets, xp, item }]
+ *   (récompenses récupérées par cet appel ; credits : solde après). level : un niveau atteint et pas encore
+ *   récupéré ; absent : toutes celles qui attendent (« Tout récupérer »). 400 si level n'est pas un niveau du passe.
  * - GET /seasons/levels → { season: null } entre deux saisons, sinon les 200 niveaux de saison (utils/seasonLevels.ts) :
  *   { season, worlds: [{ world, open, done }], slots: [{ slot, world, index, boss, game, size, hints, done, bestMs,
  *   playable }], learn: [jeux dont le joueur n'a pas fini le tutoriel] }. Les niveaux se font dans l'ordre : un niveau
@@ -47,9 +48,23 @@ router.get("/current", asyncHandler(async (_req: Request, res: Response<unknown,
     const season = seasonAt(dailyDate());
     if (!season) return void res.status(200).json({status: "ok", data: {season: null}});
     if (res.locals.ghost) {
-        return void res.status(200).json({status: "ok", data: {season: season.id, level: 1, xp: 0, rewardedLevel: 1, bonusSpins: 0, credits: null, rewards: []}});
+        return void res.status(200).json({status: "ok", data: {season: season.id, level: 1, xp: 0, claimed: [], bonusSpins: 0, credits: null}});
     }
     const page = await seasons.page(res.locals.userId!, season.id);
+    res.status(200).json({status: "ok", data: {season: season.id, ...page}});
+}));
+
+router.post("/claim", asyncHandler(async (req: Request, res: Response<unknown, AuthLocals>) => {
+    const season = seasonAt(dailyDate());
+    if (!season) return void res.status(404).json({status: "error", message: "Pas de saison en cours"});
+    const raw = (req.body as { level?: unknown } | undefined)?.level;
+    if (raw !== undefined && (!Number.isInteger(raw) || (raw as number) < 2 || (raw as number) > SEASON_MAX_LEVEL)) {
+        return void res.status(400).json({status: "error", message: "Niveau du passe invalide"});
+    }
+    if (res.locals.ghost) {
+        return void res.status(200).json({status: "ok", data: {season: season.id, level: 1, xp: 0, claimed: [], bonusSpins: 0, credits: null, rewards: []}});
+    }
+    const page = await seasons.claim(res.locals.userId!, season.id, raw as number | undefined);
     res.status(200).json({status: "ok", data: {season: season.id, ...page}});
 }));
 

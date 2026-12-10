@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {isSeasonItem, SEASON_ITEMS, SEASON_LEVEL_XP, SEASONS, seasonAt, seasonLevel, seasonRarity, seasonReward, seasonShade, seasonXpInLevel} from "./seasons.js";
+import {endedSeasons, isSeasonItem, pendingLevels, SEASON_ITEMS, SEASON_LEVEL_XP, SEASONS, seasonAt, seasonLevel, seasonRarity, seasonReward, seasonShade, seasonXpInLevel} from "./seasons.js";
 import {patternBackground, shopItem} from "./shop.js";
 
 const winter = SEASONS.find(s => s.id === "hiver-2026")!;
@@ -99,5 +99,21 @@ describe("seasonReward", () => {
         expect(patternBackground("pat:flocons/glacier/nuit")).toEqual({
             pattern: "flocons", colors: ["glacier", "nuit"], needs: ["pattern-flocons", "color-glacier"],
         });
+    });
+});
+
+describe("pendingLevels", () => {
+    it("liste les niveaux atteints pas encore récupérés (le niveau 1 n'a pas de récompense)", () => {
+        expect(pendingLevels(1, [])).toEqual([]);
+        expect(pendingLevels(5, [])).toEqual([2, 3, 4, 5]);
+        expect(pendingLevels(5, [2, 4])).toEqual([3, 5]);
+        expect(pendingLevels(100, Array.from({length: 98}, (_, i) => i + 2))).toEqual([100]);
+    });
+});
+
+describe("endedSeasons", () => {
+    it("une saison est terminée le lendemain de son dernier jour", () => {
+        expect(endedSeasons("2027-02-28").map(s => s.id)).not.toContain("hiver-2026");
+        expect(endedSeasons("2027-03-01").map(s => s.id)).toContain("hiver-2026");
     });
 });

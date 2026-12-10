@@ -308,8 +308,8 @@ export type SeasonProgressTable = {
     user_id: string;
     season_id: string;
     xp: Generated<number>;
-    // dernier niveau dont la récompense du passe a été remise (1 : aucune)
-    rewarded_level: Generated<number>;
+    // niveaux dont la récompense du passe est récupérée (le joueur clique dessus)
+    claimed_levels: Generated<number[]>;
 };
 
 // Niveaux de saison (voir utils/seasonLevels.ts) : niveaux réussis par chaque joueur (slot : 1 à 200)
