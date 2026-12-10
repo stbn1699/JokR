@@ -479,41 +479,36 @@ $rarities: (
 	color     : #e0f2fe;
 }
 
-// Grosses icônes des récompenses courantes
+// Grosses icônes des récompenses courantes, posées à nu (sans bulle)
 .bp-icon {
-	display       : grid;
-	place-items   : center;
-	width         : 3.4rem;
-	height        : 3.4rem;
-	border-radius : 50%;
-	font-size     : 1.8rem;
-	box-shadow    : inset 0 -0.3rem 0.6rem rgba(0, 0, 0, 0.35), 0 0.3rem 0.8rem rgba(0, 0, 0, 0.4);
+	display     : grid;
+	place-items : center;
+	width       : 3.4rem;
+	height      : 3.4rem;
+	font-size   : 2.4rem;
+	filter      : drop-shadow(0 0.2rem 0.35rem rgba(0, 0, 0, 0.55));
 
 	&.credits {
-		background : radial-gradient(circle at 35% 30%, #fef3c7, #f59e0b 60%, #92400e);
-		color      : #78350f;
+		color : #fbbf24;
 	}
 
 	&.credits.chest {
 		width     : 4rem;
 		height    : 4rem;
-		font-size : 2.2rem;
+		font-size : 2.9rem;
 	}
 
 	&.xp {
-		background : radial-gradient(circle at 35% 30%, #dbeafe, #3b82f6 60%, #1e3a8a);
-		color      : #eff6ff;
+		color : #60a5fa;
 	}
 
 	&.tickets {
-		background : radial-gradient(circle at 35% 30%, #fce7f3, #ec4899 60%, #831843);
-		color      : #fff1f2;
-		transform  : rotate(-12deg);
+		color     : #f472b6;
+		transform : rotate(-12deg);
 	}
 
 	&.spins {
-		background : radial-gradient(circle at 35% 30%, #dcfce7, #22c55e 60%, #14532d);
-		color      : #f0fdf4;
+		color : #4ade80;
 	}
 }
 
