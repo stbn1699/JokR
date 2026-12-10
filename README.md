@@ -287,10 +287,15 @@ update users set is_admin = false where username = 'pseudo';  -- retirer
   niveau `n` au suivant demande `100 + 108 × n` XP. Pour un joueur régulier (~600 XP par jour) : niveau 10
   en ~10 jours, niveau 50 en ~7,5 mois, niveau 100 en ~2,5 ans. Les niveaux par jeu gardent l'ancienne
   courbe, `ceil(2050 × (1 − e^(−n/20)))` (elle se stabilise vers 2 050 XP par niveau).
-  Les formules sont dans `backend/src/utils/leveling.ts` et `src/Services/leveling.ts`.
+  Les formules sont dans `backend/src/utils/leveling.ts` et `src/Services/leveling.ts`. Au passage à cette
+  courbe (migration 1.0.84), le niveau de chaque compte a été recalculé à partir de toute son XP.
 - **Saisons** : trois mois chacune (Hiver : 1er décembre → 28 février). Toute l'XP gagnée fait aussi monter
   le niveau de saison (500 XP par niveau, jusqu'au 100, table `season_progress`), qui repart à 1 à la saison
   suivante. Il donne le numéro et la couleur de la pastille de l'icône : une teinte tous les 10 niveaux.
+  Chaque niveau de saison donne une récompense, remise tout de suite (passe de saison, page `/saison`) : 25 crédits,
+  un tour de roue en plus aux niveaux 5, 15 … 95 (`users.bonus_spins`, utilisés une fois les tours du jour faits),
+  et un objet de la saison tous les 10 niveaux (il se gagne, il ne s'achète pas ; déjà possédé : 150 crédits),
+  plus 1 000 crédits au niveau 100. `season_progress.rewarded_level` retient le dernier niveau récompensé.
   Règles dans `backend/src/utils/seasons.ts`, plan complet dans `docs/plan-saisons.md`.
 - **Statistiques** : chaque partie lancée est enregistrée dans `game_sessions` (invités compris) : jeu, mode
   (libre, défi du jour, défi rejoué), joueur, appareil (lu dans le User-Agent), réglages, début, fin,

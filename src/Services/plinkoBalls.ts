@@ -9,7 +9,8 @@ import {shopService} from "./shop.service.ts";
  * La bille choisie par le joueur est partagée dans tout le site (Plinko, boutique, crayon de personnalisation).
  */
 
-export type PlinkoBall = { id: string; set: string; file: string; name: string; price: number };
+// event : bille d'un passe de saison, qui se gagne (voir backend/src/utils/plinkoBalls.ts)
+export type PlinkoBall = { id: string; set: string; file: string; name: string; price: number; event?: "season" };
 export type PlinkoBallSet = { set: string; name: string; price: number; balls: PlinkoBall[] };
 export type PlinkoBallCatalog = { defaultBall: string; sets: PlinkoBallSet[] };
 

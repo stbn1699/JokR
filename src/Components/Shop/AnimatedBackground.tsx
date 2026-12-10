@@ -2,6 +2,7 @@
  * Fond animé (boutique › Fonds animés) : un fond de base en CSS, et par-dessus une animation légère.
  * - etoiles, pluie, flocons, lucioles : des particules dessinées dans un canvas (requestAnimationFrame)
  * - respire : trois halos de couleur animés en CSS (pas de canvas)
+ * - hiver-givre, hiver-neige, hiver-aurore : les fonds du passe de saison Hiver (voir backend/src/utils/seasons.ts)
  * Le même composant sert au fond du site (plein écran), aux aperçus et aux vignettes de la boutique :
  * le nombre et la taille des particules suivent la taille de la zone. Avec « réduire les animations »
  * (prefers-reduced-motion), une seule image fixe est dessinée.
@@ -149,6 +150,104 @@ const EFFECTS: Record<string, Effect> = {
             ctx.beginPath();
             ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
             ctx.fill();
+        },
+    },
+    // Hiver (passe de saison) : cristaux de givre qui apparaissent et s'effacent, surtout vers les bords
+    "hiver-givre": {
+        count: (w, h) => Math.max(18, Math.round((w * h) / 30000)),
+        spawn: (w, h, s) => {
+            // près d'un bord, comme le givre sur une vitre
+            const edge = Math.floor(rand(0, 4));
+            const depth = Math.pow(Math.random(), 2) * 0.35;
+            const x = edge === 0 ? depth * w : edge === 1 ? w - depth * w : rand(0, w);
+            const y = edge === 2 ? depth * h : edge === 3 ? h - depth * h : rand(0, h);
+            return {x, y, r: rand(6, 20) * Math.max(s, 0.45), vx: 0, vy: 0, phase: rand(0, Math.PI * 2), speed: rand(0.15, 0.45)};
+        },
+        step: (p, dt, w, h, s) => {
+            p.phase += p.speed * dt;
+            // un cristal effacé renaît ailleurs
+            if (p.phase > Math.PI * 2 * 3) Object.assign(p, EFFECTS["hiver-givre"]!.spawn(w, h, s, true), {phase: 0});
+        },
+        draw: (ctx, p, s) => {
+            ctx.globalAlpha = 0.15 + 0.55 * (0.5 + 0.5 * Math.sin(p.phase));
+            ctx.strokeStyle = "#dbeafe";
+            ctx.lineWidth = Math.max(0.8, 1.4 * s);
+            ctx.beginPath();
+            for (let k = 0; k < 6; k++) {
+                const a = (k * Math.PI) / 3 + p.r;
+                const ex = p.x + Math.cos(a) * p.r;
+                const ey = p.y + Math.sin(a) * p.r;
+                ctx.moveTo(p.x, p.y);
+                ctx.lineTo(ex, ey);
+                // deux petites branches sur chaque bras
+                const mx = p.x + Math.cos(a) * p.r * 0.6;
+                const my = p.y + Math.sin(a) * p.r * 0.6;
+                for (const side of [-1, 1]) {
+                    ctx.moveTo(mx, my);
+                    ctx.lineTo(mx + Math.cos(a + side * 0.7) * p.r * 0.3, my + Math.sin(a + side * 0.7) * p.r * 0.3);
+                }
+            }
+            ctx.stroke();
+        },
+    },
+    // Hiver : neige poussée par le vent, avec des rafales
+    "hiver-neige": {
+        count: (w, h) => Math.max(45, Math.round((w * h) / 5500)),
+        spawn: (w, h, s, anywhere) => {
+            const r = rand(0.8, 3.6) * Math.max(s, 0.5);
+            return {x: anywhere ? rand(0, w) : rand(-w * 0.3, w), y: anywhere ? rand(0, h) : rand(-30, 0), r, vx: 0,
+                vy: (25 + r * 12) * Math.max(s, 0.5), phase: rand(0, Math.PI * 2), speed: rand(0.3, 0.7)};
+        },
+        step: (p, dt, w, h, s) => {
+            p.phase += p.speed * dt;
+            // rafale : le vent forcit puis retombe (même rythme pour tous les flocons)
+            const gust = 0.5 + 0.5 * Math.sin(performance.now() / 2600);
+            p.y += p.vy * dt;
+            p.x += (30 + 110 * gust) * s * dt * (0.6 + p.r * 0.15);
+            if (p.y > h + 10 || p.x > w + 20) Object.assign(p, EFFECTS["hiver-neige"]!.spawn(w, h, s, false));
+        },
+        draw: (ctx, p) => {
+            ctx.globalAlpha = Math.min(0.95, 0.35 + p.r * 0.18);
+            ctx.fillStyle = "#f8fbff";
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+        },
+    },
+    // Hiver (niveau 100 du passe) : rideaux d'aurore boréale qui ondulent, sous des étoiles
+    "hiver-aurore": {
+        count: (w) => Math.max(24, Math.round(w / 16)),
+        spawn: (w, h, s) => {
+            // color 0 : un rideau ; 1 : une étoile
+            const star = Math.random() < 0.4;
+            return star
+                ? {x: rand(0, w), y: rand(0, h * 0.7), r: rand(0.4, 1.3) * Math.max(s, 0.6), vx: 0, vy: 0, phase: rand(0, Math.PI * 2), speed: rand(0.5, 1.8), color: 1}
+                : {x: rand(-w * 0.05, w * 1.05), y: rand(h * 0.12, h * 0.35), r: rand(18, 46) * Math.max(s, 0.4), vx: 0, vy: rand(h * 0.25, h * 0.5),
+                    phase: rand(0, Math.PI * 2), speed: rand(0.15, 0.4), color: 0};
+        },
+        step: (p, dt) => {
+            p.phase += p.speed * dt;
+        },
+        draw: (ctx, p) => {
+            if (p.color === 1) {
+                ctx.globalAlpha = 0.3 + 0.6 * (0.5 + 0.5 * Math.sin(p.phase));
+                ctx.fillStyle = "#ffffff";
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+                return;
+            }
+            // le rideau ondule (x) et respire (opacité), vert en bas, violet en haut
+            const x = p.x + Math.sin(p.phase * 1.7) * p.r * 1.2;
+            const top = p.y + Math.sin(p.phase) * p.r;
+            const band = ctx.createLinearGradient(0, top, 0, top + p.vy);
+            band.addColorStop(0, "rgba(167, 139, 250, 0)");
+            band.addColorStop(0.35, "rgba(129, 140, 248, 0.35)");
+            band.addColorStop(0.75, "rgba(52, 211, 153, 0.55)");
+            band.addColorStop(1, "rgba(52, 211, 153, 0)");
+            ctx.globalAlpha = 0.25 + 0.45 * (0.5 + 0.5 * Math.sin(p.phase * 0.8));
+            ctx.fillStyle = band;
+            ctx.fillRect(x - p.r / 2, top, p.r, p.vy);
         },
     },
 };

@@ -75,6 +75,10 @@ function art(slug: string) {
                     ))}
                 </>
             );
+        case "hiver":
+            return [[20, 30, 16], [46, 44, 22], [72, 34, 14], [34, 70, 18], [64, 70, 24], [86, 58, 12]].map(([x, y, size], i) => (
+                <text key={i} x={x} y={y} fontSize={size} textAnchor="middle" fill="white" transform={`rotate(-18 ${x} ${y})`}>❄</text>
+            ));
         default:
             return null;
     }

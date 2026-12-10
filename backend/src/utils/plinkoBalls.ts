@@ -1,12 +1,14 @@
 import {readdirSync, statSync} from "node:fs";
 import {join, resolve} from "node:path";
 import {fileURLToPath} from "node:url";
+import {isSeasonItem} from "./seasons.js";
 
 /*
  * Billes de Plinko de la boutique, lues dans les dossiers d'images : public/plinko_ball/<série>/<n>_<couleur>.svg
  * (ex. rainbow/3_default.svg). Une image déposée dans un dossier apparaît dans la boutique sans toucher au code
  * (relu au plus toutes les minutes). Chaque série est un objet de la boutique, chaque couleur s'achète à part.
  * La bille par défaut (rainbow/3_default) est offerte à tout le monde.
+ * Les billes des passes de saison (série hiver…) ne s'achètent pas : elles se gagnent (event = "season").
  */
 
 export const DEFAULT_BALL = "ball:rainbow/3_default";
@@ -16,6 +18,8 @@ const SETS: Record<string, { name: string; price: number; order: number }> = {
     rainbow: {name: "Arc-en-ciel", price: 10, order: 1},
     rainbow_pastel: {name: "Pastel", price: 10, order: 2},
     LGBT: {name: "des fiertés", price: 1, order: 3},
+    // passe de saison (voir seasons.ts)
+    hiver: {name: "d'hiver", price: 0, order: 50},
 };
 const DEFAULT_PRICE = 10;
 
@@ -30,9 +34,11 @@ const COLORS: Record<string, string> = {
     omnisexual: "Omnisexuel·le", pansexual: "Pansexuel·le", pocketgender: "Pocketgender", polysexual: "Polysexuel·le",
     queergender: "Queergender", trans: "Trans", gay: "Gay", nonbinary: "Non-binaire", non_binary: "Non-binaire",
     pride: "Fierté", progress: "Progress", queer: "Queer",
+    snowball: "Boule de neige",
 };
 
-export type PlinkoBall = { id: string; set: string; file: string; name: string; price: number };
+// event : bille d'un passe de saison, qui se gagne
+export type PlinkoBall = { id: string; set: string; file: string; name: string; price: number; event?: "season" };
 export type PlinkoBallSet = { set: string; name: string; price: number; balls: PlinkoBall[] };
 
 // Dossier des billes : à côté du site compilé (image Docker, STATIC_DIR), sinon le dossier public du projet
@@ -66,7 +72,10 @@ export function plinkoBallSets(): PlinkoBallSet[] {
                     .map(file => {
                         const stem = file.replace(/\.(svg|png)$/, "");
                         const id = `ball:${set}/${stem}`;
-                        return {id, set, file: `/plinko_ball/${set}/${file}`, name: colorName(stem), price: id === DEFAULT_BALL ? 0 : info.price};
+                        return {
+                            id, set, file: `/plinko_ball/${set}/${file}`, name: colorName(stem), price: id === DEFAULT_BALL ? 0 : info.price,
+                            ...isSeasonItem(id) ? {event: "season" as const} : {},
+                        };
                     });
                 return {set, name: info.name, price: info.price, balls};
             })

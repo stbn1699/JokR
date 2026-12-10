@@ -15,7 +15,8 @@ export type WheelSpinResult =
 
 /*
  * Roue du jour (voir utils/wheel.ts) : lancers enregistrés dans daily_wheel_spins, un par jour,
- * plus un par case « relance » tombée ce jour-là. Les tickets de loterie gagnés vont dans lottery_bonus_tickets.
+ * plus un par case « relance » tombée ce jour-là. Une fois ceux-là faits, les tours gagnés en plus
+ * (users.bonus_spins, passe de saison) servent un par un. Les tickets de loterie gagnés vont dans lottery_bonus_tickets.
  */
 export class WheelRepository {
     constructor(private db: Kysely<DB>) {
@@ -28,6 +29,12 @@ export class WheelRepository {
         return rows.map(r => r.segment);
     }
 
+    // Tours de roue gagnés en plus (passe de saison), pas encore utilisés
+    async bonusSpins(userId: string): Promise<number> {
+        const row = await this.db.selectFrom("users").select("bonus_spins").where("id", "=", userId).executeTakeFirst();
+        return row?.bonus_spins ?? 0;
+    }
+
     /**
      * Enregistre un lancer et donne le gain (crédits, XP ou bille), dans une transaction (ligne du joueur
      * verrouillée : deux lancers simultanés passent l'un après l'autre). `pickItem` choisit la bille offerte
@@ -37,12 +44,16 @@ export class WheelRepository {
     async spin(userId: string, date: string, segment: number, pickItem: (owned: Set<string>) => WheelItem | null, daily = 1): Promise<WheelSpinResult> {
         const s = WHEEL_SEGMENTS[segment]!;
         return this.db.transaction().execute(async trx => {
-            const user = await trx.selectFrom("users").select(["credits", "user_level", "user_xp"])
+            const user = await trx.selectFrom("users").select(["credits", "user_level", "user_xp", "bonus_spins"])
                 .where("id", "=", userId).forUpdate().executeTakeFirst();
             if (!user) return {ok: false, reason: "user"} as const;
 
             const done = await this.spinsOn(userId, date, trx);
-            if (!wheelAvailable(done, daily)) return {ok: false, reason: "already"} as const;
+            if (!wheelAvailable(done, daily)) {
+                // tours du jour faits : un tour gagné en plus, s'il en reste
+                if (user.bonus_spins <= 0) return {ok: false, reason: "already"} as const;
+                await trx.updateTable("users").set(eb => ({bonus_spins: eb("bonus_spins", "-", 1)})).where("id", "=", userId).execute();
+            }
 
             let item: WheelItem | null = null;
             let credits = s.reward === "credits" ? s.amount : 0;

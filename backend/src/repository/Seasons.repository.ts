@@ -1,17 +1,23 @@
 import {sql, type Kysely, type RawBuilder} from "kysely";
 import type {DB} from "../db/schema.js";
 import {dailyDate} from "../utils/dailyDate.js";
-import {SEASON_LEVEL_XP, SEASON_MAX_LEVEL, seasonAt, seasonLevel} from "../utils/seasons.js";
+import {
+    type Season, SEASON_ITEM_FALLBACK, SEASON_LEVEL_XP, SEASON_MAX_LEVEL, seasonAt, seasonById, seasonLevel, type SeasonReward, seasonReward,
+} from "../utils/seasons.js";
 
 // Niveau de saison d'un joueur (saison en cours), renvoyé avec son profil
 export type SeasonInfo = { id: string; level: number; xp: number };
 
-// Ce qu'un gain d'XP a fait au niveau de saison (levelUp : on a changé de niveau)
-export type SeasonGain = SeasonInfo & { levelUp: boolean };
+// Récompense du passe remise pour un niveau (item null : objet déjà possédé, remplacé par des crédits)
+export type GrantedReward = { level: number; credits: number; spins: number; item: string | null };
+
+// Ce qu'un gain d'XP a fait au niveau de saison (levelUp : on a changé de niveau ; rewards : récompenses remises)
+export type SeasonGain = SeasonInfo & { levelUp: boolean; rewards: GrantedReward[] };
 
 /*
- * Ajoute de l'XP au niveau de saison du joueur, pour la saison en cours (rien entre deux saisons).
- * À appeler dans la même transaction que le gain d'XP du compte : toute l'XP gagnée compte pour les deux.
+ * Ajoute de l'XP au niveau de saison du joueur, pour la saison en cours (rien entre deux saisons), et remet les
+ * récompenses du passe des niveaux atteints. À appeler dans la même transaction que le gain d'XP du compte :
+ * toute l'XP gagnée compte pour les deux.
  */
 export async function addSeasonXp(db: Kysely<DB>, userId: string, xp: number, today: string = dailyDate()): Promise<SeasonGain | null> {
     const season = seasonAt(today);
@@ -22,7 +28,51 @@ export async function addSeasonXp(db: Kysely<DB>, userId: string, xp: number, to
         .returning("xp")
         .executeTakeFirstOrThrow();
     const level = seasonLevel(row.xp);
-    return {id: season.id, level, xp: row.xp, levelUp: level > seasonLevel(row.xp - xp)};
+    const rewards = await claimSeasonRewards(db, userId, season);
+    return {id: season.id, level, xp: row.xp, levelUp: level > seasonLevel(row.xp - xp), rewards};
+}
+
+/*
+ * Remet les récompenses du passe pas encore données, jusqu'au niveau de saison atteint : crédits, tours de roue
+ * en plus, objets de la saison (déjà possédé : SEASON_ITEM_FALLBACK crédits à la place). La ligne de saison est
+ * verrouillée : deux appels simultanés ne donnent jamais deux fois la même récompense.
+ */
+export async function claimSeasonRewards(db: Kysely<DB>, userId: string, season: Season): Promise<GrantedReward[]> {
+    const run = async (trx: Kysely<DB>) => {
+        const row = await trx.selectFrom("season_progress").select(["xp", "rewarded_level"])
+            .where("user_id", "=", userId).where("season_id", "=", season.id)
+            .forUpdate().executeTakeFirst();
+        if (!row) return [];
+        const level = seasonLevel(row.xp);
+        if (level <= row.rewarded_level) return [];
+
+        const granted: GrantedReward[] = [];
+        for (let l = row.rewarded_level + 1; l <= level; l++) {
+            const reward: SeasonReward = seasonReward(season, l) ?? {};
+            let credits = reward.credits ?? 0;
+            let item: string | null = null;
+            if (reward.item) {
+                const inserted = await trx.insertInto("user_items").values({user_id: userId, item_id: reward.item, price: 0})
+                    .onConflict(oc => oc.columns(["user_id", "item_id"]).doNothing())
+                    .returning("item_id").executeTakeFirst();
+                if (inserted) item = reward.item;
+                else credits += SEASON_ITEM_FALLBACK;
+            }
+            granted.push({level: l, credits, spins: reward.spins ?? 0, item});
+        }
+        const credits = granted.reduce((n, g) => n + g.credits, 0);
+        const spins = granted.reduce((n, g) => n + g.spins, 0);
+        if (credits > 0 || spins > 0) {
+            await trx.updateTable("users")
+                .set(eb => ({credits: eb("credits", "+", credits), bonus_spins: eb("bonus_spins", "+", spins)}))
+                .where("id", "=", userId).execute();
+        }
+        await trx.updateTable("season_progress").set({rewarded_level: level})
+            .where("user_id", "=", userId).where("season_id", "=", season.id).execute();
+        return granted;
+    };
+    // déjà dans une transaction (gain d'XP) : on s'en sert, sinon on en ouvre une
+    return db.isTransaction ? run(db) : db.transaction().execute(run);
 }
 
 /*
@@ -50,5 +100,23 @@ export class SeasonsRepository {
             .executeTakeFirst();
         const xp = row?.xp ?? 0;
         return {id: season.id, level: seasonLevel(xp), xp};
+    }
+
+    /*
+     * Page de la saison : niveau, XP, récompenses déjà remises, tours de roue en plus. Remet d'abord les
+     * récompenses en attente (niveaux atteints avant le passe, XP reprise depuis le début de la saison).
+     */
+    async page(userId: string, seasonId: string): Promise<{
+        level: number; xp: number; rewardedLevel: number; bonusSpins: number; credits: number; rewards: GrantedReward[];
+    }> {
+        const season = seasonById(seasonId);
+        const rewards = season ? await claimSeasonRewards(this.db, userId, season) : [];
+        const [row, user] = await Promise.all([
+            this.db.selectFrom("season_progress").select(["xp", "rewarded_level"])
+                .where("user_id", "=", userId).where("season_id", "=", seasonId).executeTakeFirst(),
+            this.db.selectFrom("users").select(["bonus_spins", "credits"]).where("id", "=", userId).executeTakeFirst(),
+        ]);
+        const xp = row?.xp ?? 0;
+        return {level: seasonLevel(xp), xp, rewardedLevel: row?.rewarded_level ?? 1, bonusSpins: user?.bonus_spins ?? 0, credits: user?.credits ?? 0, rewards};
     }
 }

@@ -96,8 +96,16 @@ export const NOEL_GRADIENTS: Gradient[] = [
     g("noel-reveillon", "Réveillon", ["rgba(234,179,8,.5)", "rgba(185,28,28,.5)", "rgba(250,204,21,.35)", "rgba(127,29,29,.55)"], "#140806"),
 ];
 
+/*
+ * Dégradés des passes de saison : gagnés en montant de niveau de saison (backend/src/utils/seasons.ts), jamais vendus.
+ */
+export const SEASON_GRADIENTS: Gradient[] = [
+    g("hiver-nuit", "Nuit d'hiver", ["rgba(30,58,138,.55)", "rgba(147,197,253,.25)", "rgba(15,23,42,.6)", "rgba(224,242,254,.18)"], "#040a1c"),
+];
+
 export const findGradient = (id: string | null | undefined): Gradient | undefined =>
-    GRADIENTS.find(gr => gr.id === id) ?? TIER_GRADIENTS.find(gr => gr.id === id) ?? NOEL_GRADIENTS.find(gr => gr.id === id);
+    GRADIENTS.find(gr => gr.id === id) ?? TIER_GRADIENTS.find(gr => gr.id === id) ?? NOEL_GRADIENTS.find(gr => gr.id === id)
+    ?? SEASON_GRADIENTS.find(gr => gr.id === id);
 
 // Fonds utilisables : achetés, ou de palier débloqués par le niveau (le fond par défaut en premier)
 export function usableBackgrounds(owned: string[], level: number): Gradient[] {
@@ -109,19 +117,22 @@ export function usableBackgrounds(owned: string[], level: number): Gradient[] {
  * Fonds à motifs : on achète des motifs et des couleurs (mêmes identifiants et prix que backend/src/utils/shop.ts),
  * puis on porte un motif avec deux couleurs : la couleur 1 pour le fond, la couleur 2 pour le motif.
  * Le fond porté s'écrit « pat:<motif>/<couleur 1>/<couleur 2> ». Nuit et Ardoise sont offertes.
+ * Les motifs et couleurs `season` se gagnent dans un passe de saison (pas en vente).
  */
 export const PATTERN_PRICE = 25;
 export const PATTERN_COLOR_PRICE = 5;
 
-export type Pattern = { id: string; slug: string; name: string };
-export type PatternColor = { id: string; slug: string; name: string; hex: string; free: boolean };
+export type Pattern = { id: string; slug: string; name: string; season?: boolean };
+export type PatternColor = { id: string; slug: string; name: string; hex: string; free: boolean; season?: boolean };
 
 export const PATTERNS: Pattern[] = ([
     ["rayures", "Rayures"], ["quadrille", "Quadrillé"], ["damier", "Damier"], ["pois", "Pois"],
     ["chevrons", "Chevrons"], ["losanges", "Losanges"], ["ecossais", "Écossais"], ["briques", "Briques"],
     ["ecailles", "Écailles"], ["alveoles", "Alvéoles"], ["vagues", "Vagues"], ["etoiles", "Étoiles"],
     ["triangles", "Triangles"], ["cartes", "Cartes"], ["puzzle", "Puzzle"],
-] as const).map(([slug, name]) => ({id: `pattern-${slug}`, slug, name}));
+    // passe de saison Hiver
+    ["flocons", "Flocons"],
+] as const).map(([slug, name]) => ({id: `pattern-${slug}`, slug, name, ...slug === "flocons" ? {season: true} : {}}));
 
 export const PATTERN_COLORS: PatternColor[] = ([
     ["nuit", "Nuit", "#0f172a"], ["ardoise", "Ardoise", "#475569"], ["noir", "Noir", "#0a0a0a"],
@@ -130,7 +141,11 @@ export const PATTERN_COLORS: PatternColor[] = ([
     ["olive", "Olive", "#65a30d"], ["emeraude", "Émeraude", "#059669"], ["lagon", "Lagon", "#0d9488"],
     ["ciel", "Ciel", "#0ea5e9"], ["cobalt", "Cobalt", "#2563eb"], ["indigo", "Indigo", "#4f46e5"],
     ["violet", "Violet", "#7c3aed"], ["orchidee", "Orchidée", "#c026d3"], ["rose", "Rose", "#ec4899"],
-] as const).map(([slug, name, hex]) => ({id: `color-${slug}`, slug, name, hex, free: slug === "nuit" || slug === "ardoise"}));
+    // passe de saison Hiver
+    ["glacier", "Glacier", "#7dd3fc"],
+] as const).map(([slug, name, hex]) => ({
+    id: `color-${slug}`, slug, name, hex, free: slug === "nuit" || slug === "ardoise", ...slug === "glacier" ? {season: true} : {},
+}));
 
 // Couleurs prises par défaut (offertes) : un motif se porte dès qu'on l'a acheté
 export const DEFAULT_PATTERN_COLORS = ["nuit", "ardoise"] as const;
@@ -156,6 +171,16 @@ function star(cx: number, cy: number, r: number): string {
         return `${(cx + radius * Math.cos(angle)).toFixed(1)} ${(cy + radius * Math.sin(angle)).toFixed(1)}`;
     });
     return `M${points.join("L")}Z`;
+}
+
+// Flocon à six branches (motif « Flocons ») : six bras avec deux petites branches chacun
+function snowflake(cx: number, cy: number, r: number): string {
+    const p = (a: number, d: number) => `${(cx + d * Math.cos(a)).toFixed(1)} ${(cy + d * Math.sin(a)).toFixed(1)}`;
+    return Array.from({length: 6}, (_, k) => {
+        const a = (k * Math.PI) / 3 - Math.PI / 2;
+        const mid = (d: number, side: number) => `M${p(a, d)}L${p(a + side * 0.6, d + r * 0.3)}`;
+        return `<path d='M${cx} ${cy}L${p(a, r)}${mid(r * 0.55, -1)}${mid(r * 0.55, 1)}'/>`;
+    }).join("");
 }
 
 // Les quatre enseignes des cartes, centrées sur (x, y) (motif « Cartes »)
@@ -213,6 +238,8 @@ function patternLayers(slug: string, a: string, b: string, s: number): string {
             return svgTile(`<path d='M0 100L50 0L100 100Z' fill='${b}'/>`, 100, 100, s, a);
         case "cartes":
             return svgTile(`<path d='${heart(18, 18)}${spade(52, 18)}${club(18, 52)}${diamond(52, 52)}' fill='${b}'/>`, 70, 70, s, a);
+        case "flocons":
+            return svgTile(`<g stroke='${b}' stroke-width='4' stroke-linecap='round'>${snowflake(25, 25, 16)}${snowflake(75, 75, 16)}</g>`, 100, 100, s, a);
         case "puzzle":
             return svgTile(`<path d='M0 50H38A12 12 0 1 0 62 50H100M50 0V38A12 12 0 1 1 50 62V100' fill='none' stroke='${b}' stroke-width='7'/>`, 100, 100, s, a);
         default:
@@ -269,5 +296,16 @@ export const NOEL_ANIMATED_BACKGROUNDS: AnimatedBackgroundItem[] = [
         base: "linear-gradient(#030b1f, #10264d 65%, #2b4a7c)"},
 ].map(a => ({...a, id: `anim-${a.slug}`}));
 
+// Fonds animés des passes de saison : gagnés en montant de niveau de saison, jamais vendus
+export const SEASON_ANIMATED_BACKGROUNDS: AnimatedBackgroundItem[] = [
+    {slug: "hiver-givre", name: "Givre", description: "Des cristaux de givre qui se forment et s'effacent, comme sur une vitre.",
+        base: "linear-gradient(#071428, #12305a 70%, #1d4070)"},
+    {slug: "hiver-neige", name: "Chute de neige", description: "Une neige poussée par le vent, avec des rafales.",
+        base: "linear-gradient(#0a1830, #1c3a66 65%, #3a5f8f)"},
+    {slug: "hiver-aurore", name: "Aurore boréale", description: "Des rideaux d'aurore boréale qui ondulent sous les étoiles.",
+        base: "linear-gradient(#01040c, #06142a 60%, #0b2a3a)"},
+].map(a => ({...a, id: `anim-${a.slug}`}));
+
 export const findAnimatedBackground = (id: string | null | undefined) =>
-    ANIMATED_BACKGROUNDS.find(a => a.id === id) ?? NOEL_ANIMATED_BACKGROUNDS.find(a => a.id === id);
+    ANIMATED_BACKGROUNDS.find(a => a.id === id) ?? NOEL_ANIMATED_BACKGROUNDS.find(a => a.id === id)
+    ?? SEASON_ANIMATED_BACKGROUNDS.find(a => a.id === id);

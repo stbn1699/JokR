@@ -11,10 +11,10 @@ import {playVictoryEffect} from "../Components/Confetti/VictoryEffects.ts";
 export const VICTORY_PRICE = 30;
 export const DEFAULT_VICTORY_ID = "victory-confettis";
 
-// event : effet gagné dans le calendrier de l'avent, pas vendu
-export type VictoryEffect = { id: string; slug: string; name: string; description: string; free: boolean; event?: boolean };
+// event : effet gagné dans le calendrier de l'avent ("advent") ou dans un passe de saison ("season"), pas vendu
+export type VictoryEffect = { id: string; slug: string; name: string; description: string; free: boolean; event?: "advent" | "season" };
 
-export const VICTORY_EFFECTS: VictoryEffect[] = [
+export const VICTORY_EFFECTS: VictoryEffect[] = ([
     {slug: "confettis", name: "Confettis", description: "Une pluie de confettis de toutes les couleurs.", free: true},
     {slug: "artifice", name: "Feux d'artifice", description: "Des fusées qui éclatent en gerbes de couleur.", free: false},
     {slug: "jetons", name: "Pluie de jetons", description: "Tes jetons de casino tombent en tournoyant.", free: false},
@@ -22,8 +22,10 @@ export const VICTORY_EFFECTS: VictoryEffect[] = [
     {slug: "cartes", name: "Pluie de cartes", description: "Des cartes à jouer qui tombent en virevoltant.", free: false},
     {slug: "bulles", name: "Bulles", description: "Des bulles qui montent et éclatent en haut de l'écran.", free: false},
     {slug: "noel", name: "Pluie de cadeaux", description: "Des cadeaux et des flocons qui tombent du ciel. Gagné dans le calendrier de l'avent.",
-        free: false, event: true},
-].map(e => ({...e, id: `victory-${e.slug}`}));
+        free: false, event: "advent"},
+    {slug: "hiver", name: "Bourrasque de neige", description: "Une bourrasque de flocons qui traverse l'écran. Gagnée dans le passe de saison Hiver.",
+        free: false, event: "season"},
+] satisfies Omit<VictoryEffect, "id">[]).map(e => ({...e, id: `victory-${e.slug}`}));
 
 export const findVictoryEffect = (id: string | null | undefined) => VICTORY_EFFECTS.find(e => e.id === id);
 

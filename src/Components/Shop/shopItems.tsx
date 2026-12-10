@@ -16,6 +16,8 @@ import {
     gradientCss,
     NOEL_ANIMATED_BACKGROUNDS,
     NOEL_GRADIENTS,
+    SEASON_ANIMATED_BACKGROUNDS,
+    SEASON_GRADIENTS,
     PATTERN_COLOR_PRICE,
     PATTERN_COLORS,
     PATTERN_PRICE,
@@ -65,8 +67,8 @@ export type Item = {
     free?: boolean;
     // pas encore en vente
     soon?: boolean;
-    // objet d'événement (calendrier de l'avent) : il se gagne, il ne s'achète pas
-    event?: boolean;
+    // objet d'événement : il se gagne (calendrier de l'avent, passe de saison), il ne s'achète pas
+    event?: "advent" | "season";
     thumb: ReactNode;
     preview: ReactNode;
     description?: string;
@@ -160,7 +162,7 @@ export function buildCategories(
     });
 
     // Noël : dégradés et fonds animés gagnés dans le calendrier de l'avent (pas en vente)
-    const noelEvent = {price: 0, event: true};
+    const noelEvent = {price: 0, event: "advent" as const};
     categories.push({
         key: "fonds/noel", section: "fonds", name: "Noël", kind: "background",
         hint: "À gagner dans le calendrier de l'avent, en décembre",
@@ -178,6 +180,26 @@ export function buildCategories(
         ],
     });
 
+    // Hiver : dégradé et fonds animés gagnés dans le passe de saison (pas en vente)
+    const seasonEvent = {price: 0, event: "season" as const};
+    const seasonHint = "À gagner dans le passe de saison Hiver.";
+    categories.push({
+        key: "fonds/hiver", section: "fonds", name: "Hiver", kind: "background",
+        hint: "À gagner dans le passe de saison Hiver, jusqu'au 28 février",
+        cover: <Mosaic layers={[...SEASON_GRADIENTS.map(gradientCss), ...SEASON_ANIMATED_BACKGROUNDS.map(a => a.base)]}/>,
+        items: [
+            ...SEASON_GRADIENTS.map(gr => gradientItem(gr, {...seasonEvent, description: `Un dégradé d'hiver. ${seasonHint}`})),
+            ...SEASON_ANIMATED_BACKGROUNDS.map(a => ({
+                id: a.id,
+                name: a.name,
+                ...seasonEvent,
+                description: `${a.description} ${seasonHint}`,
+                thumb: <AnimatedBackground id={a.id} className="shop-art-fill"/>,
+                preview: <Previews backdrop={<AnimatedBackground id={a.id}/>}/>,
+            })),
+        ],
+    });
+
     // Motifs et leurs couleurs : un motif se porte avec deux couleurs (voir PatternsView)
     categories.push({
         key: "fonds/motifs", section: "fonds", name: "Motifs", kind: "pattern",
@@ -186,7 +208,7 @@ export function buildCategories(
         items: PATTERNS.map(pattern => ({
             id: pattern.id,
             name: pattern.name,
-            price: PATTERN_PRICE,
+            ...pattern.season ? seasonEvent : {price: PATTERN_PRICE},
             thumb: <span className="shop-art-fill" style={{background: patternCss(pattern.slug, ...DEFAULT_PATTERN_COLORS, {size: 22})}}/>,
             preview: <Previews background={patternCss(pattern.slug, ...DEFAULT_PATTERN_COLORS, {size: 14})}/>,
         })),
@@ -198,9 +220,10 @@ export function buildCategories(
         items: PATTERN_COLORS.map(color => ({
             id: color.id,
             name: color.name,
-            price: color.free ? 0 : PATTERN_COLOR_PRICE,
+            price: color.free || color.season ? 0 : PATTERN_COLOR_PRICE,
             free: color.free,
-            description: "Une couleur pour les fonds à motifs : en fond ou pour le motif.",
+            ...color.season ? {event: "season" as const} : {},
+            description: `Une couleur pour les fonds à motifs : en fond ou pour le motif.${color.season ? ` ${seasonHint}` : ""}`,
             thumb: <span className="shop-art-fill" style={{background: color.hex}}/>,
             // la couleur en motif, puis en fond, avec une couleur offerte qui la fait ressortir
             preview: (
@@ -228,7 +251,9 @@ export function buildCategories(
                 id: b.id,
                 name: b.name,
                 price: b.price,
-                free: b.id === DEFAULT_BALL_ID || b.price === 0,
+                free: b.id === DEFAULT_BALL_ID || (b.price === 0 && !b.event),
+                event: b.event,
+                ...b.event ? {description: `Une bille d'hiver. ${seasonHint}`} : {},
                 thumb: <span className="shop-art-ball"><img src={b.file} alt=""/></span>,
                 // une nouvelle disposition des billes à chaque couleur
                 preview: <PlinkoPreview key={b.id} balls={[b.file]} className="shop-plinko-preview"/>,
@@ -261,8 +286,9 @@ export function buildCategories(
         items: DICE_SKINS.map(skin => ({
             id: skin.id,
             name: skin.name,
-            price: skin.free ? 0 : DICE_PRICE,
+            price: skin.free || skin.season ? 0 : DICE_PRICE,
             free: skin.free,
+            ...skin.season ? {event: "season" as const} : {},
             description: skin.description,
             thumb: <DiceThumb skin={skin}/>,
             preview: <DicePreview key={skin.id} skin={skin}/>,
@@ -323,8 +349,9 @@ export function buildCategories(
                 id: set.id,
                 name: set.name,
                 price: set.price,
-                free: set.price === 0,
-                description: "Les six jetons, utilisés à la roulette (tapis et mises) et au Plinko (mises).",
+                free: set.price === 0 && !set.event,
+                event: set.event,
+                description: `Les six jetons, utilisés à la roulette (tapis et mises) et au Plinko (mises).${set.event ? ` ${seasonHint}` : ""}`,
                 thumb: (
                     <span className="shop-art-chips">
                         {CHIP_VALUES.map(v => <img key={v} src={set.chips[String(v)]} alt=""/>)}

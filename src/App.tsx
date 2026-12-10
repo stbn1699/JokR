@@ -68,6 +68,8 @@ import ShopPage from "./Components/Shop/ShopPage.tsx";
 import CustomizePage from "./Components/Customize/CustomizePage.tsx";
 import AdventPage from "./Components/Advent/AdventPage.tsx";
 import {ADVENT_PATH} from "./Services/advent.service.ts";
+import SeasonPage from "./Components/Season/SeasonPage.tsx";
+import {SEASON_PATH} from "./Services/season.service.ts";
 import SiteBackground from "./Components/Shop/SiteBackground.tsx";
 import FeedbackButton from "./Components/Feedback/FeedbackButton.tsx";
 import FeedbackPage from "./Components/Feedback/FeedbackPage.tsx";
@@ -145,6 +147,7 @@ function App() {
                 <Route path="/nouveautes" element={<Changelog/>}/>
                 <Route path="/confidentialite" element={<PrivacyPage/>}/>
                 <Route path={ADVENT_PATH} element={<AdventPage/>}/>
+                <Route path={SEASON_PATH} element={<SeasonPage/>}/>
                 <Route path="/hasard" element={<Hasard/>}/>
                 <Route path="/hasard/plinko" element={<PlinkoPage/>}/>
                 <Route path="/hasard/roulette" element={<RoulettePage/>}/>

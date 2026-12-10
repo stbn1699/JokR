@@ -23,7 +23,9 @@
  */
 
 import "./Header.scss"
-import {FaChartBar, FaCoins, FaGift, FaShoppingBag, FaStar, FaTrophy, FaUser} from "react-icons/fa";
+import {FaChartBar, FaCoins, FaGift, FaShoppingBag, FaSnowflake, FaStar, FaTrophy, FaUser} from "react-icons/fa";
+import {SEASON_PATH} from "../../Services/season.service.ts";
+import {currentSeason} from "../../Services/seasons.ts";
 import NotificationBell from "../Notifications/NotificationBell.tsx";
 import {Link, useLocation, useNavigate} from "react-router-dom";
 import {useAuth} from "../../Context/authContext.ts";
@@ -281,6 +283,13 @@ export default function Header() {
                                   aria-label={advent.pending ? "Calendrier de l'avent (une case à ouvrir)" : "Calendrier de l'avent"}>
                                 <FaGift aria-hidden/>
                                 {advent.pending && <span className="header-icon-dot" aria-hidden/>}
+                            </Link>
+                        )}
+                        {/* passe de saison : pendant une saison */}
+                        {currentSeason() && (
+                            <Link to={SEASON_PATH} className={`header-icon header-season ${pathname.startsWith(SEASON_PATH) ? "active" : ""}`}
+                                  title={`Passe de saison ${currentSeason()!.name}`} aria-label={`Passe de saison ${currentSeason()!.name}`}>
+                                <FaSnowflake aria-hidden/>
                             </Link>
                         )}
                         <Link to="/classements" className={`header-icon ${pathname.startsWith("/classements") ? "active" : ""}`}

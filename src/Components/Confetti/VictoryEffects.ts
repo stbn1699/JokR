@@ -7,6 +7,7 @@
  * - etoiles : une gerbe d'étoiles dorées depuis le centre
  * - bulles : des bulles qui montent en ondulant et éclatent en haut
  * - noel : une pluie de cadeaux et de flocons (calendrier de l'avent)
+ * - hiver : une bourrasque de flocons qui traverse l'écran en biais (passe de saison Hiver)
  * Avec « réduire les animations » (prefers-reduced-motion), seuls les confettis (courts) sont joués.
  */
 
@@ -184,6 +185,23 @@ function giftRain() {
     });
 }
 
+// ---------- Bourrasque de neige : des flocons poussés par le vent, de gauche à droite
+function snowGust() {
+    const root = layer("victory-gust", 4600);
+    for (let i = 0; i < 70; i++) {
+        const el = document.createElement("span");
+        el.textContent = Math.random() < 0.5 ? "❄" : "❅";
+        piece(root, el, {
+            "top": `${rand(-10, 90)}vh`,
+            "font-size": `${rand(14, 38)}px`,
+            "animation-duration": `${rand(1.4, 2.6)}s`,
+            "animation-delay": `${rand(0, 1.6)}s`,
+            "--drop": `${rand(15, 45)}vh`,
+            "--spin": `${rand(180, 720)}deg`,
+        });
+    }
+}
+
 const EFFECTS: Record<string, () => void> = {
     "victory-confettis": confetti,
     "victory-artifice": fireworks,
@@ -192,6 +210,7 @@ const EFFECTS: Record<string, () => void> = {
     "victory-cartes": cardRain,
     "victory-bulles": bubbles,
     "victory-noel": giftRain,
+    "victory-hiver": snowGust,
 };
 
 // Joue un effet de victoire (inconnu : les confettis)

@@ -25,6 +25,8 @@ export type UsersTable = {
     user_xp: number;
     // Crédits à miser sur les jeux de hasard (gagnés en finissant des puzzles)
     credits: Generated<number>;
+    // Tours de roue gagnés en plus (passe de saison), utilisés quand les tours du jour sont épuisés
+    bonus_spins: Generated<number>;
     created_at: Generated<Date>;
     // Dernière activité (requête authentifiée), null si jamais vu depuis l'ajout de la colonne
     last_seen_at: Date | null;
@@ -306,6 +308,8 @@ export type SeasonProgressTable = {
     user_id: string;
     season_id: string;
     xp: Generated<number>;
+    // dernier niveau dont la récompense du passe a été remise (1 : aucune)
+    rewarded_level: Generated<number>;
 };
 
 // Quizz : toutes les questions, celles du site (number, sans auteur) et celles proposées par les joueurs (voir

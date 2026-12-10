@@ -195,10 +195,15 @@ router.post("/slots/:machine", dropLimiter, asyncHandler(async (req: Request, re
 // Roue du jour : encore un lancer aujourd'hui ? (en mode admin, toujours)
 router.get("/wheel", asyncHandler(async (_req: Request, res: Response<unknown, AuthLocals>) => {
     const now = new Date();
-    const [done, upgrades] = await Promise.all([res.locals.ghost ? [] : wheel.spinsOn(res.locals.userId!, dailyDate(now)), upgradesOf(res)]);
+    const [done, upgrades, bonusSpins] = await Promise.all([
+        res.locals.ghost ? [] : wheel.spinsOn(res.locals.userId!, dailyDate(now)), upgradesOf(res),
+        res.locals.ghost ? 0 : wheel.bonusSpins(res.locals.userId!),
+    ]);
     const last = done.at(-1);
     res.status(200).json({status: "ok", data: {
-        available: wheelAvailable(done, upgradeValueFor(upgrades, "wheel-spins")), nextAt: nextDailyChange(now).getTime(), today: last === undefined ? null : {segment: last},
+        // bonusSpins : tours gagnés en plus (passe de saison), utilisés une fois ceux du jour faits
+        available: wheelAvailable(done, upgradeValueFor(upgrades, "wheel-spins")) || bonusSpins > 0, bonusSpins,
+        nextAt: nextDailyChange(now).getTime(), today: last === undefined ? null : {segment: last},
     }});
 }));
 
@@ -227,9 +232,10 @@ router.post("/wheel", asyncHandler(async (_req: Request, res: Response<unknown, 
             message: result.reason === "already" ? "Tu as déjà lancé la roue aujourd'hui, reviens demain !" : "Compte introuvable"});
     }
     void achievements.track(res.locals.userId, ctx => wheelSpun(ctx, {segment, creditsWon: result.creditsWon}));
-    const available = wheelAvailable(await wheel.spinsOn(res.locals.userId!, date), daily);
+    const [done, bonusSpins] = await Promise.all([wheel.spinsOn(res.locals.userId!, date), wheel.bonusSpins(res.locals.userId!)]);
+    const available = wheelAvailable(done, daily) || bonusSpins > 0;
     res.status(200).json({status: "ok", data: {segment, credits: result.credits, level: result.level, xp: result.xp,
-        item: result.item, creditsWon: result.creditsWon, tickets: result.tickets, available}});
+        item: result.item, creditsWon: result.creditsWon, tickets: result.tickets, available, bonusSpins}});
 }));
 
 // ---------- Keno

@@ -4,6 +4,7 @@ import {imageBackground, imageBackgroundSets} from "./backgroundSets.js";
 import {upgradeItemId, UPGRADES} from "./upgrades.js";
 import {GAME_STYLES, type StyleKind, styleIds, STYLE_KINDS} from "./gameStyles.js";
 import {ADVENT_ITEMS, isAdventItem} from "./advent.js";
+import {isSeasonItem, SEASON_ITEMS} from "./seasons.js";
 
 /*
  * Catalogue de la boutique (prix et sortes d'objets). Les couleurs des fonds sont côté site
@@ -55,8 +56,8 @@ export type ShopItem = {
     price: number;
     // amélioration : le niveau d'avant, à avoir pour acheter celui-ci
     requires?: string;
-    // objet d'un événement (calendrier de l'avent) : il se gagne, il ne s'achète pas
-    event?: "advent";
+    // objet d'un événement (calendrier de l'avent, passe de saison) : il se gagne, il ne s'achète pas
+    event?: "advent" | "season";
 };
 
 export const SHOP_ITEMS: Record<string, ShopItem> = Object.fromEntries([
@@ -85,8 +86,9 @@ export function patternBackground(id: unknown): { pattern: string; colors: strin
     if (!match) return undefined;
     const [, pattern = "", c1 = "", c2 = ""] = match;
     const colors = [c1, c2];
-    if (!(PATTERN_IDS as readonly string[]).includes(pattern)) return undefined;
-    if (!colors.every(c => (PATTERN_COLOR_IDS as readonly string[]).includes(c))) return undefined;
+    // motifs et couleurs de la boutique, ou gagnés dans un passe de saison
+    if (!(PATTERN_IDS as readonly string[]).includes(pattern) && !isSeasonItem(`pattern-${pattern}`)) return undefined;
+    if (!colors.every(c => (PATTERN_COLOR_IDS as readonly string[]).includes(c) || isSeasonItem(`color-${c}`))) return undefined;
     return {
         pattern,
         colors,
@@ -101,6 +103,8 @@ export function shopItem(id: unknown): ShopItem | undefined {
     if (SHOP_ITEMS[id]) return SHOP_ITEMS[id];
     // objets de Noël du calendrier de l'avent : à porter, pas à acheter (voir advent.ts)
     if (isAdventItem(id)) return {id, kind: ADVENT_ITEMS[id], price: 0, event: "advent"};
+    // objets des passes de saison : pareil (voir seasons.ts)
+    if (isSeasonItem(id)) return {id, kind: SEASON_ITEMS[id].kind, price: 0, event: "season"};
     const image = imageBackground(id);
     if (image) return {id: image.id, kind: "background", price: image.price};
     const chips = chipSet(id);

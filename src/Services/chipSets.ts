@@ -9,7 +9,8 @@ import {shopService} from "./shop.service.ts";
  * Un jeu est repéré par un identifiant du type « chips:premium » ; « chips:default » : les jetons classiques.
  */
 
-export type ChipSet = { id: string; set: string; name: string; price: number; chips: Record<string, string> };
+// event : jeu d'un passe de saison, qui se gagne (voir backend/src/utils/chipSets.ts)
+export type ChipSet = { id: string; set: string; name: string; price: number; chips: Record<string, string>; event?: "season" };
 export type ChipSetCatalog = { defaultSet: string; sets: ChipSet[] };
 
 export const DEFAULT_CHIP_SET_ID = "chips:default";

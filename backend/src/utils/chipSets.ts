@@ -1,12 +1,14 @@
 import {readdirSync, statSync} from "node:fs";
 import {join, resolve} from "node:path";
 import {fileURLToPath} from "node:url";
+import {isSeasonItem} from "./seasons.js";
 
 /*
  * Jeux de jetons de la boutique, lus dans les dossiers d'images : public/chips/<jeu>/<valeur>.svg (ou .png),
  * une image par valeur (10, 20, 50, 100, 200, 500), la valeur écrite dessus. Un jeu s'achète en entier.
  * Un dossier déposé apparaît dans la boutique sans toucher au code (relu au plus toutes les minutes),
  * à condition d'avoir les six valeurs. Le jeu « default » est offert à tout le monde.
+ * Les jeux des passes de saison (hiver…) ne s'achètent pas : ils se gagnent (event = "season").
  */
 
 export const CHIP_VALUES = [10, 20, 50, 100, 200, 500] as const;
@@ -16,10 +18,12 @@ export const DEFAULT_CHIP_SET = "chips:default";
 const SETS: Record<string, { name: string; price: number; order: number }> = {
     default: {name: "Classiques", price: 0, order: 1},
     premium: {name: "Premium", price: 100, order: 2},
+    // passe de saison (voir seasons.ts)
+    hiver: {name: "Cristal", price: 0, order: 50},
 };
 const DEFAULT_PRICE = 100;
 
-export type ChipSet = { id: string; set: string; name: string; price: number; chips: Record<string, string> };
+export type ChipSet = { id: string; set: string; name: string; price: number; chips: Record<string, string>; event?: "season" };
 
 // Dossier des jetons : à côté du site compilé (image Docker, STATIC_DIR), sinon le dossier public du projet
 const chipsDir = () => process.env.STATIC_DIR
@@ -44,7 +48,8 @@ export function chipSets(): ChipSet[] {
                     if (file) chips[value] = `/chips/${set}/${file}`;
                 }
                 const info = SETS[set] ?? {name: set.replace(/_/g, " ").replace(/^./, c => c.toUpperCase()), price: DEFAULT_PRICE, order: 99};
-                return {id: `chips:${set}`, set, name: info.name, price: info.price, chips};
+                const id = `chips:${set}`;
+                return {id, set, name: info.name, price: info.price, chips, ...isSeasonItem(id) ? {event: "season" as const} : {}};
             })
             // un jeu incomplet n'est pas proposé
             .filter(s => Object.keys(s.chips).length === CHIP_VALUES.length)

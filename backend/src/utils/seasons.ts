@@ -6,6 +6,10 @@
  * 10 niveaux, aux couleurs de la saison, et une teinte spéciale au niveau 100.
  * Le niveau du compte (jamais remis à zéro) donne, lui, le contour de l'icône (voir leveling.ts).
  *
+ * Passe de saison : chaque niveau atteint donne une récompense, remise tout de suite (voir seasonReward) :
+ * un objet de la saison tous les 10 niveaux (10 par saison, à gagner, pas à acheter), un tour de roue en plus
+ * aux niveaux 5, 15 … 95, 25 crédits aux autres, et 1 000 crédits en plus au niveau 100.
+ *
  * Commun au serveur et au site. Les jours changent à minuit, heure de Paris (dailyDate).
  */
 
@@ -26,7 +30,39 @@ export type Season = {
     shades: SeasonShade[];
     // teinte du niveau 100
     top: SeasonShade;
+    // objets du passe, des niveaux 10, 20 … 100 (identifiants de SEASON_ITEMS)
+    items: string[];
 };
+
+// Sortes d'objets qu'un passe peut donner (mêmes sortes que la boutique, voir shop.ts)
+export type SeasonItemKind = "background" | "pattern" | "pattern-color" | "victory-effect" | "dice-skin" | "plinko-ball" | "chip-set";
+
+// Objets des passes : ils se gagnent, ils ne s'achètent pas
+export const SEASON_ITEMS = {
+    "gradient-hiver-nuit": {kind: "background", name: "Nuit d'hiver"},
+    "pattern-flocons": {kind: "pattern", name: "Motif Flocons"},
+    "anim-hiver-givre": {kind: "background", name: "Givre"},
+    "victory-hiver": {kind: "victory-effect", name: "Bourrasque de neige"},
+    "dice-hiver": {kind: "dice-skin", name: "Dés givrés"},
+    "anim-hiver-neige": {kind: "background", name: "Chute de neige"},
+    "color-glacier": {kind: "pattern-color", name: "Couleur Glacier"},
+    "ball:hiver/1_snowball": {kind: "plinko-ball", name: "Bille Boule de neige"},
+    "chips:hiver": {kind: "chip-set", name: "Jetons Cristal"},
+    "anim-hiver-aurore": {kind: "background", name: "Aurore boréale"},
+} as const satisfies Record<string, { kind: SeasonItemKind; name: string }>;
+
+export type SeasonItemId = keyof typeof SEASON_ITEMS;
+
+export const isSeasonItem = (id: unknown): id is SeasonItemId => typeof id === "string" && Object.hasOwn(SEASON_ITEMS, id);
+
+// Crédits donnés à la place d'un objet du passe déjà possédé
+export const SEASON_ITEM_FALLBACK = 150;
+
+// Récompense d'un niveau du passe
+export type SeasonReward = { credits?: number; spins?: number; item?: SeasonItemId };
+
+export const SEASON_LEVEL_CREDITS = 25;
+export const SEASON_FINAL_CREDITS = 1000;
 
 export const SEASONS: Season[] = [
     {
@@ -45,6 +81,10 @@ export const SEASONS: Season[] = [
             {bg: "#f0f7ff", ink: "#0b1e4a"},
         ],
         top: {bg: "#ffffff", ink: "#0b1e4a"},
+        items: [
+            "gradient-hiver-nuit", "pattern-flocons", "anim-hiver-givre", "victory-hiver", "dice-hiver",
+            "anim-hiver-neige", "color-glacier", "ball:hiver/1_snowball", "chips:hiver", "anim-hiver-aurore",
+        ],
     },
 ];
 
@@ -71,4 +111,23 @@ export function seasonXpInLevel(xp: number): number {
 export function seasonShade(season: Season, level: number): SeasonShade {
     if (level >= SEASON_MAX_LEVEL) return season.top;
     return season.shades[Math.min(season.shades.length - 1, Math.floor(Math.max(1, level) / 10))]!;
+}
+
+// Saison qui donne un objet de passe (undefined : pas un objet de passe)
+export function seasonOfItem(id: string): Season | undefined {
+    return SEASONS.find(s => s.items.includes(id));
+}
+
+/*
+ * Ce que donne le niveau `level` du passe (2 à 100 ; le niveau 1 est celui de départ) :
+ * tous les 10 niveaux l'objet de la saison (+ 1 000 crédits au 100), aux niveaux en 5 un tour de roue, sinon 25 crédits.
+ */
+export function seasonReward(season: Season, level: number): SeasonReward | undefined {
+    if (!Number.isInteger(level) || level < 2 || level > SEASON_MAX_LEVEL) return undefined;
+    if (level % 10 === 0) {
+        const item = season.items[level / 10 - 1] as SeasonItemId | undefined;
+        return {...item ? {item} : {credits: SEASON_LEVEL_CREDITS}, ...level === SEASON_MAX_LEVEL ? {credits: SEASON_FINAL_CREDITS} : {}};
+    }
+    if (level % 10 === 5) return {spins: 1};
+    return {credits: SEASON_LEVEL_CREDITS};
 }

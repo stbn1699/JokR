@@ -14,6 +14,7 @@ import {imageBackgroundSets} from "../utils/backgroundSets.js";
 import {defaultStyleId, isStyleKind} from "../utils/gameStyles.js";
 import {discountedPrice} from "../utils/upgrades.js";
 import {ADVENT_ITEMS} from "../utils/advent.js";
+import {SEASON_ITEMS} from "../utils/seasons.js";
 
 /*
  * Boutique (JWT requis)
@@ -49,6 +50,7 @@ const everything = () => [
     ...chipSets().map(s => s.id),
     ...imageBackgroundSets().flatMap(s => s.backgrounds.map(b => b.id)),
     ...Object.keys(ADVENT_ITEMS),
+    ...Object.keys(SEASON_ITEMS),
 ];
 
 router.get("/", asyncHandler(async (_req: Request, res: Response<unknown, AuthLocals>) => {
@@ -103,7 +105,10 @@ router.put("/plinko-ball", asyncHandler(async (req: Request, res: Response<unkno
 router.post("/buy", asyncHandler(async (req: Request, res: Response<unknown, AuthLocals>) => {
     const item = shopItem(req.body?.itemId);
     if (!item) return void res.status(404).json({status: "error", message: "Cet objet n'existe pas"});
-    if (item.event) return void res.status(403).json({status: "error", message: "Cet objet se gagne dans le calendrier de l'avent"});
+    if (item.event) {
+        const message = item.event === "season" ? "Cet objet se gagne dans le passe de saison" : "Cet objet se gagne dans le calendrier de l'avent";
+        return void res.status(403).json({status: "error", message});
+    }
     if (res.locals.ghost) return void res.status(409).json({status: "error", message: "Mode admin : tout est déjà débloqué"});
     const userId = res.locals.userId!;
     if (await betaRefused(item.kind, userId)) return void res.status(404).json({status: "error", message: "Cet objet n'existe pas"});

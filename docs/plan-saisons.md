@@ -31,7 +31,7 @@ Toutes les décisions sont prises : le plan est prêt à être codé.
 - Séparer la formule du compte de celle des jeux : `accountXpToNext(level) = 100 + 108 × level`, et garder l'actuelle pour `game_level` (décidé). Aujourd'hui `addXp` sert aux deux dans `Progression.service.ts` : il prendra la fonction de coût en paramètre.
 - Les autres endroits qui font monter le compte appellent aussi `addXp` : `Advent.repository.ts`, `Wheel.repository.ts`, `QuizzGames.repository.ts`, `Notifications.repository.ts`. Tous passent à la courbe du compte.
 - Côté front : `xpToNextLevel` / `xpBefore` / `xpSteps` (barre du header, popup de victoire, `LevelBubble`, `PlayerProfileView`, `GameList`).
-- **Migration (1.0.84+) pour les joueurs existants :** on garde `user_level` tel quel, et on convertit `user_xp` en proportion (`xp / ancienCoût × nouveauCoût`) pour que la barre reste au même pourcentage. Personne ne perd de niveau ni de cadre.
+- **Migration 1.0.84 pour les joueurs existants (décidé) :** le niveau est **recalculé à partir de l'XP totale** au moment de la mise à jour (somme des anciens coûts + XP du niveau en cours), avec la nouvelle courbe. Les joueurs redescendent (ancien niveau 50 → 34, 100 → 54) et leur contour suit, mais personne ne perd d'XP.
 - Mettre à jour le commentaire en tête de `leveling.ts` (durées) et le README / CHANGELOG.
 
 ## Phase 2 : le niveau de saison
@@ -54,7 +54,10 @@ Toutes les décisions sont prises : le plan est prêt à être codé.
 - Rien à lancer : au 1er mars, `currentSeason` change et tout le monde repart à 1 tout seul (nouvelle ligne `season_progress`).
 - Profil : badges des saisons passées (« Hiver 2026 · niveau 87 »), lus depuis `season_progress`.
 
-## Phase 3 : le passe de saison (récompenses)
+## Phase 3 : le passe de saison (récompenses) — codée (2026-12-10)
+
+Changements décidés en codant : palier 30 = fond animé « Givre » (au lieu d'un contour givré), palier 50 = « Dés givrés »
+(dés du Yams, même si les styles de jeux sont encore réservés aux admins). Migration 1.0.86 (`rewarded_level`, `bonus_spins`).
 
 - Dans `seasons.ts`, pour chaque palier 1 → 100 : un cosmétique tous les 10, et entre les deux des crédits, des tours de roue ou des tickets de loterie.
 - Les cosmétiques sont des objets de boutique à prix 0, réservés à la saison, sur le modèle de `ADVENT_ITEMS` / `isAdventItem` dans `shop.ts` (`event: "season"`). Ils restent à vie.

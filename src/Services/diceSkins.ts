@@ -16,6 +16,8 @@ export type DiceSkin = {
     name: string;
     description: string;
     free: boolean;
+    // dés d'un passe de saison : ils se gagnent, ils ne s'achètent pas
+    season?: boolean;
     // fond d'une face (CSS), couleur de l'intérieur du dé (vue aux coins arrondis)
     face: string;
     core: string;
@@ -108,6 +110,14 @@ const SKINS: Omit<DiceSkin, "id">[] = [
         core: "#f472b6", pip: "#db2777", pips: ["#db2777", "#7c3aed", "#0ea5e9", "#16a34a", "#f59e0b", "#ef4444"],
     },
 ];
+
+// Dés des passes de saison (backend/src/utils/seasons.ts)
+SKINS.push({
+    slug: "hiver", look: {light: "#f8fafc", dark: "#bfdbfe", pattern: "stars", pip: "#1e3a8a", roughness: 0.55, opacity: 0.92},
+    name: "Dés givrés", description: "Recouverts de givre, avec des éclats de glace. Gagnés dans le passe de saison Hiver.", free: false, season: true,
+    face: "radial-gradient(circle at 30% 25%, #ffffff, transparent 45%), radial-gradient(circle at 75% 80%, rgba(191, 219, 254, 0.9), transparent 50%), linear-gradient(145deg, #f8fafc, #bfdbfe)",
+    core: "rgba(147, 197, 253, 0.6)", pip: "#1e3a8a", rim: "rgba(255, 255, 255, 0.95)",
+});
 
 export const DICE_SKINS: DiceSkin[] = SKINS.map(s => ({...s, id: `dice-${s.slug}`}));
 

@@ -1,6 +1,8 @@
 import "./LevelBubble.scss";
 import "./TierUpPopup.scss";
 import {useEffect, useRef} from "react";
+import {Link} from "react-router-dom";
+import {SEASON_PATH} from "../../Services/season.service.ts";
 import {LEVEL_TIERS, levelTierIndex, xpToNextLevel} from "../../Services/leveling.ts";
 import Avatar from "./Avatar.tsx";
 import TierTrack from "./TierTrack.tsx";
@@ -95,6 +97,7 @@ export default function LevelBubble({level, xp, season, seed, fallback, top, onC
                         {nextBadge && <> · nouvelle teinte au niveau <span className="season-swatch"
                             style={{background: nextBadge.bg, color: nextBadge.ink}}>{nextShade}</span></>}
                     </small>
+                    <Link to={SEASON_PATH} className="level-bubble-season-link" onClick={onClose}>Voir le passe de saison</Link>
                 </div>
             )}
         </div>

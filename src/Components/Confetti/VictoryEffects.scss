@@ -153,3 +153,24 @@
 	line-height : 1;
 	text-shadow : 0 0 8px rgba(186, 230, 253, 0.9);
 }
+
+// ---------- Bourrasque de neige (passe de saison Hiver) : les flocons traversent l'écran en descendant
+.victory-gust span {
+	position                  : absolute;
+	left                      : -60px;
+	color                     : #ffffff;
+	line-height               : 1;
+	text-shadow               : 0 0 8px rgba(186, 230, 253, 0.9);
+	animation-name            : victory-gust;
+	animation-timing-function : cubic-bezier(0.3, 0, 0.7, 1);
+	animation-fill-mode       : both;
+}
+
+@keyframes victory-gust {
+	from {
+		transform : translate(0, 0) rotate(0);
+	}
+	to {
+		transform : translate(calc(100vw + 120px), var(--drop)) rotate(var(--spin));
+	}
+}

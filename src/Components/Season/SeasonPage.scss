@@ -1,0 +1,305 @@
+// Passe de saison (SeasonPage.tsx) : en-tête avec le niveau, puis la piste des 100 niveaux (10 rangées de 10)
+.season-page {
+	max-width : 72rem;
+	margin    : 0 auto;
+	padding   : 1.5rem 1rem 3rem;
+	color     : #e2e8f0;
+}
+
+.season-empty,
+.season-head,
+.season-granted,
+.season-track {
+	background    : rgba(8, 15, 35, 0.78);
+	border        : 1px solid rgba(147, 197, 253, 0.25);
+	border-radius : 1rem;
+	box-shadow    : 0 10px 30px rgba(0, 0, 0, 0.35);
+	backdrop-filter: blur(6px);
+}
+
+.season-empty {
+	padding    : 2rem;
+	text-align : center;
+
+	h1 {
+		margin : 0 0 0.5rem;
+	}
+}
+
+.season-button {
+	display         : inline-block;
+	margin-top      : 1rem;
+	padding         : 0.6rem 1.2rem;
+	border-radius   : 0.6rem;
+	background      : #2563eb;
+	color           : #fff;
+	font-weight     : 700;
+	text-decoration : none;
+}
+
+.season-error {
+	color      : #fca5a5;
+	text-align : center;
+}
+
+// ---------- En-tête
+.season-head {
+	display         : flex;
+	flex-wrap       : wrap;
+	gap             : 1.5rem;
+	align-items     : center;
+	justify-content : space-between;
+	padding         : 1.25rem 1.5rem;
+	background      : linear-gradient(120deg, rgba(22, 32, 74, 0.92), rgba(29, 78, 216, 0.55) 60%, rgba(219, 234, 254, 0.25));
+
+	small {
+		color : #bfdbfe;
+	}
+
+	h1 {
+		margin    : 0.1rem 0;
+		font-size : 2rem;
+	}
+
+	p {
+		margin : 0;
+		color  : #cbd5e1;
+	}
+}
+
+.season-head-level {
+	display     : flex;
+	gap         : 1rem;
+	align-items : center;
+	flex        : 1 1 22rem;
+	max-width   : 32rem;
+}
+
+.season-head-bar {
+	display        : flex;
+	flex-direction : column;
+	gap            : 0.35rem;
+	flex           : 1;
+
+	> span {
+		font-weight : 700;
+	}
+
+	a {
+		color : #93c5fd;
+	}
+}
+
+.season-badge {
+	display         : grid;
+	place-items     : center;
+	flex            : none;
+	width           : 4rem;
+	height          : 4rem;
+	border-radius   : 50%;
+	background      : var(--plate);
+	color           : var(--ink);
+	font-size       : 1.5rem;
+	font-weight     : 800;
+	box-shadow      : 0 0 0 3px rgba(255, 255, 255, 0.85), 0 6px 18px rgba(0, 0, 0, 0.4);
+
+	&.top {
+		background      : linear-gradient(110deg, var(--plate) 20%, #c7e6ff 35%, #f3d9ff 50%, #d6fff4 65%, var(--plate) 80%);
+		background-size : 250% 100%;
+		animation       : season-shimmer 4s ease-in-out infinite;
+
+		@media (prefers-reduced-motion : reduce) {
+			animation : none;
+		}
+	}
+}
+
+@keyframes season-shimmer {
+	0%, 100% {
+		background-position : 0 0;
+	}
+	50% {
+		background-position : 100% 0;
+	}
+}
+
+.season-bar {
+	height        : 0.6rem;
+	border-radius : 1rem;
+	background    : rgba(255, 255, 255, 0.15);
+	overflow      : hidden;
+
+	span {
+		display    : block;
+		height     : 100%;
+		background : linear-gradient(90deg, #60a5fa, #e0f2fe);
+	}
+}
+
+// ---------- Récompenses remises à l'ouverture
+.season-granted {
+	margin  : 1rem 0 0;
+	padding : 1rem 1.5rem;
+	border-color : rgba(250, 204, 21, 0.5);
+
+	h2 {
+		display     : flex;
+		gap         : 0.5rem;
+		align-items : center;
+		margin      : 0 0 0.5rem;
+		font-size   : 1.1rem;
+		color       : #fde68a;
+	}
+
+	p {
+		margin : 0 0 0.25rem;
+	}
+
+	small {
+		color : #94a3b8;
+	}
+}
+
+// ---------- Piste : 10 rangées de 10 niveaux, la dernière case de chaque rangée est l'objet
+.season-track {
+	display        : flex;
+	flex-direction : column;
+	gap            : 0.6rem;
+	margin-top     : 1rem;
+	padding        : 1rem;
+}
+
+.season-row {
+	display               : grid;
+	grid-template-columns : repeat(9, minmax(0, 1fr)) minmax(0, 1.8fr);
+	gap                   : 0.4rem;
+
+	@media (max-width : 700px) {
+		grid-template-columns : repeat(5, minmax(0, 1fr));
+
+		.season-cell.item {
+			grid-column : span 5;
+		}
+	}
+}
+
+.season-cell {
+	position       : relative;
+	display        : flex;
+	flex-direction : column;
+	align-items    : center;
+	gap            : 0.25rem;
+	min-height     : 4.6rem;
+	padding        : 0.4rem 0.3rem;
+	border-radius  : 0.6rem;
+	background     : rgba(30, 58, 138, 0.35);
+	border         : 1px solid rgba(147, 197, 253, 0.2);
+	text-align     : center;
+
+	&.reached {
+		background   : rgba(37, 99, 235, 0.35);
+		border-color : rgba(191, 219, 254, 0.45);
+	}
+
+	&.current {
+		background   : rgba(59, 130, 246, 0.55);
+		border-color : #e0f2fe;
+		box-shadow   : 0 0 0 2px #e0f2fe, 0 0 18px rgba(147, 197, 253, 0.7);
+	}
+
+	&.locked {
+		opacity : 0.6;
+	}
+
+	&.item {
+		background   : linear-gradient(145deg, rgba(219, 234, 254, 0.25), rgba(30, 58, 138, 0.55));
+		border-color : rgba(224, 242, 254, 0.6);
+
+		&.locked {
+			opacity : 0.85;
+		}
+	}
+}
+
+.season-cell-level {
+	font-size   : 0.75rem;
+	font-weight : 700;
+	color       : #bfdbfe;
+}
+
+.season-cell-reward {
+	display     : flex;
+	flex        : 1;
+	align-items : center;
+}
+
+.season-cell-name {
+	font-size   : 0.75rem;
+	font-weight : 700;
+	line-height : 1.1;
+}
+
+.season-cell-use {
+	font-size : 0.7rem;
+	color     : #93c5fd;
+}
+
+.season-cell-state {
+	position  : absolute;
+	top       : 0.3rem;
+	right     : 0.35rem;
+	font-size : 0.65rem;
+	color     : #86efac;
+
+	.locked & {
+		color : #94a3b8;
+	}
+}
+
+.season-reward-line {
+	display     : inline-flex;
+	gap         : 0.25rem;
+	align-items : center;
+	font-size   : 0.8rem;
+	font-weight : 700;
+
+	&.credits {
+		color : #fde68a;
+	}
+
+	&.spins {
+		color : #a5f3fc;
+	}
+}
+
+.season-reward-start {
+	font-size : 0.75rem;
+	color     : #94a3b8;
+}
+
+.season-thumb {
+	position      : relative;
+	display       : block;
+	width         : 3.2rem;
+	height        : 2.4rem;
+	border-radius : 0.4rem;
+	overflow      : hidden;
+	background    : #0b1e4a;
+	box-shadow    : 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+.season-thumb-img {
+	display     : grid;
+	place-items : center;
+	background  : radial-gradient(circle, #1e3a8a, #0b1e4a);
+
+	img {
+		width  : 2rem;
+		height : 2rem;
+	}
+}
+
+.season-thumb-dice > * {
+	position : absolute;
+	inset    : 0;
+}
