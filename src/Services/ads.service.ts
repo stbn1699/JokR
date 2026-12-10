@@ -100,22 +100,37 @@ declare global {
 
 let loading: Promise<void> | null = null;
 
-// Charge le script AdSense une seule fois (un bloqueur de pubs le fait échouer)
+// Au plus, attente du préchargement des pubs par Google (onReady) avant de demander la pub
+const READY_TIMEOUT = 8_000;
+
+// Raison donnée par Google à la dernière pub non montrée (breakStatus : notReady, frequencyCapped, other…)
+let lastBreakStatus: string | null = null;
+export const adBreakStatus = (): string | null => lastBreakStatus;
+
+/*
+ * Charge le script AdSense une seule fois (un bloqueur de pubs le fait échouer), puis attend que Google ait
+ * fini de précharger les pubs : une pub demandée avant (adBreak) revient tout de suite « notReady ».
+ */
 function loadAdSense(client: string, test: boolean): Promise<void> {
     loading ??= new Promise<void>((resolve, reject) => {
         window.adsbygoogle = window.adsbygoogle || [];
         const script = document.createElement("script");
         script.async = true;
         script.crossOrigin = "anonymous";
+        script.dataset.adClient = client;
         script.src = `${ADSENSE_SCRIPT}?client=${encodeURIComponent(client)}`;
         if (test) script.dataset.adbreakTest = "on";
-        script.onload = () => resolve();
+        const ready = window.setTimeout(() => resolve(), READY_TIMEOUT);
         script.onerror = () => {
+            window.clearTimeout(ready);
             loading = null;
             reject(new Error("blocked"));
         };
         document.head.appendChild(script);
-        window.adsbygoogle.push({preloadAdBreaks: "on", sound: "on"});
+        window.adsbygoogle.push({preloadAdBreaks: "on", sound: "on", onReady: () => {
+            window.clearTimeout(ready);
+            resolve();
+        }});
     });
     return loading;
 }
@@ -136,7 +151,10 @@ async function showH5Ad(client: string, test: boolean): Promise<AdOutcome> {
             resolve(outcome);
         };
         // Ni pub ni réponse au bout de 10 s : pas de pub
-        const timer = window.setTimeout(() => done("unavailable"), 10_000);
+        const timer = window.setTimeout(() => {
+            lastBreakStatus = "timeout";
+            done("unavailable");
+        }, 10_000);
         const config: AdBreakConfig = {
             type: "reward",
             name: "obtenir-credits",
@@ -147,8 +165,15 @@ async function showH5Ad(client: string, test: boolean): Promise<AdOutcome> {
             adViewed: () => {
                 viewed = true;
             },
-            adBreakDone: info => done(viewed ? "viewed" : info.breakStatus === "dismissed" ? "dismissed" : "unavailable"),
+            adBreakDone: info => {
+                if (!viewed && info.breakStatus !== "dismissed") {
+                    lastBreakStatus = info.breakStatus;
+                    console.warn("[pub] Google n'a pas montré de pub :", info.breakStatus);
+                }
+                done(viewed ? "viewed" : info.breakStatus === "dismissed" ? "dismissed" : "unavailable");
+            },
         };
+        lastBreakStatus = null;
         window.adsbygoogle!.push(config);
     });
 }

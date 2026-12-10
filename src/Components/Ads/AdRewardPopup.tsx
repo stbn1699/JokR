@@ -9,7 +9,7 @@ import "../Notifications/DailyRewardPopup.scss";
 import {useEffect, useRef, useState} from "react";
 import {FaCoins, FaPlayCircle} from "react-icons/fa";
 import {useAuth} from "../../Context/authContext.ts";
-import {adsService, detectAdBlock, type AdOutcome, type AdRewardStatus} from "../../Services/ads.service.ts";
+import {adBreakStatus, adsService, detectAdBlock, type AdOutcome, type AdRewardStatus} from "../../Services/ads.service.ts";
 import {rewardFx} from "../../Services/rewardFx.ts";
 import {ApiError} from "../../api/api.ts";
 
@@ -68,7 +68,9 @@ export default function AdRewardPopup({status, onStatus, onClose}: AdRewardPopup
             const {ticket} = await adsService.start();
             const outcome = await adsService.show(status);
             if (outcome !== "viewed") {
-                setMessage(OUTCOME_MESSAGE[outcome]);
+                // raison de Google (ex. notReady, frequencyCapped, other), pour comprendre l'absence de pub
+                const reason = outcome === "unavailable" ? adBreakStatus() : null;
+                setMessage(OUTCOME_MESSAGE[outcome] + (reason ? ` (${reason})` : ""));
                 setPhase(outcome === "blocked" ? "blocked" : "ready");
                 return;
             }
