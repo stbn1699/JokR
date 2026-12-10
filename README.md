@@ -283,10 +283,15 @@ update users set is_admin = false where username = 'pseudo';  -- retirer
 - **Crédits** : chaque puzzle fini rapporte de 1 à 3 crédits selon la difficulté choisie (tiers de la plage
   de cases à remplir proposée pour la taille). Ils serviront à miser sur les jeux de hasard.
   Calcul dans `backend/src/utils/credits.ts`.
-- **Niveaux** : passer du niveau `n` au suivant demande `ceil(2050 × (1 − e^(−n/20)))` XP : ça monte vite
-  au début puis se stabilise vers 2 050 XP par niveau. Pour un joueur régulier (~600 XP par jour) :
-  niveau 10 en ~1 semaine, niveau 50 en ~3,5 mois, niveau 100 en ~9 mois.
-  La formule est dans `backend/src/utils/leveling.ts` et `src/Services/leveling.ts`.
+- **Niveaux** : le niveau du compte (jamais remis à zéro) donne le contour de l'icône de profil. Passer du
+  niveau `n` au suivant demande `100 + 108 × n` XP. Pour un joueur régulier (~600 XP par jour) : niveau 10
+  en ~10 jours, niveau 50 en ~7,5 mois, niveau 100 en ~2,5 ans. Les niveaux par jeu gardent l'ancienne
+  courbe, `ceil(2050 × (1 − e^(−n/20)))` (elle se stabilise vers 2 050 XP par niveau).
+  Les formules sont dans `backend/src/utils/leveling.ts` et `src/Services/leveling.ts`.
+- **Saisons** : trois mois chacune (Hiver : 1er décembre → 28 février). Toute l'XP gagnée fait aussi monter
+  le niveau de saison (500 XP par niveau, jusqu'au 100, table `season_progress`), qui repart à 1 à la saison
+  suivante. Il donne le numéro et la couleur de la pastille de l'icône : une teinte tous les 10 niveaux.
+  Règles dans `backend/src/utils/seasons.ts`, plan complet dans `docs/plan-saisons.md`.
 - **Statistiques** : chaque partie lancée est enregistrée dans `game_sessions` (invités compris) : jeu, mode
   (libre, défi du jour, défi rejoué), joueur, appareil (lu dans le User-Agent), réglages, début, fin,
   grilles fausses envoyées. Une partie non finie après 6 h compte comme abandonnée. La dernière activité

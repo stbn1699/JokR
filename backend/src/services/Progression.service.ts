@@ -2,8 +2,9 @@ import {achievements} from "./achievements/index.js";
 import {puzzleWon} from "./achievements/events.js";
 import {sql, type Kysely} from "kysely";
 import type {DB} from "../db/schema.js";
-import {addXp} from "../utils/leveling.js";
+import {addXp, gameXpToNext} from "../utils/leveling.js";
 import {dailyDate} from "../utils/dailyDate.js";
+import {addSeasonXp} from "../repository/Seasons.repository.js";
 import {nextStreak, streakBonus, streakBonusPercent} from "../utils/streak.js";
 
 // Flamme après cette victoire : jours de suite, bonus appliqué, et ce qu'il a rapporté
@@ -74,7 +75,7 @@ export class ProgressionService {
                 .executeTakeFirstOrThrow();
 
             const newUser = addXp(user.user_level, user.user_xp, xpGained);
-            const newStats = addXp(stats.game_level, stats.game_xp, xpGained);
+            const newStats = addXp(stats.game_level, stats.game_xp, xpGained, gameXpToNext);
 
             await trx
                 .updateTable("users")
@@ -85,6 +86,7 @@ export class ProgressionService {
                 }))
                 .where("id", "=", userId)
                 .execute();
+            await addSeasonXp(trx, userId, xpGained, today);
 
             // Grille faite : le rappel du jour n'a plus lieu d'être
             await trx.updateTable("notifications")

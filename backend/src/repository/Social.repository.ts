@@ -1,5 +1,6 @@
 import {sql, type Kysely} from "kysely";
 import type {DB} from "../db/schema.js";
+import {seasonLevelOf} from "./Seasons.repository.js";
 import {challengeMatches, type ChallengeRow, records} from "../utils/social.js";
 
 // Nombre de messages renvoyés pour une discussion (les plus récents)
@@ -30,7 +31,7 @@ export class SocialRepository {
         return this.db.selectFrom("friendships as f")
             .innerJoin("users as u", join => join.on(
                 sql<boolean>`u.id = case when f.requester_id = ${me} then f.addressee_id else f.requester_id end`))
-            .select(["u.id", "u.username", "u.avatar", "u.user_level as level"])
+            .select(["u.id", "u.username", "u.avatar", "u.user_level as level", seasonLevelOf("u.id").as("seasonLevel")])
             .where("f.status", "=", "accepted")
             .where(eb => eb.or([eb("f.requester_id", "=", me), eb("f.addressee_id", "=", me)]))
             .orderBy("u.username")

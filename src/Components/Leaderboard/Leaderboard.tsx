@@ -111,7 +111,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString
 const ordinal = (rank: number) => <>{rank}<sup>{rank === 1 ? "er" : "e"}</sup></>;
 
 // Une ligne de classement, prête à afficher (XP, jeu ou défi)
-// userLevel : niveau global du joueur (contour et numéro sur son icône)
+// userLevel : niveau global du joueur (contour de son icône) ; seasonLevel : niveau de saison (pastille)
 // Classement d'un jeu : niveau à faire (« Monde 2 - Niveau 1 » une fois le 50 réussi) ; count : niveaux du jeu
 const reached = (levels: number, count: number | undefined) => count ? levelName(currentLevel(levels, count)) : "Aucun niveau";
 // Monde de ce niveau (à partir de 0), pour le décor derrière la ligne
@@ -120,7 +120,7 @@ const reachedWorld = (levels: number, count: number | undefined) =>
 
 // world : classement d'un jeu, monde du niveau à faire (à partir de 0), dont le décor passe derrière la ligne
 // streak : flamme à côté du pseudo (pas sur l'onglet Flamme, où elle est déjà le score)
-type Row = { rank: number; username: string; avatar: string; userLevel: number; streak?: number; main: ReactNode; detail?: ReactNode; world?: number };
+type Row = { rank: number; username: string; avatar: string; userLevel: number; seasonLevel: number | null; streak?: number; main: ReactNode; detail?: ReactNode; world?: number };
 
 /**
  * Décor du monde derrière une ligne du classement d'un jeu, un peu comme un fond de profil Discord : invisible côté
@@ -236,38 +236,38 @@ export default function Leaderboard() {
     // Lignes à afficher, quel que soit l'onglet
     const rows: Row[] | null = board && tab === "quizz"
         ? board.entries.map(e => ({
-            rank: e.rank, username: e.username, avatar: e.avatar, userLevel: e.userLevel, streak: e.streak,
+            rank: e.rank, username: e.username, avatar: e.avatar, userLevel: e.userLevel, seasonLevel: e.seasonLevel, streak: e.streak,
             main: <span className="leaderboard-points">{(e.points ?? 0).toLocaleString("fr-FR")} <small>pts</small></span>,
             detail: <>{plural(e.games ?? 0, "partie")} · {plural(e.duelsWon ?? 0, "duel gagné", "duels gagnés")}</>,
         }))
         : board && tab === "flamme"
         ? board.entries.map(e => ({
-            rank: e.rank, username: e.username, avatar: e.avatar, userLevel: e.userLevel,
+            rank: e.rank, username: e.username, avatar: e.avatar, userLevel: e.userLevel, seasonLevel: e.seasonLevel,
             main: <StreakFlame days={e.streak}/>,
             detail: <>Record : {(e.streakBest ?? 0).toLocaleString("fr-FR")} j</>,
         }))
         : board && tab === "credits"
         ? board.entries.map(e => ({
-            rank: e.rank, username: e.username, avatar: e.avatar, userLevel: e.userLevel, streak: e.streak,
+            rank: e.rank, username: e.username, avatar: e.avatar, userLevel: e.userLevel, seasonLevel: e.seasonLevel, streak: e.streak,
             main: <span className="leaderboard-credits"><FaCoins aria-hidden/> {(e.credits ?? 0).toLocaleString("fr-FR")}</span>,
             detail: <>Niveau {e.level}</>,
         }))
         : board && tab === "jeu"
         ? board.entries.map(e => ({
-            rank: e.rank, username: e.username, avatar: e.avatar, userLevel: e.userLevel, streak: e.streak,
+            rank: e.rank, username: e.username, avatar: e.avatar, userLevel: e.userLevel, seasonLevel: e.seasonLevel, streak: e.streak,
             // Classé par niveaux réussis (mode Niveaux), puis par victoires
             main: <>{reached(e.levels ?? 0, board.levelCount)}</>,
             world: reachedWorld(e.levels ?? 0, board.levelCount),
         }))
         : board
         ? board.entries.map(e => ({
-            rank: e.rank, username: e.username, avatar: e.avatar, userLevel: e.userLevel, streak: e.streak,
+            rank: e.rank, username: e.username, avatar: e.avatar, userLevel: e.userLevel, seasonLevel: e.seasonLevel, streak: e.streak,
             // Classé par niveau puis par XP dans le niveau
             main: <>Niveau {e.level}</>,
             detail: <>{e.xp.toLocaleString("fr-FR")} XP</>,
         }))
         : daily
-            ? daily.entries.map(e => ({rank: e.rank, username: e.username, avatar: e.avatar, userLevel: e.userLevel, streak: e.streak, main: formatDuration(e.durationMs)}))
+            ? daily.entries.map(e => ({rank: e.rank, username: e.username, avatar: e.avatar, userLevel: e.userLevel, seasonLevel: e.seasonLevel, streak: e.streak, main: formatDuration(e.durationMs)}))
             : null;
     const podium = rows?.slice(0, 3) ?? [];
     const me = board?.me && tab === "quizz"
@@ -377,7 +377,7 @@ export default function Leaderboard() {
                                 <FaMedal className="podium-medal" aria-label={`${row.rank}e place`}/>
                                 <Link to={playerPath(row.username)} className="podium-player" title={`Voir le profil de ${row.username}`}>
                                     <Avatar seed={row.avatar} fallback={row.username} size={podium.indexOf(row) === 0 ? 4.6 : 3.8}
-                                            level={row.userLevel} showLevel className="podium-avatar"/>
+                                            level={row.userLevel} season={row.seasonLevel} showLevel className="podium-avatar"/>
                                     <span className="podium-name">{row.username} <StreakFlame days={row.streak}/></span>
                                     {friendBadge(row.username)}
                                 </Link>
@@ -397,7 +397,7 @@ export default function Leaderboard() {
                                 <span className="leaderboard-rank">{ordinal(row.rank)}</span>
                                 <Link to={playerPath(row.username)} className="leaderboard-player" title={`Voir le profil de ${row.username}`}>
                                     <Avatar seed={row.avatar} fallback={row.username} size={2.7}
-                                            level={row.userLevel} showLevel className="leaderboard-avatar"/>
+                                            level={row.userLevel} season={row.seasonLevel} showLevel className="leaderboard-avatar"/>
                                     <span className="leaderboard-name">{row.username}</span>
                                     <StreakFlame days={row.streak}/>
                                     {friendBadge(row.username)}

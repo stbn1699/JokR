@@ -10,7 +10,7 @@ import {gameStatsService} from "../../Services/gameStats.service.ts";
 import {Link, useNavigate, useSearchParams} from "react-router-dom";
 import {FaCalendarDay, FaCheck, FaLock, FaPlay, FaStar, FaTrophy} from "react-icons/fa";
 import {useAuth} from "../../Context/authContext.ts";
-import {xpToNextLevel} from "../../Services/leveling.ts";
+import {gameXpToNextLevel} from "../../Services/leveling.ts";
 import {useDailyOverview} from "./useDailyOverview.ts";
 import {formatDuration} from "../../Services/format.ts";
 import {dailyGridLabel} from "../../Services/dailyGames.ts";
@@ -145,7 +145,7 @@ function GameStatsPanel({stat, levels}: { stat?: GameStats; levels?: LevelsSumma
     }
     const level = stat?.game_level ?? 0;
     const xp = stat?.game_xp ?? 0;
-    const next = xpToNextLevel(level);
+    const next = gameXpToNextLevel(level);
     const won = stat?.games_won ?? 0;
     return (
         <div className="game-stats" style={{"--xp": Math.min(1, xp / next)} as CSSProperties}>

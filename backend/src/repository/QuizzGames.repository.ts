@@ -4,6 +4,7 @@ import {lightStreak} from "./Streak.repository.js";
 import {type Answer, type DuelQuestion, pointsFor, ROUNDS} from "../utils/quizzDuel.js";
 import {type GameStart, MIN_REWARDED_GAME_MS, type QuizzReward, quizzReward} from "../utils/quizzGames.js";
 import {addXp} from "../utils/leveling.js";
+import {addSeasonXp} from "./Seasons.repository.js";
 
 // Question d'une partie enregistrée : son thème d'origine et sa catégorie (au moment de la partie)
 type GameQuestion = DuelQuestion & { key: string; topic: string; category: string };
@@ -74,6 +75,7 @@ export class QuizzGamesRepository {
             await trx.updateTable("users")
                 .set(eb => ({credits: eb("credits", "+", reward.credits), user_level: next.level, user_xp: next.xp}))
                 .where("id", "=", userId).execute();
+            await addSeasonXp(trx, userId, reward.xp);
             return {reward};
         });
     }

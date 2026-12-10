@@ -33,6 +33,8 @@ export interface PlayerProfile {
     // Pronoms choisis par le joueur (null : aucun), toujours visibles
     pronouns: string | null;
     level: number;
+    // Niveau de saison : numéro et couleur de la pastille (null entre deux saisons)
+    seasonLevel: number | null;
     // Flamme : jours de suite (0 sans série en cours) et record
     streak: number;
     streakBest: number;

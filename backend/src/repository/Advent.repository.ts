@@ -1,6 +1,7 @@
 import type {Kysely} from "kysely";
 import type {DB} from "../db/schema.js";
 import {addXp} from "../utils/leveling.js";
+import {addSeasonXp} from "./Seasons.repository.js";
 import {ADVENT_ITEM_FALLBACK, type AdventReward} from "../utils/advent.js";
 
 // Ce qu'une case ouverte a donné
@@ -62,6 +63,7 @@ export class AdventRepository {
             const updated = await trx.updateTable("users")
                 .set(eb => ({credits: eb("credits", "+", credits), user_level: next.level, user_xp: next.xp}))
                 .where("id", "=", userId).returning("credits").executeTakeFirstOrThrow();
+            await addSeasonXp(trx, userId, xp);
             return {ok: true, gift: {credits, xp, item}, credits: updated.credits, level: next.level, xp: next.xp} as const;
         });
     }

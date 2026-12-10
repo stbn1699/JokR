@@ -52,6 +52,8 @@ router.get("/:username", optionalAuth, asyncHandler(async (req, res: Response<un
             // pronoms : toujours visibles, comme le pseudo
             pronouns: player.pronouns,
             level: player.level,
+            // niveau de saison : numéro et couleur de la pastille (null entre deux saisons)
+            seasonLevel: player.seasonLevel,
             // la flamme est visible de tous, comme dans les classements
             streak: player.streak,
             streakBest: player.streakBest,

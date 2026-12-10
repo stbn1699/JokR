@@ -36,7 +36,7 @@ export type DailyStart<Grid> =
 export interface DailyLeaderboard {
     date: string;
     nextInMs: number;
-    entries: { rank: number; username: string; avatar: string; userLevel: number; streak?: number; durationMs: number }[];
+    entries: { rank: number; username: string; avatar: string; userLevel: number; seasonLevel: number | null; streak?: number; durationMs: number }[];
     me: DailyResult | null;
 }
 

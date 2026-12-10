@@ -14,6 +14,7 @@ import {Link} from "react-router-dom";
 import {FaCalendarDay, FaCoins, FaLock, FaMedal, FaTrophy} from "react-icons/fa";
 import {type PlayerProfile, playerService} from "../../Services/player.service.ts";
 import {xpToNextLevel} from "../../Services/leveling.ts";
+import {currentSeason} from "../../Services/seasons.ts";
 import {formatDuration} from "../../Services/format.ts";
 import {ApiError} from "../../api/api.ts";
 import type {Privacy} from "../../Models/user.model.ts";
@@ -73,6 +74,7 @@ export default function PlayerProfileView({username, privacy, avatarAction, back
 
     const {stats, recent} = shown;
     const xpNext = xpToNextLevel(shown.level);
+    const season = currentSeason();
     const played = stats?.games.filter(g => g.wins > 0) ?? [];
     // Son propre profil : ce que les autres joueurs ne voient pas
     const hiddenForOthers = shown.isOwner && privacy
@@ -83,7 +85,7 @@ export default function PlayerProfileView({username, privacy, avatarAction, back
         <section className="profile-card fade-in">
             <div className="profile-head">
                 <div className="profile-avatar">
-                    <Avatar seed={shown.avatar} fallback={shown.username} size={7.5} level={shown.level} showLevel/>
+                    <Avatar seed={shown.avatar} fallback={shown.username} size={7.5} level={shown.level} season={shown.seasonLevel} showLevel/>
                     {avatarAction}
                 </div>
                 <div className="profile-head-info">
@@ -91,6 +93,7 @@ export default function PlayerProfileView({username, privacy, avatarAction, back
                     {shown.pronouns && <p className="profile-pronouns" title="Pronoms">{shown.pronouns}</p>}
                     <p className="profile-level">
                         Niveau {shown.level}
+                        {season && <> · saison {season.name} : niveau {shown.seasonLevel ?? 1}</>}
                         {shown.streakBest > 0 && <> · record de flamme : {fmt(shown.streakBest)} j</>}
                     </p>
                     {stats && (

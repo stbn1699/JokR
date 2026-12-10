@@ -5,6 +5,7 @@ import type {User} from "../models/User.model.js";
 import type {NewUser} from "../models/NewUser.model.js";
 import type {ExternalProfile, Provider} from "../services/oauth.js";
 import {StreakRepository} from "./Streak.repository.js";
+import {SeasonsRepository} from "./Seasons.repository.js";
 
 export type LinkedIdentity = { provider: string; display_name: string | null };
 
@@ -45,6 +46,11 @@ export class UsersRepository {
     // Flamme du joueur
     async streakOf(id: string) {
         return new StreakRepository(this.db).of(id);
+    }
+
+    // Niveau de saison (saison en cours, null entre deux saisons)
+    async seasonOf(id: string) {
+        return new SeasonsRepository(this.db).of(id);
     }
 
     // Change l'icône de profil

@@ -163,6 +163,17 @@
 	text-align    : center;
 	box-shadow    : 0 1px 3px rgba(0, 0, 0, 0.5);
 	pointer-events : none;
+
+	// Niveau 100 de la saison : reflets irisés qui défilent (couleurs de la saison : --plate et --ink)
+	&.season-top {
+		background      : linear-gradient(110deg, var(--plate) 20%, #c7e6ff 35%, #f3d9ff 50%, #d6fff4 65%, var(--plate) 80%);
+		background-size : 250% 100%;
+		animation       : avatar-shimmer 4s ease-in-out infinite;
+
+		@media (prefers-reduced-motion : reduce) {
+			animation : none;
+		}
+	}
 }
 
 @keyframes avatar-shimmer {

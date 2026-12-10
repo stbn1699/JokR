@@ -8,7 +8,7 @@ import {dropPushSubscription} from "../Services/push.service.ts";
 import {ApiError, AUTH_EXPIRED_EVENT} from "../api/api.ts";
 import type {LoggedUser} from "../Models/loggedUser.model.ts";
 
-const LOGGED_OUT: AuthState = {userId: null, username: null, level: 1, xp: 0, credits: 0, avatar: null, isAdmin: false, background: null, adminMode: false, streak: null};
+const LOGGED_OUT: AuthState = {userId: null, username: null, level: 1, xp: 0, credits: 0, avatar: null, isAdmin: false, background: null, adminMode: false, streak: null, season: null};
 
 /*
  * Fournit la session à toute l'app.
@@ -46,6 +46,7 @@ export function AuthProvider({children}: { children: ReactNode }) {
                 background: user.background ?? null,
                 adminMode: user.adminMode === true,
                 streak: user.streak ?? null,
+                season: user.season ?? null,
             });
         } catch (err) {
             const status = err instanceof ApiError ? err.status : undefined;
@@ -57,7 +58,7 @@ export function AuthProvider({children}: { children: ReactNode }) {
 
     const login = useCallback((user: LoggedUser) => {
         authService.saveSession(user.token, user.userId);
-        setState({userId: user.userId, username: null, level: user.userLevel, xp: user.userXp, credits: 0, avatar: null, isAdmin: false, background: null, adminMode: false, streak: null});
+        setState({userId: user.userId, username: null, level: user.userLevel, xp: user.userXp, credits: 0, avatar: null, isAdmin: false, background: null, adminMode: false, streak: null, season: null});
         void refresh(); // récupère le username et les crédits
     }, [refresh]);
 

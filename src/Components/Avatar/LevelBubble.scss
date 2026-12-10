@@ -79,6 +79,39 @@
 	}
 }
 
+// Niveau de saison : la pastille de l'icône, avec ses teintes de saison
+.level-bubble-season {
+	display        : flex;
+	flex-direction : column;
+	gap            : 0.3rem;
+	margin         : 0.8rem 0 0;
+	padding        : 0.7rem 0 0;
+	border-top     : 1px solid rgba(248, 250, 252, 0.12);
+
+	.level-bubble-title {
+		font-size : 1.1rem;
+	}
+
+	small {
+		font-size : 0.95rem;
+		color     : rgba(248, 250, 252, 0.6);
+	}
+}
+
+.level-bubble-bar.season span {
+	background : linear-gradient(90deg, #1e3a8a, #93c5fd, #f0f7ff);
+}
+
+// Teinte de la prochaine pastille, avec son niveau dedans
+.season-swatch {
+	display       : inline-block;
+	min-width     : 1.6em;
+	padding       : 0 0.35em;
+	border-radius : 999px;
+	font-weight   : 700;
+	text-align    : center;
+}
+
 .level-bubble-next {
 	margin    : 0.8rem 0 0;
 	font-size : 1.1rem;

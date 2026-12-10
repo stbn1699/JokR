@@ -1,8 +1,10 @@
 import {sql, type Kysely, type Transaction} from "kysely";
 import type {DB} from "../db/schema.js";
+import {seasonLevelOf} from "./Seasons.repository.js";
 
 // Joueur tel qu'affiché dans la liste d'amis et les notifications
-export type FriendPlayer = { username: string; avatar: string; level: number };
+// seasonLevel : niveau de saison (pastille), absent des notifications
+export type FriendPlayer = { username: string; avatar: string; level: number; seasonLevel?: number | null };
 
 // Lien entre le joueur connecté et un autre : amis, demande envoyée, demande reçue, ou rien
 export type Friendship = "friends" | "outgoing" | "incoming" | "none";
@@ -62,14 +64,14 @@ export class FriendsRepository {
             .innerJoin("users as u", join => join.on(
                 sql<boolean>`u.id = case when f.requester_id = ${userId} then f.addressee_id else f.requester_id end`))
             .select([
-                "u.username", "u.avatar", "u.user_level as level", "f.status", "f.created_at as since", "f.accepted_at as acceptedAt",
+                "u.username", "u.avatar", "u.user_level as level", seasonLevelOf("u.id").as("seasonLevel"), "f.status", "f.created_at as since", "f.accepted_at as acceptedAt",
                 sql<boolean>`f.requester_id = ${userId}`.as("sentByMe"),
             ])
             .where(eb => eb.or([eb("f.requester_id", "=", userId), eb("f.addressee_id", "=", userId)]))
             .orderBy("u.username")
             .execute();
         const player = (r: typeof rows[number]): FriendPlayer & { since: Date } =>
-            ({username: r.username, avatar: r.avatar, level: r.level, since: r.acceptedAt ?? r.since});
+            ({username: r.username, avatar: r.avatar, level: r.level, seasonLevel: r.seasonLevel, since: r.acceptedAt ?? r.since});
         return {
             friends: rows.filter(r => r.status === "accepted").map(player),
             incoming: rows.filter(r => r.status === "pending" && !r.sentByMe).map(player),

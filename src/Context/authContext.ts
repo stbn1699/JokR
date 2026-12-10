@@ -1,6 +1,6 @@
 import {createContext, useContext} from "react";
 import type {LoggedUser} from "../Models/loggedUser.model.ts";
-import type {UserStreak} from "../Models/user.model.ts";
+import type {UserSeason, UserStreak} from "../Models/user.model.ts";
 
 /*
  * Session de l'utilisateur connecté, partagée dans toute l'app (voir AuthProvider).
@@ -22,6 +22,8 @@ export type AuthState = {
     adminMode: boolean;
     // Flamme : jours de suite, record, bonus de la prochaine victoire (null tant que le profil n'est pas chargé)
     streak: UserStreak | null;
+    // Niveau de saison : numéro et couleur de la pastille de l'icône (null entre deux saisons ou pas chargé)
+    season: UserSeason | null;
 };
 
 export type AuthContextValue = AuthState & {

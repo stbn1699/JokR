@@ -301,6 +301,13 @@ export type AdventOpeningsTable = {
     opened_at: Generated<Date>;
 };
 
+// Saisons (voir utils/seasons.ts) : XP gagnée par chaque joueur pendant une saison
+export type SeasonProgressTable = {
+    user_id: string;
+    season_id: string;
+    xp: Generated<number>;
+};
+
 // Quizz : toutes les questions, celles du site (number, sans auteur) et celles proposées par les joueurs (voir
 // utils/quizz.ts), jouables une fois validées
 export type QuizzQuestionsTable = {
@@ -508,6 +515,7 @@ export type DB = {
     daily_wheel_spins: DailyWheelSpinsTable;
     ad_rewards: AdRewardsTable;
     advent_openings: AdventOpeningsTable;
+    season_progress: SeasonProgressTable;
     quizz_questions: QuizzQuestionsTable;
     quizz_themes: QuizzThemesTable;
     quizz_duels: QuizzDuelsTable;

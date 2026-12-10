@@ -67,7 +67,7 @@ router.get("/", asyncHandler(async (_req: Request, res: Response<unknown, AuthLo
             friends: list.map(f => {
                 const p = present.get(f.id);
                 return {
-                    username: f.username, avatar: f.avatar, level: f.level,
+                    username: f.username, avatar: f.avatar, level: f.level, seasonLevel: f.seasonLevel,
                     presence: p?.status ?? "offline",
                     gameName: p?.gameCode ? names.get(p.gameCode) ?? null : null,
                     unread: unread.get(f.id) ?? 0,

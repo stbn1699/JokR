@@ -26,6 +26,15 @@ export interface User {
     adminMode?: boolean;
     // Seulement dans GET /users/me : flamme du joueur
     streak?: UserStreak;
+    // Seulement dans GET /users/me : niveau de saison (null entre deux saisons)
+    season?: UserSeason | null;
+}
+
+// Niveau de saison (voir backend/src/utils/seasons.ts) : xp = toute l'XP gagnée pendant la saison
+export interface UserSeason {
+    id: string;
+    level: number;
+    xp: number;
 }
 
 // Flamme : jours de suite avec au moins une grille réussie

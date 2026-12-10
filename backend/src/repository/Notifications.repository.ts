@@ -1,6 +1,7 @@
 import {sql, type Kysely} from "kysely";
 import type {DB} from "../db/schema.js";
 import {addXp} from "../utils/leveling.js";
+import {addSeasonXp} from "./Seasons.repository.js";
 import {dailyRankXp} from "../utils/dailyRankXp.js";
 
 // Contenu d'une notification « résultats des défis du jour »
@@ -80,6 +81,7 @@ export class NotificationsRepository {
                 if (xp > 0) {
                     const next = addXp(user.user_level, user.user_xp, xp);
                     await trx.updateTable("users").set({user_level: next.level, user_xp: next.xp}).where("id", "=", userId).execute();
+                    await addSeasonXp(trx, userId, xp);
                 }
                 return true;
             });

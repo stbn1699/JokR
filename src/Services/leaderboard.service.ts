@@ -7,6 +7,8 @@ export interface LeaderboardEntry {
     avatar: string;
     // niveau global du joueur (contour de son icône)
     userLevel: number;
+    // niveau de saison (numéro et couleur de la pastille), null entre deux saisons
+    seasonLevel: number | null;
     // niveau sur ce classement : global (XP) ou sur le jeu
     level: number;
     xp: number;

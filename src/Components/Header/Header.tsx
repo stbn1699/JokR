@@ -241,7 +241,7 @@ export default function Header() {
                             </span>
                         </button>
                         {bubbleTop !== null && (
-                            <LevelBubble level={level} xp={xp} seed={auth.avatar ?? undefined} fallback={auth.username ?? undefined}
+                            <LevelBubble level={level} xp={xp} season={auth.season} seed={auth.avatar ?? undefined} fallback={auth.username ?? undefined}
                                          top={bubbleTop} onClose={() => setBubbleTop(null)}/>
                         )}
 

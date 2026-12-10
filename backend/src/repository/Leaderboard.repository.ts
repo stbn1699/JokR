@@ -1,6 +1,7 @@
 import {sql, type Kysely} from "kysely";
 import type {DB} from "../db/schema.js";
 import {ACTIVE_STREAK} from "./Streak.repository.js";
+import {seasonLevelOf} from "./Seasons.repository.js";
 
 export type Ranking = { rank: number; total: number };
 
@@ -21,7 +22,8 @@ const LEVELS_DONE = sql<number>`(select count(*)::int from puzzle_level_progress
  * Quizz : points cumulés sur les parties finies (solo et duels), puis nombre de parties (moins = mieux, à points égaux),
  * avec les duels gagnés. Une ligne par joueur qui a fini au moins une partie ; rank : place, ex aequo compris.
  */
-const QUIZZ_BOARD = sql`(select users.id, users.username, users.avatar, users.user_level as "userLevel",
+const quizzBoard = () => sql`(select users.id, users.username, users.avatar, users.user_level as "userLevel",
+        ${seasonLevelOf("users.id")} as "seasonLevel",
         users.user_level as level, users.user_xp as xp, ${ACTIVE_STREAK} as streak,
         g.points, g.games, coalesce(w.wins, 0)::int as "duelsWon",
         rank() over (order by g.points desc, g.games asc)::int as rank
@@ -35,7 +37,7 @@ const QUIZZ_BOARD = sql`(select users.id, users.username, users.avatar, users.us
                where winner is not null group by winner) w on w.user_id = g.user_id)`;
 
 type QuizzRow = {
-    id: string; username: string; avatar: string; userLevel: number; level: number; xp: number; streak: number;
+    id: string; username: string; avatar: string; userLevel: number; seasonLevel: number | null; level: number; xp: number; streak: number;
     points: number; games: number; duelsWon: number; rank: number;
 };
 
@@ -45,7 +47,7 @@ export class LeaderboardRepository {
 
     async topQuizz(limit: number, members?: string[]) {
         const filter = members ? sql`where q.id in (${sql.join(members)})` : sql``;
-        const {rows} = await sql<QuizzRow>`select * from ${QUIZZ_BOARD} q ${filter}
+        const {rows} = await sql<QuizzRow>`select * from ${quizzBoard()} q ${filter}
             order by q.rank, q.username limit ${members ? MEMBERS_LIMIT : limit}`.execute(this.db);
         return rows;
     }
@@ -53,7 +55,7 @@ export class LeaderboardRepository {
     // Place d'un joueur au classement du Quizz (null s'il n'a fini aucune partie)
     async quizzRankOf(userId: string): Promise<(Ranking & { level: number; points: number; games: number; duelsWon: number }) | null> {
         const {rows} = await sql<QuizzRow & { total: number }>`select * from
-            (select *, (count(*) over ())::int as total from ${QUIZZ_BOARD} q) t where t.id = ${userId}`.execute(this.db);
+            (select *, (count(*) over ())::int as total from ${quizzBoard()} q) t where t.id = ${userId}`.execute(this.db);
         const me = rows[0];
         return me ? {rank: me.rank, total: me.total, level: me.userLevel, points: me.points, games: me.games, duelsWon: me.duelsWon} : null;
     }
@@ -62,7 +64,7 @@ export class LeaderboardRepository {
         if (members) {
             return this.db
                 .selectFrom(eb => eb.selectFrom("users")
-                    .select(["id", "username", "avatar", "user_level as level", "user_level as userLevel", "user_xp as xp", ACTIVE_STREAK.as("streak"),
+                    .select(["id", "username", "avatar", "user_level as level", "user_level as userLevel", seasonLevelOf("users.id").as("seasonLevel"), "user_xp as xp", ACTIVE_STREAK.as("streak"),
                         sql<number>`rank() over (order by user_level desc, user_xp desc)`.as("rank")])
                     .as("r"))
                 .selectAll()
@@ -73,7 +75,7 @@ export class LeaderboardRepository {
         }
         return this.db
             .selectFrom("users")
-            .select(["username", "avatar", "user_level as level", "user_level as userLevel", "user_xp as xp", ACTIVE_STREAK.as("streak")])
+            .select(["username", "avatar", "user_level as level", "user_level as userLevel", seasonLevelOf("users.id").as("seasonLevel"), "user_xp as xp", ACTIVE_STREAK.as("streak")])
             .orderBy("user_level", "desc")
             .orderBy("user_xp", "desc")
             .orderBy("username", "asc")
@@ -107,7 +109,7 @@ export class LeaderboardRepository {
         if (members) {
             return this.db
                 .selectFrom(eb => eb.selectFrom("users")
-                    .select(["id", "username", "avatar", "user_level as level", "user_level as userLevel", "user_xp as xp", ACTIVE_STREAK.as("streak"), "credits",
+                    .select(["id", "username", "avatar", "user_level as level", "user_level as userLevel", seasonLevelOf("users.id").as("seasonLevel"), "user_xp as xp", ACTIVE_STREAK.as("streak"), "credits",
                         sql<number>`rank() over (order by credits desc)`.as("rank")])
                     .as("r"))
                 .selectAll()
@@ -118,7 +120,7 @@ export class LeaderboardRepository {
         }
         return this.db
             .selectFrom("users")
-            .select(["username", "avatar", "user_level as level", "user_level as userLevel", "user_xp as xp", ACTIVE_STREAK.as("streak"), "credits"])
+            .select(["username", "avatar", "user_level as level", "user_level as userLevel", seasonLevelOf("users.id").as("seasonLevel"), "user_xp as xp", ACTIVE_STREAK.as("streak"), "credits"])
             .orderBy("credits", "desc")
             .orderBy("username", "asc")
             .limit(limit)
@@ -148,7 +150,7 @@ export class LeaderboardRepository {
     async topStreak(limit: number, members?: string[]) {
         let query = this.db
             .selectFrom(eb => eb.selectFrom("users")
-                .select(["id", "username", "avatar", "user_level as level", "user_level as userLevel", "user_xp as xp",
+                .select(["id", "username", "avatar", "user_level as level", "user_level as userLevel", seasonLevelOf("users.id").as("seasonLevel"), "user_xp as xp",
                     "streak_best as streakBest", ACTIVE_STREAK.as("streak"),
                     sql<number>`rank() over (order by ${ACTIVE_STREAK} desc)`.as("rank")])
                 .as("r"))
@@ -183,7 +185,7 @@ export class LeaderboardRepository {
                 .selectFrom(eb => eb.selectFrom("game_stats")
                     .innerJoin("users", "users.id", "game_stats.user_id")
                     .select([
-                        "users.id", "users.username", "users.avatar", "users.user_level as userLevel", ACTIVE_STREAK.as("streak"),
+                        "users.id", "users.username", "users.avatar", "users.user_level as userLevel", seasonLevelOf("users.id").as("seasonLevel"), ACTIVE_STREAK.as("streak"),
                         "game_stats.game_level as level", "game_stats.game_xp as xp", "game_stats.games_won as gamesWon",
                         LEVELS_DONE.as("levels"),
                         sql<number>`rank() over (order by ${LEVELS_DONE} desc, game_stats.games_won desc)`.as("rank"),
@@ -203,7 +205,7 @@ export class LeaderboardRepository {
                 "users.username",
                 "users.avatar",
                 // niveau global (contour de l'icône), à côté du niveau sur ce jeu
-                "users.user_level as userLevel", ACTIVE_STREAK.as("streak"),
+                "users.user_level as userLevel", seasonLevelOf("users.id").as("seasonLevel"), ACTIVE_STREAK.as("streak"),
                 "game_stats.game_level as level",
                 "game_stats.game_xp as xp",
                 "game_stats.games_won as gamesWon",

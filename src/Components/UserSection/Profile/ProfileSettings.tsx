@@ -36,7 +36,7 @@ const PRIVACY_OPTIONS: { key: keyof Privacy; label: string; hint: string }[] = [
 type Message = { ok: boolean; text: string } | null;
 
 export default function ProfileSettings({privacy, onPrivacyChange, pronouns, onPronounsChange, onPickAvatar, onLogout}: ProfileSettingsProps) {
-    const {username, avatar, level, refresh} = useAuth();
+    const {username, avatar, level, season, refresh} = useAuth();
 
     const [newName, setNewName] = useState(username ?? "");
     // Le pseudo arrive après le premier affichage (profil chargé au démarrage) ou change : on remplit le champ
@@ -94,7 +94,7 @@ export default function ProfileSettings({privacy, onPrivacyChange, pronouns, onP
             <div className="settings-section">
                 <h2>Icône de profil</h2>
                 <div className="settings-avatar">
-                    <Avatar seed={avatar ?? undefined} fallback={username ?? undefined} size={4.5} level={level} showLevel/>
+                    <Avatar seed={avatar ?? undefined} fallback={username ?? undefined} size={4.5} level={level} season={season?.level} showLevel/>
                     <button type="button" className="settings-button" onClick={onPickAvatar}>Changer d'icône</button>
                 </div>
             </div>

@@ -1,6 +1,7 @@
 import {isGhost} from "./adminMode.js";
 import {type LinkedIdentity, UsersRepository} from "../repository/Users.repository.js";
 import type {StreakInfo} from "../repository/Streak.repository.js";
+import type {SeasonInfo} from "../repository/Seasons.repository.js";
 import type {User} from "../models/User.model.js";
 import bcrypt from "bcrypt";
 import type {NewUser} from "../models/NewUser.model.js";
@@ -42,6 +43,8 @@ export type MeProfile = PublicUser & {
     adminMode: boolean;
     // Flamme : jours de suite, record, bonus de la prochaine victoire
     streak: StreakInfo | null;
+    // Niveau de saison (saison en cours, null entre deux saisons)
+    season: SeasonInfo | null;
 };
 
 export class UsersService {
@@ -218,8 +221,8 @@ export class UsersService {
     async getMe(userId: string): Promise<MeProfile | undefined> {
         const user = await this.findByUuid(userId);
         if (!user) return undefined;
-        const [identities, streak]: [LinkedIdentity[], StreakInfo | null] = await Promise.all([
-            this.repo.listIdentities(userId), this.repo.streakOf(userId),
+        const [identities, streak, season]: [LinkedIdentity[], StreakInfo | null, SeasonInfo | null] = await Promise.all([
+            this.repo.listIdentities(userId), this.repo.streakOf(userId), this.repo.seasonOf(userId),
         ]);
         return {
             ...toPublicUser(user),
@@ -232,6 +235,7 @@ export class UsersService {
             background: user.background ?? null,
             adminMode: user.is_admin === true && isGhost(userId),
             streak,
+            season,
         };
     }
 }

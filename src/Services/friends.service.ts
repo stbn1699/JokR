@@ -6,6 +6,8 @@ export interface FriendPlayer {
     username: string;
     avatar: string;
     level: number;
+    // niveau de saison (numéro et couleur de la pastille), null entre deux saisons
+    seasonLevel?: number | null;
     since: string;
 }
 

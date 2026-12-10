@@ -4,10 +4,15 @@ import {useEffect, useRef} from "react";
 import {LEVEL_TIERS, levelTierIndex, xpToNextLevel} from "../../Services/leveling.ts";
 import Avatar from "./Avatar.tsx";
 import TierTrack from "./TierTrack.tsx";
+import type {UserSeason} from "../../Models/user.model.ts";
+import {currentSeason, seasonBadge} from "../../Services/seasons.ts";
+import {SEASON_LEVEL_XP, SEASON_MAX_LEVEL, seasonXpInLevel} from "../../../backend/src/utils/seasons.ts";
 
 type LevelBubbleProps = {
     level: number;
     xp: number;
+    // niveau de saison du joueur (null : entre deux saisons, ou pas encore chargé)
+    season?: UserSeason | null;
     seed?: string;
     fallback?: string;
     // Position sous le header (px depuis le haut de l'écran)
@@ -16,16 +21,24 @@ type LevelBubbleProps = {
 };
 
 /**
- * Bulle « où j'en suis » (clic sur le niveau du header) : couleur actuelle du contour, XP du niveau,
- * prochaine couleur et dans combien de niveaux, et la frise des couleurs (comme la popup « Nouvelle couleur »).
+ * Bulle « où j'en suis » (clic sur le niveau du header) :
+ * - pendant une saison : le niveau de saison (pastille de l'icône), son XP et la prochaine teinte
+ * - le niveau du compte : couleur actuelle du contour, XP du niveau, prochaine couleur et dans combien de niveaux,
+ *   et la frise des couleurs (comme la popup « Nouvelle couleur »)
  * Se ferme avec Échap, la croix ou un clic ailleurs.
  */
-export default function LevelBubble({level, xp, seed, fallback, top, onClose}: LevelBubbleProps) {
+export default function LevelBubble({level, xp, season, seed, fallback, top, onClose}: LevelBubbleProps) {
     const ref = useRef<HTMLDivElement>(null);
     const index = levelTierIndex(level);
     const tier = LEVEL_TIERS[index]!;
     const next = LEVEL_TIERS[index + 1];
     const xpNext = xpToNextLevel(level);
+    const seasonInfo = currentSeason();
+    const seasonLevel = seasonInfo ? (season?.id === seasonInfo.id ? season.level : 1) : undefined;
+    const seasonXp = seasonInfo && season?.id === seasonInfo.id ? seasonXpInLevel(season.xp) : 0;
+    // prochaine teinte de la pastille : à la dizaine suivante (puis au niveau 100)
+    const nextShade = seasonLevel === undefined || seasonLevel >= SEASON_MAX_LEVEL ? undefined : Math.floor(seasonLevel / 10) * 10 + 10;
+    const nextBadge = nextShade === undefined ? undefined : seasonBadge(nextShade, seasonInfo);
 
     useEffect(() => {
         const onClick = (e: MouseEvent) => {
@@ -48,10 +61,10 @@ export default function LevelBubble({level, xp, seed, fallback, top, onClose}: L
             <button type="button" className="level-bubble-close" aria-label="Fermer" onClick={onClose}>×</button>
 
             <div className="level-bubble-head">
-                <Avatar seed={seed} fallback={fallback} size={3.6} level={level} showLevel/>
+                <Avatar seed={seed} fallback={fallback} size={3.6} level={level} season={seasonLevel} showLevel/>
                 <div className="level-bubble-info">
                     <span className="level-bubble-title">
-                        Niveau {level} · <span className={`tier-up-name ${tier.id}`}>{tier.name}</span>
+                        Compte · niveau {level} · <span className={`tier-up-name ${tier.id}`}>{tier.name}</span>
                     </span>
                     <span className="level-bubble-bar" aria-hidden>
                         <span style={{width: `${Math.min(100, (xp / xpNext) * 100)}%`}}/>
@@ -68,6 +81,22 @@ export default function LevelBubble({level, xp, seed, fallback, top, onClose}: L
             </p>
 
             <TierTrack level={level} compact/>
+
+            {seasonInfo && seasonLevel !== undefined && (
+                <div className="level-bubble-season">
+                    <span className="level-bubble-title">Saison {seasonInfo.name} · niveau {seasonLevel}</span>
+                    <span className="level-bubble-bar season" aria-hidden>
+                        <span style={{width: `${Math.min(100, (seasonXp / SEASON_LEVEL_XP) * 100)}%`}}/>
+                    </span>
+                    <small>
+                        {seasonLevel >= SEASON_MAX_LEVEL
+                            ? <>Niveau maximum de la saison atteint. Bravo !</>
+                            : <>{seasonXp.toLocaleString("fr-FR")} / {SEASON_LEVEL_XP} XP vers le niveau {seasonLevel + 1}</>}
+                        {nextBadge && <> · nouvelle teinte au niveau <span className="season-swatch"
+                            style={{background: nextBadge.bg, color: nextBadge.ink}}>{nextShade}</span></>}
+                    </small>
+                </div>
+            )}
         </div>
     );
 }

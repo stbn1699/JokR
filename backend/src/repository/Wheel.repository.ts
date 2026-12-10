@@ -2,6 +2,7 @@ import type {Kysely} from "kysely";
 import type {DB} from "../db/schema.js";
 import {lightStreak} from "./Streak.repository.js";
 import {addXp} from "../utils/leveling.js";
+import {addSeasonXp} from "./Seasons.repository.js";
 import {WHEEL_ITEM_FALLBACK, WHEEL_SEGMENTS, wheelTickets} from "../utils/wheel.js";
 import {LotteryRepository} from "./Lottery.repository.js";
 
@@ -64,6 +65,7 @@ export class WheelRepository {
             const updated = await trx.updateTable("users")
                 .set(eb => ({credits: eb("credits", "+", credits), user_level: next.level, user_xp: next.xp}))
                 .where("id", "=", userId).returning("credits").executeTakeFirstOrThrow();
+            await addSeasonXp(trx, userId, xp);
             return {ok: true, credits: updated.credits, level: next.level, xp: next.xp, item, creditsWon: credits, tickets} as const;
         });
     }

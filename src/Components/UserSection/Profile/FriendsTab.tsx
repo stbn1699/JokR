@@ -116,7 +116,7 @@ function FriendList({title, players, actions, detail, empty, className = ""}: {
                     {players.map(p => (
                         <li key={p.username}>
                             <Link to={playerPath(p.username)} className="friends-player">
-                                <Avatar seed={p.avatar} fallback={p.username} size={2.6} level={p.level} showLevel/>
+                                <Avatar seed={p.avatar} fallback={p.username} size={2.6} level={p.level} season={p.seasonLevel} showLevel/>
                                 <span className="friends-name">
                                     {p.username}
                                     {detail && <small>{detail(p)}</small>}
