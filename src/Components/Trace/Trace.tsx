@@ -36,7 +36,7 @@ import {type SavedTrace, useTraceGame} from "./useTraceGame.ts";
 import {lastValue, nextValue} from "./traceRules.ts";
 import TraceBoard from "./TraceBoard.tsx";
 import TraceSettingsPopup from "./TraceSettingsPopup.tsx";
-import {levelName} from "../Levels/worlds.ts";
+import {levelLabel, levelMapName, levelMapPath, levelSaveKey} from "../Levels/levelTarget.ts";
 
 type TraceProps = {
     // Défi du jour : grille imposée, pas de popup de paramètres
@@ -53,7 +53,7 @@ type TraceProps = {
 export default function Trace({daily = false, replayDate, challengeId, level, levelInfo}: TraceProps) {
     const navigate = useNavigate();
     const challenge = daily || replayDate !== undefined || challengeId !== undefined || level !== undefined;
-    const saveKey = level ? `TRACE:level:${level}` : challengeId ? `TRACE:challenge:${challengeId}` : replayDate ? `TRACE:replay:${replayDate}` : daily ? "TRACE:daily" : "TRACE";
+    const saveKey = level ? levelSaveKey("TRACE", level, levelInfo) : challengeId ? `TRACE:challenge:${challengeId}` : replayDate ? `TRACE:replay:${replayDate}` : daily ? "TRACE:daily" : "TRACE";
     const game = useTraceGame(saveKey);
     const flow = useGameFlow("TRACE", challenge);
     const {resumable, dismissResumable} = useResumableGame<SavedTrace, TracePuzzle>(saveKey, traceService.getGame, !challenge);
@@ -63,7 +63,7 @@ export default function Trace({daily = false, replayDate, challengeId, level, le
         saveKey,
         fetchStatus: traceService.getGame,
         emptySave: gameId => ({gameId, path: []}),
-        start: level ? () => levelsService.start("TRACE", level)
+        start: level ? () => levelsService.start("TRACE", level, levelInfo)
             : challengeId ? () => challengeService.start(challengeId)
             : replayDate ? () => dailyService.replay("TRACE", replayDate) : undefined,
         onLoad: (puzzle, saved, elapsedMs) => {
@@ -110,7 +110,7 @@ export default function Trace({daily = false, replayDate, challengeId, level, le
         <div className="puzzle-layout trace">
             <GameToolbar
                 gameName="Tracé"
-                label={level ? levelName(level) : daily ? <>Défi du jour <span className="daily-x2">×{DAILY_REWARD_MULTIPLIER}</span></>
+                label={level ? levelLabel(level, levelInfo) : daily ? <>Défi du jour <span className="daily-x2">×{DAILY_REWARD_MULTIPLIER}</span></>
                     : replayDate ? `Défi du ${formatDailyDate(replayDate)}` : challengeId ? "Défi d'un·e ami·e" : undefined}
                 clock={flow.clock}
                 canUndo={playing && game.canUndo} canRedo={playing && game.canRedo}
@@ -148,7 +148,7 @@ export default function Trace({daily = false, replayDate, challengeId, level, le
                 {challengeId && <p className="daily-label">Défi d'un·e ami·e · la même grille, à toi de jouer</p>}
                 {level && (
                     <p className="daily-label level-label">
-                        <Link to="/niveaux/TRACE">Niveaux</Link> · {levelName(level)}
+                        <Link to={levelMapPath("TRACE", levelInfo)}>{levelMapName(levelInfo)}</Link> · {levelLabel(level, levelInfo)}
                     </p>
                 )}
                 <h1 className="title">Tracé</h1>

@@ -1,19 +1,21 @@
 /**
- * Passe de saison (/saison) : les 100 niveaux de la saison en cours et ce que chacun donne (voir backend/src/utils/seasons.ts).
- * - En haut : la saison, les jours qui restent, le niveau de saison (pastille aux couleurs de la saison) et la barre d'XP
- * - La piste : 10 rangées de 10 niveaux ; chaque dizaine se termine par l'objet de la saison (grande case)
+ * Passe de saison (/saison), façon passe de combat, sur un fond d'hiver (voir backend/src/utils/seasons.ts).
+ * - En haut : la saison, les jours qui restent, le niveau de saison et sa barre d'XP ; à droite, en vitrine, le
+ *   prochain objet à gagner (ou celui de la page affichée)
+ * - Les 200 niveaux d'hiver, en grand bandeau
+ * - La piste : 10 pages de 10 niveaux (cartes colorées selon leur rareté), la page du niveau en cours d'abord ;
+ *   chaque page se termine par l'objet de la saison
  * - Les récompenses sont remises toutes seules en montant de niveau ; en ouvrant la page, celles qui restaient
- *   (par exemple pour l'XP reprise depuis le début de la saison) sont remises et listées en haut
- * - Un objet gagné se met tout de suite depuis sa case (ou plus tard dans Personnaliser)
+ *   (par exemple pour l'XP reprise depuis le début de la saison) sont remises et résumées en haut
  */
 
 import "./SeasonPage.scss";
 import {type CSSProperties, type ReactNode, useEffect, useState} from "react";
 import {Link} from "react-router-dom";
-import {FaCheck, FaCoins, FaGift, FaLock, FaSyncAlt} from "react-icons/fa";
+import {FaCheck, FaChevronLeft, FaChevronRight, FaCoins, FaGift, FaLock, FaMountain, FaSnowflake, FaStar, FaSyncAlt, FaTicketAlt} from "react-icons/fa";
 import {useAuth} from "../../Context/authContext.ts";
 import {ApiError} from "../../api/api.ts";
-import {type GrantedSeasonReward, type SeasonPage as SeasonData, seasonService} from "../../Services/season.service.ts";
+import {type GrantedSeasonReward, SEASON_PATH, type SeasonLevels, type SeasonPage as SeasonData, seasonService} from "../../Services/season.service.ts";
 import {currentSeason, seasonBadge} from "../../Services/seasons.ts";
 import {
     SEASON_ITEM_FALLBACK,
@@ -21,16 +23,21 @@ import {
     SEASON_LEVEL_XP,
     SEASON_MAX_LEVEL,
     type SeasonItemId,
+    type SeasonRarity,
+    seasonRarity,
+    type SeasonReward,
     seasonReward,
     seasonXpInLevel,
 } from "../../../backend/src/utils/seasons.ts";
 import {dailyDate} from "../../../backend/src/utils/dailyDate.ts";
+import {SEASON_LEVEL_COUNT} from "../../../backend/src/utils/seasonLevels.ts";
 import {gradientCss, patternCss, PATTERN_COLORS, SEASON_GRADIENTS} from "../../Services/shopCatalog.ts";
 import {DICE_SKINS} from "../../Services/diceSkins.ts";
 import AnimatedBackground from "../Shop/AnimatedBackground.tsx";
 import {VictoryThumb} from "../Shop/VictoryArt.tsx";
 import {DiceThumb} from "../Shop/DiceArt.tsx";
 import Loader from "../Loader/Loader.tsx";
+import WinterBackdrop from "./WinterBackdrop.tsx";
 
 const fr = (n: number) => n.toLocaleString("fr-FR");
 
@@ -66,23 +73,35 @@ function ItemThumb({id}: { id: SeasonItemId }) {
     return <span className="season-thumb season-thumb-img"><img src={`/chips/${id.slice("chips:".length)}/100.svg`} alt=""/></span>;
 }
 
-// Ce que donne un niveau, en peu de place
-function RewardContent({level}: { level: number }): ReactNode {
-    const season = currentSeason();
-    const reward = season ? seasonReward(season, level) : undefined;
-    if (!reward) return <span className="season-reward-start">Départ</span>;
-    if (reward.item) return <ItemThumb id={reward.item}/>;
-    if (reward.spins) return <span className="season-reward-line spins"><FaSyncAlt aria-hidden/> +{reward.spins} tour</span>;
-    return <span className="season-reward-line credits"><FaCoins aria-hidden/> {fr(reward.credits ?? 0)}</span>;
+const RARITY_NAME: Record<SeasonRarity, string> = {common: "Commun", rare: "Rare", epic: "Épique", legendary: "Légendaire", mythic: "Mythique"};
+
+// Ce que donne une récompense, en mots
+function rewardLabel(reward: SeasonReward): { amount: string; what: string } {
+    if (reward.item) return {amount: SEASON_ITEMS[reward.item].name, what: KIND_INFO[SEASON_ITEMS[reward.item].kind].what};
+    if (reward.tickets) return {amount: `×${reward.tickets}`, what: reward.tickets > 1 ? "Tickets de loterie" : "Ticket de loterie"};
+    if (reward.spins) return {amount: `×${reward.spins}`, what: reward.spins > 1 ? "Tours de roue" : "Tour de roue"};
+    if (reward.xp) return {amount: `+${fr(reward.xp)}`, what: "XP du compte"};
+    return {amount: fr(reward.credits ?? 0), what: "Crédits"};
 }
 
-// Résumé des récompenses remises d'un coup : crédits, tours de roue, puis les objets gagnés
+// Image d'une récompense : l'objet, ou une grosse icône (pile de crédits, ticket, roue, étoile d'XP)
+function RewardArt({reward}: { reward: SeasonReward }): ReactNode {
+    if (reward.item) return <ItemThumb id={reward.item}/>;
+    if (reward.tickets) return <span className="bp-icon tickets"><FaTicketAlt/></span>;
+    if (reward.spins) return <span className="bp-icon spins"><FaSyncAlt/></span>;
+    if (reward.xp) return <span className="bp-icon xp"><FaStar/></span>;
+    return <span className={`bp-icon credits ${(reward.credits ?? 0) >= 100 ? "chest" : ""}`}><FaCoins/></span>;
+}
+
+// Résumé des récompenses remises d'un coup : crédits, XP, tickets, tours de roue, puis les objets gagnés
 function grantedSummary(rewards: GrantedSeasonReward[]): string[] {
-    const credits = rewards.reduce((n, r) => n + r.credits, 0);
-    const spins = rewards.reduce((n, r) => n + r.spins, 0);
+    const sum = (key: "credits" | "spins" | "tickets" | "xp") => rewards.reduce((n, r) => n + r[key], 0);
+    const [credits, xp, tickets, spins] = [sum("credits"), sum("xp"), sum("tickets"), sum("spins")];
     return [
         ...credits > 0 ? [`${fr(credits)} crédits`] : [],
-        ...spins > 0 ? [spins > 1 ? `${spins} tours de roue en plus` : "1 tour de roue en plus"] : [],
+        ...xp > 0 ? [`${fr(xp)} XP`] : [],
+        ...tickets > 0 ? [`${tickets} ticket${tickets > 1 ? "s" : ""} de loterie`] : [],
+        ...spins > 0 ? [`${spins} tour${spins > 1 ? "s" : ""} de roue`] : [],
         ...rewards.flatMap(r => r.item ? [SEASON_ITEMS[r.item].name] : []),
     ];
 }
@@ -93,124 +112,209 @@ function daysLeft(end: string): number {
     return Math.max(0, Math.round((Date.parse(`${end}T00:00:00Z`) - today) / 86_400_000) + 1);
 }
 
+// Carte d'un niveau de la piste
+function TierCard({level, current, claimed}: { level: number; current: number; claimed: number }) {
+    const season = currentSeason()!;
+    const reward = seasonReward(season, level);
+    const rarity = seasonRarity(level);
+    const reached = level <= current;
+    const state = level === current ? "current" : reached ? "reached" : "locked";
+    if (!reward) {
+        return (
+            <li className={`bp-card start ${state}`}>
+                <span className="bp-card-art"><FaSnowflake className="bp-start-flake"/></span>
+                <span className="bp-card-amount">Départ</span>
+                <span className="bp-card-level">1</span>
+            </li>
+        );
+    }
+    const {amount, what} = rewardLabel(reward);
+    const item = reward.item;
+    return (
+        <li className={`bp-card ${rarity} ${state} ${item ? "item" : ""}`} title={`Niveau ${level} · ${RARITY_NAME[rarity]} · ${amount} (${what})`}>
+            <span className="bp-card-rarity">{RARITY_NAME[rarity]}</span>
+            <span className="bp-card-art"><RewardArt reward={reward}/></span>
+            <span className="bp-card-amount">{amount}</span>
+            <span className="bp-card-what">{what}{level === SEASON_MAX_LEVEL && reward.credits ? ` + ${fr(reward.credits)} crédits` : ""}</span>
+            {item && level <= claimed && <Link to={KIND_INFO[SEASON_ITEMS[item].kind].shop} className="bp-card-use">Utiliser</Link>}
+            <span className="bp-card-level">{level}</span>
+            {state !== "locked" && level <= claimed && <span className="bp-card-check" aria-label="Reçu"><FaCheck/></span>}
+            {state === "locked" && <span className="bp-card-lock" aria-hidden><FaLock/></span>}
+        </li>
+    );
+}
+
 const formatDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("fr-FR", {day: "numeric", month: "long"});
 
 export default function SeasonPage() {
     const auth = useAuth();
     const season = currentSeason();
     const [data, setData] = useState<SeasonData | null>(null);
+    const [levels, setLevels] = useState<SeasonLevels | null>(null);
     const [error, setError] = useState<string | null>(null);
+    // page de la piste affichée (0 : niveaux 1 à 10) ; par défaut celle du niveau en cours
+    const [page, setPage] = useState<number | null>(null);
 
     useEffect(() => {
         if (!auth.isLoggedIn) return;
         const controller = new AbortController();
         seasonService.current(controller.signal)
-            .then(page => {
-                setData(page);
-                if (page.season !== null && page.credits !== null) auth.setCredits(page.credits);
+            .then(result => {
+                setData(result);
+                if (result.season === null) return;
+                if (result.credits !== null) auth.setCredits(result.credits);
+                // XP du compte gagnée dans le passe : le header relit le niveau
+                if (result.rewards.some(r => r.xp > 0)) void auth.refresh();
             })
             .catch(err => {
                 if (!controller.signal.aborted) setError(err instanceof ApiError ? err.message : "Le passe de saison n'a pas pu être chargé.");
             });
+        seasonService.levels(controller.signal).then(setLevels).catch(() => undefined);
         return () => controller.abort();
         // eslint-disable-next-line react-hooks/exhaustive-deps -- une seule lecture par visite (elle remet les récompenses)
     }, [auth.isLoggedIn]);
 
     if (!season) {
         return (
-            <main className="season-page">
-                <section className="season-empty">
-                    <h1>Passe de saison</h1>
-                    <p>Pas de saison en cours : la prochaine commence bientôt.</p>
-                </section>
+            <main className="bp-page">
+                <WinterBackdrop/>
+                <section className="bp-empty"><h1>Passe de saison</h1><p>Pas de saison en cours : la prochaine commence bientôt.</p></section>
             </main>
         );
     }
 
     if (!auth.isLoggedIn) {
         return (
-            <main className="season-page">
-                <section className="season-empty">
+            <main className="bp-page">
+                <WinterBackdrop/>
+                <section className="bp-empty">
+                    <small className="bp-kicker">Passe de saison</small>
                     <h1>Saison {season.name}</h1>
-                    <p>Connecte-toi pour suivre ton passe de saison et gagner ses récompenses.</p>
-                    <Link to="/login" className="season-button">Se connecter</Link>
+                    <p>100 niveaux de récompenses, des crédits aux objets d'hiver. Connecte-toi pour suivre ton passe.</p>
+                    <Link to="/login" className="bp-button">Se connecter</Link>
                 </section>
             </main>
         );
     }
 
-    if (error) return <main className="season-page"><p className="season-error" role="alert">{error}</p></main>;
-    if (!data) return <main className="season-page"><Loader/></main>;
+    if (error) return <main className="bp-page"><WinterBackdrop/><p className="bp-error" role="alert">{error}</p></main>;
+    if (!data) return <main className="bp-page"><WinterBackdrop/><Loader/></main>;
 
-    const page = data.season !== null ? data : {level: 1, xp: 0, rewardedLevel: 1, bonusSpins: 0, rewards: []};
-    const badge = seasonBadge(page.level, season)!;
-    const inLevel = seasonXpInLevel(page.xp);
-    const done = page.level >= SEASON_MAX_LEVEL;
+    const pass = data.season !== null ? data : {level: 1, xp: 0, rewardedLevel: 1, bonusSpins: 0, rewards: []};
+    const badge = seasonBadge(pass.level, season)!;
+    const inLevel = seasonXpInLevel(pass.xp);
+    const done = pass.level >= SEASON_MAX_LEVEL;
     const left = daysLeft(season.end);
-    const nextItem = season.items.findIndex((_, i) => (i + 1) * 10 > page.level);
+    const pages = SEASON_MAX_LEVEL / 10;
+    const shownPage = page ?? Math.min(pages - 1, Math.floor((pass.level - 1) / 10));
+    // vitrine : l'objet de la page affichée
+    const featuredLevel = (shownPage + 1) * 10;
+    const featured = seasonReward(season, featuredLevel)!;
+    const featuredItem = featured.item!;
+    const featuredRarity = seasonRarity(featuredLevel);
+    const toFeatured = Math.max(0, (featuredLevel - 1) * SEASON_LEVEL_XP - pass.xp);
+    const levelsDone = levels && levels.season !== null ? levels.slots.filter(s => s.done).length : null;
 
     return (
-        <main className="season-page">
-            <header className="season-head">
-                <div className="season-head-title">
-                    <small>Passe de saison</small>
-                    <h1>Saison {season.name}</h1>
-                    <p>Du {formatDay(season.start)} au {formatDay(season.end)} · {left > 1 ? `encore ${left} jours` : "dernier jour"}</p>
-                </div>
+        <main className="bp-page">
+            <WinterBackdrop/>
 
-                <div className="season-head-level">
-                    <span className={`season-badge ${badge.top ? "top" : ""}`} style={{"--plate": badge.bg, "--ink": badge.ink} as CSSProperties}>
-                        {page.level}
-                    </span>
-                    <div className="season-head-bar">
-                        <span>Niveau {page.level}{done ? " · passe terminé !" : ` · ${fr(inLevel)} / ${fr(SEASON_LEVEL_XP)} XP`}</span>
-                        <div className="season-bar" role="progressbar" aria-valuemin={0} aria-valuemax={SEASON_LEVEL_XP} aria-valuenow={inLevel}>
-                            <span style={{width: `${(inLevel / SEASON_LEVEL_XP) * 100}%`}}/>
+            <header className="bp-hero">
+                <div className="bp-hero-main">
+                    <small className="bp-kicker"><FaSnowflake aria-hidden/> Passe de saison</small>
+                    <h1>Saison {season.name}</h1>
+                    <p className="bp-dates">
+                        Du {formatDay(season.start)} au {formatDay(season.end)}
+                        <span className="bp-days">{left > 1 ? `${left} jours restants` : "Dernier jour"}</span>
+                    </p>
+
+                    <div className="bp-level">
+                        <span className={`bp-level-badge ${badge.top ? "top" : ""}`} style={{"--plate": badge.bg, "--ink": badge.ink} as CSSProperties}>
+                            <small>Niveau</small>{pass.level}
+                        </span>
+                        <div className="bp-level-bar">
+                            <div className="bp-level-text">
+                                <b>{done ? "Passe terminé !" : `Niveau ${pass.level + 1}`}</b>
+                                {!done && <span>{fr(inLevel)} / {fr(SEASON_LEVEL_XP)} XP</span>}
+                            </div>
+                            <div className="bp-bar" role="progressbar" aria-label="XP du niveau de saison"
+                                 aria-valuemin={0} aria-valuemax={SEASON_LEVEL_XP} aria-valuenow={inLevel}>
+                                <span style={{width: `${(inLevel / SEASON_LEVEL_XP) * 100}%`}}/>
+                            </div>
+                            <small>
+                                Toute l'XP gagnée compte, dans tous les jeux.
+                                {pass.bonusSpins > 0 && <> · <Link to="/hasard">{pass.bonusSpins} tour{pass.bonusSpins > 1 ? "s" : ""} de roue à lancer</Link></>}
+                            </small>
                         </div>
-                        <small>
-                            Toute l'XP gagnée compte, dans tous les jeux.
-                            {nextItem >= 0 && ` Prochain objet au niveau ${(nextItem + 1) * 10}.`}
-                            {page.bonusSpins > 0 && <> · <Link to="/hasard">{page.bonusSpins} tour{page.bonusSpins > 1 ? "s" : ""} de roue en plus</Link></>}
-                        </small>
                     </div>
                 </div>
+
+                <aside className={`bp-featured ${featuredRarity}`}>
+                    <span className="bp-featured-rarity">{RARITY_NAME[featuredRarity]} · niveau {featuredLevel}</span>
+                    <div className="bp-featured-art"><ItemThumb id={featuredItem}/></div>
+                    <b>{SEASON_ITEMS[featuredItem].name}</b>
+                    <small>{KIND_INFO[SEASON_ITEMS[featuredItem].kind].what}</small>
+                    {featuredLevel <= pass.rewardedLevel
+                        ? <Link to={KIND_INFO[SEASON_ITEMS[featuredItem].kind].shop} className="bp-button small">Utiliser</Link>
+                        : <span className="bp-featured-left">Encore {fr(toFeatured)} XP</span>}
+                </aside>
             </header>
 
-            {page.rewards.length > 0 && (
-                <section className="season-granted" aria-live="polite">
-                    <h2><FaGift aria-hidden/> Récompenses reçues</h2>
-                    <p>
-                        {page.rewards.length > 1
-                            ? `Niveaux ${page.rewards[0]!.level} à ${page.rewards.at(-1)!.level}`
-                            : `Niveau ${page.rewards[0]!.level}`} : {grantedSummary(page.rewards).join(" · ")}
-                    </p>
-                    <small>Un objet déjà à toi est remplacé par {fr(SEASON_ITEM_FALLBACK)} crédits.</small>
+            {pass.rewards.length > 0 && (
+                <section className="bp-granted" aria-live="polite">
+                    <FaGift aria-hidden className="bp-granted-icon"/>
+                    <div>
+                        <b>
+                            {pass.rewards.length > 1
+                                ? `Récompenses des niveaux ${pass.rewards[0]!.level} à ${pass.rewards.at(-1)!.level}`
+                                : `Récompense du niveau ${pass.rewards[0]!.level}`}
+                        </b>
+                        <p>{grantedSummary(pass.rewards).join(" · ")}</p>
+                        <small>Un objet déjà à toi est remplacé par {fr(SEASON_ITEM_FALLBACK)} crédits ; les tickets vont à la loterie de la semaine.</small>
+                    </div>
                 </section>
             )}
 
-            <section className="season-track" aria-label="Les 100 niveaux du passe">
-                {Array.from({length: SEASON_MAX_LEVEL / 10}, (_, row) => (
-                    <div key={row} className="season-row">
-                        {Array.from({length: 10}, (_, i) => {
-                            const level = row * 10 + i + 1;
-                            const reached = level <= page.level;
-                            const claimed = level <= page.rewardedLevel;
-                            const item = level % 10 === 0 ? season.items[level / 10 - 1] as SeasonItemId : undefined;
-                            const state = level === page.level ? "current" : reached ? "reached" : "locked";
+            <section className="bp-track" aria-label="Récompenses du passe">
+                <div className="bp-track-head">
+                    <h2>Niveaux {shownPage * 10 + 1} à {shownPage * 10 + 10}</h2>
+                    <div className="bp-pages" role="tablist" aria-label="Pages du passe">
+                        <button type="button" className="bp-page-arrow" aria-label="Page précédente"
+                                disabled={shownPage === 0} onClick={() => setPage(shownPage - 1)}><FaChevronLeft/></button>
+                        {Array.from({length: pages}, (_, i) => {
+                            const reachedPage = pass.level >= i * 10 + 1;
                             return (
-                                <div key={level} className={`season-cell ${state} ${item ? "item" : ""}`}
-                                     title={item ? `${SEASON_ITEMS[item].name} · ${KIND_INFO[SEASON_ITEMS[item].kind].what}` : undefined}>
-                                    <span className="season-cell-level">{level}</span>
-                                    <span className="season-cell-reward"><RewardContent level={level}/></span>
-                                    {item && <span className="season-cell-name">{SEASON_ITEMS[item].name}</span>}
-                                    {item && claimed && <Link to={KIND_INFO[SEASON_ITEMS[item].kind].shop} className="season-cell-use">Utiliser</Link>}
-                                    <span className="season-cell-state" aria-hidden>{claimed && level > 1 ? <FaCheck/> : !reached ? <FaLock/> : null}</span>
-                                </div>
+                                <button key={i} type="button" role="tab" aria-selected={i === shownPage}
+                                        className={`bp-page-dot ${seasonRarity((i + 1) * 10)} ${i === shownPage ? "active" : ""} ${reachedPage ? "reached" : ""}`}
+                                        title={`Niveaux ${i * 10 + 1} à ${i * 10 + 10}`} onClick={() => setPage(i)}>
+                                    {i * 10 + 10}
+                                </button>
                             );
                         })}
+                        <button type="button" className="bp-page-arrow" aria-label="Page suivante"
+                                disabled={shownPage === pages - 1} onClick={() => setPage(shownPage + 1)}><FaChevronRight/></button>
                     </div>
-                ))}
+                </div>
+
+                <ol className="bp-cards" key={shownPage}>
+                    {Array.from({length: 10}, (_, i) => shownPage * 10 + i + 1).map(level => (
+                        <TierCard key={level} level={level} current={pass.level} claimed={pass.rewardedLevel}/>
+                    ))}
+                </ol>
+                <div className="bp-rail" aria-hidden>
+                    <span style={{width: `${Math.max(0, Math.min(1, (pass.level - shownPage * 10 - 1 + (done ? 1 : inLevel / SEASON_LEVEL_XP)) / 10)) * 100}%`}}/>
+                </div>
             </section>
+
+            <Link to={`${SEASON_PATH}/niveaux`} className="bp-levels">
+                <FaMountain aria-hidden className="bp-levels-icon"/>
+                <span className="bp-levels-text">
+                    <b>Niveaux d'hiver</b>
+                    <span>{SEASON_LEVEL_COUNT} niveaux à travers tous les jeux, 10 mondes et leurs boss. De l'XP pour le passe à chaque niveau réussi.</span>
+                </span>
+                {levelsDone !== null && <span className="bp-levels-count"><b>{levelsDone}</b> / {SEASON_LEVEL_COUNT}</span>}
+                <FaChevronRight aria-hidden/>
+            </Link>
         </main>
     );
 }

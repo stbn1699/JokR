@@ -187,6 +187,7 @@ export default function Header() {
     const xpNextLevel = xpToNextLevel(level);
     const xpPercent = Math.min(100, (xp / xpNextLevel) * 100);
 
+    const season = currentSeason();
     return (
         <>
         {adminMode && createPortal(<div className="admin-mode-frame" aria-hidden><span>Mode admin</span></div>, document.body)}
@@ -198,6 +199,20 @@ export default function Header() {
                 className="logo"
                 onClick={() => navigate("/")} // Redirection vers l'accueil
             />
+
+            {/* Passe de saison, pendant une saison : gros bouton aux couleurs de la saison, juste après le logo,
+                avec le niveau de saison du joueur (connecté) */}
+            {season && (
+                <Link to={SEASON_PATH} className={`header-season ${pathname.startsWith(SEASON_PATH) ? "active" : ""}`}
+                      aria-label={`Saison ${season.name}${isLoggedIn ? ` : niveau ${auth.season?.level ?? 1}` : ""}, ouvrir le passe de saison`}>
+                    <FaSnowflake aria-hidden className="header-season-flake"/>
+                    <span className="header-season-text" aria-hidden>
+                        <b>Saison {season.name}</b>
+                        {isLoggedIn && <small>Niveau {auth.season?.level ?? 1}</small>}
+                    </span>
+                    <span className="header-season-snow" aria-hidden><i/><i/><i/><i/><i/></span>
+                </Link>
+            )}
 
             <nav className="header-tabs" aria-label="Catégories de jeux">
                 <div className="header-tabs-track">
@@ -283,13 +298,6 @@ export default function Header() {
                                   aria-label={advent.pending ? "Calendrier de l'avent (une case à ouvrir)" : "Calendrier de l'avent"}>
                                 <FaGift aria-hidden/>
                                 {advent.pending && <span className="header-icon-dot" aria-hidden/>}
-                            </Link>
-                        )}
-                        {/* passe de saison : pendant une saison */}
-                        {currentSeason() && (
-                            <Link to={SEASON_PATH} className={`header-icon header-season ${pathname.startsWith(SEASON_PATH) ? "active" : ""}`}
-                                  title={`Passe de saison ${currentSeason()!.name}`} aria-label={`Passe de saison ${currentSeason()!.name}`}>
-                                <FaSnowflake aria-hidden/>
                             </Link>
                         )}
                         <Link to="/classements" className={`header-icon ${pathname.startsWith("/classements") ? "active" : ""}`}

@@ -40,7 +40,7 @@ import {bineroService} from "../../Services/binero.service.ts";
 import type {BineroCell} from "../../Models/bineroSettings.model.ts";
 import BineroGrid from "./BineroGrid.tsx";
 import BineroSettingsPopup from "./BineroSettingsPopup.tsx";
-import {levelName} from "../Levels/worlds.ts";
+import {levelLabel, levelMapName, levelMapPath, levelSaveKey} from "../Levels/levelTarget.ts";
 
 const DIGITS = [0, 1];
 
@@ -61,7 +61,7 @@ export default function Binero({daily = false, replayDate, challengeId, level, l
     // Grille imposée : défi du jour, ou défi d'un jour passé rejoué
     const challenge = daily || replayDate !== undefined || challengeId !== undefined || level !== undefined;
     // Sauvegardes séparées (on peut avoir une partie libre et un défi en cours en parallèle)
-    const saveKey = level ? `BINERO:level:${level}` : challengeId ? `BINERO:challenge:${challengeId}` : replayDate ? `BINERO:replay:${replayDate}` : daily ? "BINERO:daily" : "BINERO";
+    const saveKey = level ? levelSaveKey("BINERO", level, levelInfo) : challengeId ? `BINERO:challenge:${challengeId}` : replayDate ? `BINERO:replay:${replayDate}` : daily ? "BINERO:daily" : "BINERO";
     const game = useBineroGame(saveKey);
     const flow = useGameFlow("BINERO", challenge);
     const {resumable, dismissResumable} = useResumableGame<SavedBinero, BineroCell[][]>(saveKey, bineroService.getGame, !challenge);
@@ -71,7 +71,7 @@ export default function Binero({daily = false, replayDate, challengeId, level, l
         saveKey,
         fetchStatus: bineroService.getGame,
         emptySave: gameId => ({gameId, size: 0, values: []}),
-        start: level ? () => levelsService.start("BINERO", level)
+        start: level ? () => levelsService.start("BINERO", level, levelInfo)
             : challengeId ? () => challengeService.start(challengeId)
             : replayDate ? () => dailyService.replay("BINERO", replayDate) : undefined,
         onLoad: (grid, saved, elapsedMs) => {
@@ -129,7 +129,7 @@ export default function Binero({daily = false, replayDate, challengeId, level, l
         <div className="puzzle-layout binero">
             <GameToolbar
                 gameName="Binero"
-                label={level ? levelName(level) : daily ? <>Défi du jour <span className="daily-x2">×{DAILY_REWARD_MULTIPLIER}</span></>
+                label={level ? levelLabel(level, levelInfo) : daily ? <>Défi du jour <span className="daily-x2">×{DAILY_REWARD_MULTIPLIER}</span></>
                     : replayDate ? `Défi du ${formatDailyDate(replayDate)}` : challengeId ? "Défi d'un·e ami·e" : undefined}
                 clock={flow.clock}
                 canUndo={playing && game.canUndo} canRedo={playing && game.canRedo}
@@ -160,7 +160,7 @@ export default function Binero({daily = false, replayDate, challengeId, level, l
                 {challengeId && <p className="daily-label">Défi d'un·e ami·e · la même grille, à toi de jouer</p>}
                 {level && (
                     <p className="daily-label level-label">
-                        <Link to="/niveaux/BINERO">Niveaux</Link> · {levelName(level)}
+                        <Link to={levelMapPath("BINERO", levelInfo)}>{levelMapName(levelInfo)}</Link> · {levelLabel(level, levelInfo)}
                     </p>
                 )}
                 <h1 className="title">Binero</h1>

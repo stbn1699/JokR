@@ -20,6 +20,21 @@ export class PlayersRepository {
             .executeTakeFirst();
     }
 
+    // Saisons jouées : XP de saison et niveaux de saison réussis (voir utils/seasonLevels.ts, seasonBadges)
+    async seasons(userId: string) {
+        const rows = await this.db
+            .selectFrom("season_progress as sp")
+            .select(eb => ["sp.season_id as seasonId", "sp.xp",
+                eb.selectFrom("season_level_progress as slp")
+                    .select(e => e.fn.countAll<string>().as("n"))
+                    .whereRef("slp.user_id", "=", "sp.user_id")
+                    .whereRef("slp.season_id", "=", "sp.season_id")
+                    .as("levelsDone")])
+            .where("sp.user_id", "=", userId)
+            .execute();
+        return rows.map(r => ({seasonId: r.seasonId, xp: r.xp, levelsDone: Number(r.levelsDone ?? 0)}));
+    }
+
     /*
      * Chaque jeu, même jamais gagné : niveau, XP et victoires sur ce jeu, et meilleur temps
      * (avec la taille de grille et l'aide de cette partie-là).

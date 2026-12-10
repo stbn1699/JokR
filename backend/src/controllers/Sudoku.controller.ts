@@ -9,7 +9,7 @@ import {DAILY_REWARD_MULTIPLIER, type DailyService} from "../services/Daily.serv
 import {routeParam} from "../utils/validation.js";
 import {tracker} from "../services/tracker.js";
 import type {LevelsRepository} from "../repository/Levels.repository.js";
-import {recordLevelWin} from "../services/levelWin.js";
+import {recordStoredLevelWin} from "../services/levelWin.js";
 
 const GAME_CODE = "SUDOKU";
 
@@ -119,8 +119,8 @@ export function createSudokuController(
             }
 
             // Mode Niveaux : réussite enregistrée ; un niveau déjà réussi ne rapporte plus rien
-            if (game.level) {
-                const data = await recordLevelWin(levels, progressionService, GAME_CODE, game.level, userId, durationMs, async () => {
+            if (game.level || game.season) {
+                const data = await recordStoredLevelWin(levels, progressionService, GAME_CODE, game, userId, durationMs, async () => {
                     const baseXp = await gamesService.getBaseXp(GAME_CODE) ?? 0;
                     return {xp: service.computeXp(baseXp, game.cluesCount), credits: service.computeCredits(81 - game.cluesCount), gridSize: 9, emptyCells: 81 - game.cluesCount};
                 });

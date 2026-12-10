@@ -8,12 +8,13 @@ import type {Response} from "express";
 import {PlayersRepository} from "../repository/Players.repository.js";
 import {LeaderboardRepository} from "../repository/Leaderboard.repository.js";
 import {FriendsRepository} from "../repository/Friends.repository.js";
+import {seasonBadges} from "../utils/seasonLevels.js";
 
 const RECENT_WINS = 8;
 
 /*
  * Profils publics des joueurs (ouverts depuis les classements)
- * - GET /players/:username : niveau, crédits, stats par jeu, défis du jour et dernières victoires
+ * - GET /players/:username : niveau, badges de saison, crédits, stats par jeu, défis du jour et dernières victoires
  *
  * Le joueur choisit ce que les autres voient (show_stats, show_history) : une partie masquée vaut null.
  * Le pseudo, les pronoms, l'icône et le niveau restent toujours visibles. Le joueur connecté voit toujours tout de sa page.
@@ -36,12 +37,13 @@ router.get("/:username", optionalAuth, asyncHandler(async (req, res: Response<un
     const showStats = isOwner || player.showStats;
     const showHistory = isOwner || player.showHistory;
     const viewer = res.locals.userId;
-    const [games, daily, recent, rank, friendship] = await Promise.all([
+    const [games, daily, recent, rank, friendship, seasons] = await Promise.all([
         showStats ? players.games(player.id) : null,
         showStats ? players.daily(player.id) : null,
         showHistory ? players.recent(player.id, RECENT_WINS) : null,
         showStats ? leaderboard.xpRankOf(player.id) : null,
         viewer && !isOwner ? friends.relation(viewer, player.id) : null,
+        players.seasons(player.id),
     ]);
     res.status(200).json({
         status: "ok",
@@ -54,6 +56,8 @@ router.get("/:username", optionalAuth, asyncHandler(async (req, res: Response<un
             level: player.level,
             // niveau de saison : numéro et couleur de la pastille (null entre deux saisons)
             seasonLevel: player.seasonLevel,
+            // badges des saisons jouées (niveau atteint, 200 niveaux de saison réussis), toujours visibles
+            seasons: seasonBadges(seasons),
             // la flamme est visible de tous, comme dans les classements
             streak: player.streak,
             streakBest: player.streakBest,

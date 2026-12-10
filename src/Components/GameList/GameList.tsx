@@ -8,7 +8,10 @@ import {gameService} from "../../Services/game.service.ts";
 import type {GameStats} from "../../Models/gameStats.model.ts";
 import {gameStatsService} from "../../Services/gameStats.service.ts";
 import {Link, useNavigate, useSearchParams} from "react-router-dom";
-import {FaCalendarDay, FaCheck, FaLock, FaPlay, FaStar, FaTrophy} from "react-icons/fa";
+import {FaCalendarDay, FaCheck, FaLock, FaPlay, FaSnowflake, FaStar, FaTrophy} from "react-icons/fa";
+import {currentSeason} from "../../Services/seasons.ts";
+import {SEASON_LEVELS_PATH} from "../Levels/levelTarget.ts";
+import {SEASON_LEVEL_COUNT} from "../../../backend/src/utils/seasonLevels.ts";
 import {useAuth} from "../../Context/authContext.ts";
 import {gameXpToNextLevel} from "../../Services/leveling.ts";
 import {useDailyOverview} from "./useDailyOverview.ts";
@@ -253,6 +256,7 @@ export default function GameList() {
         }, 500);
     }
 
+    const season = currentSeason();
     const sections = groupGamesByType(games);
     // filtre retenu sur un type sans jeu (ou défis indisponibles) : on revient à tous les jeux
     const activeFilter: GameFilter = filter === "defi" ? (daily ? "defi" : "tous")
@@ -363,7 +367,20 @@ export default function GameList() {
             )}
 
             <div className={`game-list ${dailyMode ? "daily-mode" : ""}`}>
-                {visibleGames.map(renderGameCard)}
+                {/* Pendant une saison : ses niveaux (tous les jeux mélangés), en tête des puzzles */}
+                {!dailyMode && season && (
+                    <div className="game-card appear season-card" key={`${activeFilter}-saison`} style={{"--i": 0} as CSSProperties}>
+                        <div className="game-tile">
+                            <span className="game-type season"><FaSnowflake aria-hidden/> Saison</span>
+                            <Link to={SEASON_LEVELS_PATH} className="game" title={`${SEASON_LEVEL_COUNT} niveaux à travers tous les jeux`}>
+                                <img src="/gameIcons/HIVER.svg" alt=""/>
+                                <h1>Niveaux d'{season.name.toLowerCase()}</h1>
+                                <span className="season-card-sub">{SEASON_LEVEL_COUNT} niveaux · tous les jeux</span>
+                            </Link>
+                        </div>
+                    </div>
+                )}
+                {visibleGames.map((game, i) => renderGameCard(game, !dailyMode && season ? i + 1 : i))}
             </div>
         </>
     )

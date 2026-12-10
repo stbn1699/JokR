@@ -41,7 +41,7 @@ import {rikudoConflicts} from "./rikudoRules.ts";
 import RikudoBoard from "./RikudoBoard.tsx";
 import RikudoNumberPanel from "./RikudoNumberPanel.tsx";
 import RikudoSettingsPopup from "./RikudoSettingsPopup.tsx";
-import {levelName} from "../Levels/worlds.ts";
+import {levelLabel, levelMapName, levelMapPath, levelSaveKey} from "../Levels/levelTarget.ts";
 
 type RikudoProps = {
     // Défi du jour : grille imposée, pas de popup de paramètres
@@ -59,7 +59,7 @@ export default function Rikudo({daily = false, replayDate, challengeId, level, l
     const navigate = useNavigate();
     const challenge = daily || replayDate !== undefined || challengeId !== undefined || level !== undefined;
     // Sauvegardes séparées (une partie libre et un défi peuvent être en cours en parallèle)
-    const saveKey = level ? `RIKUDO:level:${level}` : challengeId ? `RIKUDO:challenge:${challengeId}` : replayDate ? `RIKUDO:replay:${replayDate}` : daily ? "RIKUDO:daily" : "RIKUDO";
+    const saveKey = level ? levelSaveKey("RIKUDO", level, levelInfo) : challengeId ? `RIKUDO:challenge:${challengeId}` : replayDate ? `RIKUDO:replay:${replayDate}` : daily ? "RIKUDO:daily" : "RIKUDO";
     const game = useRikudoGame(saveKey);
     const flow = useGameFlow("RIKUDO", challenge);
     const {resumable, dismissResumable} = useResumableGame<SavedRikudo, RikudoPuzzle>(saveKey, rikudoService.getGame, !challenge);
@@ -69,7 +69,7 @@ export default function Rikudo({daily = false, replayDate, challengeId, level, l
         saveKey,
         fetchStatus: rikudoService.getGame,
         emptySave: gameId => ({gameId, values: []}),
-        start: level ? () => levelsService.start("RIKUDO", level)
+        start: level ? () => levelsService.start("RIKUDO", level, levelInfo)
             : challengeId ? () => challengeService.start(challengeId)
             : replayDate ? () => dailyService.replay("RIKUDO", replayDate) : undefined,
         onLoad: (puzzle, saved, elapsedMs) => {
@@ -141,7 +141,7 @@ export default function Rikudo({daily = false, replayDate, challengeId, level, l
         <div className="puzzle-layout rikudo">
             <GameToolbar
                 gameName="Rikudo"
-                label={level ? levelName(level) : daily ? <>Défi du jour <span className="daily-x2">×{DAILY_REWARD_MULTIPLIER}</span></>
+                label={level ? levelLabel(level, levelInfo) : daily ? <>Défi du jour <span className="daily-x2">×{DAILY_REWARD_MULTIPLIER}</span></>
                     : replayDate ? `Défi du ${formatDailyDate(replayDate)}` : challengeId ? "Défi d'un·e ami·e" : undefined}
                 clock={flow.clock}
                 canUndo={playing && game.canUndo} canRedo={playing && game.canRedo}
@@ -170,7 +170,7 @@ export default function Rikudo({daily = false, replayDate, challengeId, level, l
                 {challengeId && <p className="daily-label">Défi d'un·e ami·e · la même grille, à toi de jouer</p>}
                 {level && (
                     <p className="daily-label level-label">
-                        <Link to="/niveaux/RIKUDO">Niveaux</Link> · {levelName(level)}
+                        <Link to={levelMapPath("RIKUDO", levelInfo)}>{levelMapName(levelInfo)}</Link> · {levelLabel(level, levelInfo)}
                     </p>
                 )}
                 <h1 className="title">Rikudo</h1>

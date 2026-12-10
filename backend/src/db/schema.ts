@@ -312,6 +312,15 @@ export type SeasonProgressTable = {
     rewarded_level: Generated<number>;
 };
 
+// Niveaux de saison (voir utils/seasonLevels.ts) : niveaux réussis par chaque joueur (slot : 1 à 200)
+export type SeasonLevelProgressTable = {
+    user_id: string;
+    season_id: string;
+    slot: number;
+    best_ms: number;
+    completed_at: Generated<Date>;
+};
+
 // Quizz : toutes les questions, celles du site (number, sans auteur) et celles proposées par les joueurs (voir
 // utils/quizz.ts), jouables une fois validées
 export type QuizzQuestionsTable = {
@@ -520,6 +529,7 @@ export type DB = {
     ad_rewards: AdRewardsTable;
     advent_openings: AdventOpeningsTable;
     season_progress: SeasonProgressTable;
+    season_level_progress: SeasonLevelProgressTable;
     quizz_questions: QuizzQuestionsTable;
     quizz_themes: QuizzThemesTable;
     quizz_duels: QuizzDuelsTable;

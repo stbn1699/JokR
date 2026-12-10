@@ -12,12 +12,16 @@ import {randomUUID} from "node:crypto";
  * (à remplacer par une table si besoin de persistance ou de plusieurs instances).
  */
 
+export type SeasonLevelRef = { id: string; slot: number };
+
 export type StoredPuzzle<P> = {
     puzzle: P;
     // Date du défi du jour si la partie en est un (AAAA-MM-JJ), sinon absent
     daily?: string;
     // Numéro du niveau si la partie en est un (mode Niveaux), sinon absent
     level?: number;
+    // Niveau de saison si la partie en est un (voir utils/seasonLevels.ts), sinon absent
+    season?: SeasonLevelRef;
     cluesCount: number;
     createdAt: number;
 };
@@ -32,7 +36,7 @@ export class PuzzleStore<P> {
     private finished = new Map<string, StoredPuzzle<P> & { finishedAt: number }>();
 
     // cluesCount : nombre de chiffres donnés au départ (sert au calcul de l'XP)
-    create(puzzle: P, cluesCount: number, options: { daily?: string; level?: number } = {}): string {
+    create(puzzle: P, cluesCount: number, options: { daily?: string; level?: number; season?: SeasonLevelRef } = {}): string {
         this.purgeExpired();
         // Map garde l'ordre d'insertion : on supprime la plus ancienne si on est plein
         if (this.games.size >= MAX_GAMES) {

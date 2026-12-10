@@ -16,9 +16,15 @@ import type {Victory} from "../PuzzleUI/useGameFlow.ts";
 import {levelName, worldOpenedBy} from "./worlds.ts";
 import {LessonDonePopup} from "./LessonFrame.tsx";
 import {confetti} from "../Confetti/Confetti.tsx";
+import {SEASON_LEVELS_PATH} from "./levelTarget.ts";
+import {SEASON_PATH} from "../../Services/season.service.ts";
+import {BOSS_CHEST_CREDITS} from "../../../backend/src/utils/seasonLevels.ts";
 
-// Numéro du niveau joué, et nombre de niveaux / du tutoriel (null tant qu'inconnus)
-export type LevelInfo = { count: number | null; tutorial: number | null };
+// Niveau de saison joué (voir backend/src/utils/seasonLevels.ts) : sa place, son monde, et si c'est le boss
+export type SeasonLevelInfo = { id: string; slot: number; world: number; index: number; boss: boolean };
+
+// Numéro du niveau joué, et nombre de niveaux / du tutoriel (null tant qu'inconnus) ; season : niveau de saison
+export type LevelInfo = { count: number | null; tutorial: number | null; season?: SeasonLevelInfo };
 
 type Props = {
     gameCode: string;
@@ -43,14 +49,32 @@ export default function LevelVictory({gameCode, gameName, playName, level, info,
     const tutorialDone = lesson && level === tutorial;
 
     useEffect(() => {
-        if (victory && !isLoggedIn) rememberGuestLevel(gameCode, level);
-    }, [victory, isLoggedIn, gameCode, level]);
+        if (victory && !isLoggedIn && !info?.season) rememberGuestLevel(gameCode, level);
+    }, [victory, isLoggedIn, gameCode, level, info?.season]);
 
     useEffect(() => {
         if (victory && lesson) confetti();
     }, [victory, lesson]);
 
     if (!victory) return null;
+    // niveau de saison : retour à la carte des niveaux de saison ; le boss rapporte double, plus le coffre
+    const season = info?.season;
+    if (season) {
+        const firstWin = victory.xpAwarded !== undefined;
+        return (
+            <SuccessPopup gameName={gameName} gameCode={gameCode} xpAwarded={victory.xpAwarded} creditsAwarded={victory.creditsAwarded}
+                          rewardMultiplier={season.boss ? 2 : 1} streak={victory.streak} before={victory.before}
+                          durationMs={victory.durationMs} personalBest={victory.personalBest}
+                          title={season.boss ? `Boss du monde ${season.world} battu !` : `Monde ${season.world} - Niveau ${season.index} réussi !`}
+                          subtitle={season.boss && firstWin
+                              ? `Gains doublés et un coffre de ${BOSS_CHEST_CREDITS} crédits.${season.world < 10 ? ` Le monde ${season.world + 1} est ouvert !` : ""}`
+                              : "Bien joué, la grille est résolue."}
+                          noXpNote={adminMode ? "Mode admin : rien n'est enregistré." : "Niveau déjà réussi : l'XP et les crédits ne sont donnés qu'à la première réussite."}
+                          onNewGame={() => navigate(SEASON_LEVELS_PATH, {state: {from: season.slot}})}
+                          newGameLabel="Niveaux de saison"
+                          back={{to: SEASON_PATH, label: "Passe de saison", short: "Passe"}}/>
+        );
+    }
     if (lesson) {
         return <LessonDonePopup gameCode={gameCode} playName={playName ?? `à ${gameName}`} level={level} tutorial={tutorial}
                                 xp={victory.xpAwarded} tutorialDone={tutorialDone}/>;

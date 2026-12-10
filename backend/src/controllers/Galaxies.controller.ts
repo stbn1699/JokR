@@ -1,4 +1,5 @@
 import type {Request, Response} from "express";
+import {recordStoredLevelWin} from "../services/levelWin.js";
 import {asyncHandler} from "../AsyncRouteHandlerMiddleware.js";
 import {galaxiesLimits, type GalaxiesService} from "../services/Galaxies.service.js";
 import type {PuzzleStore} from "../services/PuzzleStore.js";
@@ -10,7 +11,6 @@ import type {GalaxiesPuzzle} from "../utils/galaxies.js";
 import {routeParam} from "../utils/validation.js";
 import {tracker} from "../services/tracker.js";
 import type {LevelsRepository} from "../repository/Levels.repository.js";
-import {levelGame} from "../utils/levels.js";
 
 const GAME_CODE = "GALAXIES";
 
@@ -109,20 +109,12 @@ export function createGalaxiesController(
             }
 
             // Mode Niveaux : réussite enregistrée ; un niveau déjà réussi ne rapporte plus rien
-            if (game.level) {
-                const {first} = await levels.complete(userId, GAME_CODE, game.level, durationMs);
-                const level = {level: game.level, first, tutorialDone: first && game.level === levelGame(GAME_CODE)?.tutorial};
-                if (!first) {
-                    res.status(200).json({status: "ok", data: {xp: undefined, durationMs, level}});
-                    return;
-                }
-                const baseXp = await gamesService.getBaseXp(GAME_CODE) ?? 0;
-                const xp = service.computeXp(baseXp, game.puzzle.width, game.cluesCount);
-                const credits = service.computeCredits(game.puzzle.width, game.cluesCount);
-                const {personalBest, xp: xpWon, credits: creditsWon, streak} = await progressionService.recordWin(userId, GAME_CODE, xp, {
-                    gridSize: game.puzzle.width, emptyCells: game.cluesCount, durationMs,
-                }, credits);
-                res.status(200).json({status: "ok", data: {xp: xpWon, credits: creditsWon, rewardMultiplier: 1, durationMs, personalBest, streak, level}});
+            if (game.level || game.season) {
+                const data = await recordStoredLevelWin(levels, progressionService, GAME_CODE, game, userId, durationMs, async () => {
+                    const baseXp = await gamesService.getBaseXp(GAME_CODE) ?? 0;
+                    return {xp: service.computeXp(baseXp, game.puzzle.width, game.cluesCount), credits: service.computeCredits(game.puzzle.width, game.cluesCount), gridSize: game.puzzle.width, emptyCells: game.cluesCount};
+                });
+                res.status(200).json({status: "ok", data});
                 return;
             }
 

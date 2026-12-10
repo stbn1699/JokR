@@ -69,6 +69,8 @@ import CustomizePage from "./Components/Customize/CustomizePage.tsx";
 import AdventPage from "./Components/Advent/AdventPage.tsx";
 import {ADVENT_PATH} from "./Services/advent.service.ts";
 import SeasonPage from "./Components/Season/SeasonPage.tsx";
+import SeasonLevelsMap from "./Components/Season/SeasonLevelsMap.tsx";
+import SeasonLevelPlay from "./Components/Season/SeasonLevelPlay.tsx";
 import {SEASON_PATH} from "./Services/season.service.ts";
 import SiteBackground from "./Components/Shop/SiteBackground.tsx";
 import FeedbackButton from "./Components/Feedback/FeedbackButton.tsx";
@@ -148,6 +150,8 @@ function App() {
                 <Route path="/confidentialite" element={<PrivacyPage/>}/>
                 <Route path={ADVENT_PATH} element={<AdventPage/>}/>
                 <Route path={SEASON_PATH} element={<SeasonPage/>}/>
+                <Route path={`${SEASON_PATH}/niveaux`} element={<SeasonLevelsMap/>}/>
+                <Route path={`${SEASON_PATH}/niveaux/:slot`} element={<SeasonLevelPlay/>}/>
                 <Route path="/hasard" element={<Hasard/>}/>
                 <Route path="/hasard/plinko" element={<PlinkoPage/>}/>
                 <Route path="/hasard/roulette" element={<RoulettePage/>}/>

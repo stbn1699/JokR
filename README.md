@@ -284,18 +284,26 @@ update users set is_admin = false where username = 'pseudo';  -- retirer
   de cases à remplir proposée pour la taille). Ils serviront à miser sur les jeux de hasard.
   Calcul dans `backend/src/utils/credits.ts`.
 - **Niveaux** : le niveau du compte (jamais remis à zéro) donne le contour de l'icône de profil. Passer du
-  niveau `n` au suivant demande `100 + 108 × n` XP. Pour un joueur régulier (~600 XP par jour) : niveau 10
-  en ~10 jours, niveau 50 en ~7,5 mois, niveau 100 en ~2,5 ans. Les niveaux par jeu gardent l'ancienne
+  niveau `n` au suivant demande `100 + 17 × n²` XP : rapide au début, très dure à la fin. Les joueurs les
+  plus assidus (~6 000 XP par jour) atteignent le niveau 100 en ~2,5 ans ; un joueur du quotidien (~600 XP
+  par jour) le niveau 10 en ~10 jours et le 20 en ~2,5 mois. Les niveaux par jeu gardent l'ancienne
   courbe, `ceil(2050 × (1 − e^(−n/20)))` (elle se stabilise vers 2 050 XP par niveau).
   Les formules sont dans `backend/src/utils/leveling.ts` et `src/Services/leveling.ts`. Au passage à cette
   courbe (migration 1.0.84), le niveau de chaque compte a été recalculé à partir de toute son XP.
 - **Saisons** : trois mois chacune (Hiver : 1er décembre → 28 février). Toute l'XP gagnée fait aussi monter
   le niveau de saison (500 XP par niveau, jusqu'au 100, table `season_progress`), qui repart à 1 à la saison
   suivante. Il donne le numéro et la couleur de la pastille de l'icône : une teinte tous les 10 niveaux.
-  Chaque niveau de saison donne une récompense, remise tout de suite (passe de saison, page `/saison`) : 25 crédits,
-  un tour de roue en plus aux niveaux 5, 15 … 95 (`users.bonus_spins`, utilisés une fois les tours du jour faits),
-  et un objet de la saison tous les 10 niveaux (il se gagne, il ne s'achète pas ; déjà possédé : 150 crédits),
-  plus 1 000 crédits au niveau 100. `season_progress.rewarded_level` retient le dernier niveau récompensé.
+  Chaque niveau de saison donne une récompense, remise tout de suite (passe de saison façon passe de combat, page
+  `/saison`), de plus en plus grosse à chaque dizaine : crédits, coffres de crédits, un peu d'XP du compte, tickets
+  de la loterie de la semaine (`lottery_bonus_tickets`, source `season`), tours de roue en plus (`users.bonus_spins`,
+  utilisés une fois les tours du jour faits), et un objet de la saison tous les 10 niveaux (il se gagne, il ne
+  s'achète pas ; déjà possédé : 150 crédits), plus 2 000 crédits au niveau 100. Chaque niveau a une rareté (commune
+  à mythique). Barème dans `seasonReward` ; `season_progress.rewarded_level` retient le dernier niveau récompensé.
+  Niveaux de saison (`/saison/niveaux`) : 10 mondes de 20 niveaux, un niveau de chacun des 19 jeux puis un boss
+  (à faire dans l'ordre : chaque niveau s'ouvre après le précédent, les suivants restent cachés ; le boss rapporte
+  double plus un coffre de 100 crédits et ouvre le monde suivant).
+  Les grilles sont tirées dans les banques du mode Niveaux, du premier dixième (monde 1) au dernier (monde 10),
+  avec un tirage propre à chaque saison (`backend/src/utils/seasonLevels.ts`, table `season_level_progress`).
   Règles dans `backend/src/utils/seasons.ts`, plan complet dans `docs/plan-saisons.md`.
 - **Statistiques** : chaque partie lancée est enregistrée dans `game_sessions` (invités compris) : jeu, mode
   (libre, défi du jour, défi rejoué), joueur, appareil (lu dans le User-Agent), réglages, début, fin,

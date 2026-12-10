@@ -8,7 +8,7 @@ import {DAILY_REWARD_MULTIPLIER} from "../../Services/dailyGames.ts";
 import {levelsService} from "../../Services/levels.service.ts";
 import LevelVictory, {type LevelInfo} from "../Levels/LevelVictory.tsx";
 import {LessonTop} from "../Levels/LessonFrame.tsx";
-import {levelName} from "../Levels/worlds.ts";
+import {levelLabel, levelMapName, levelMapPath, levelSaveKey} from "../Levels/levelTarget.ts";
 import type {Victory} from "./useGameFlow.ts";
 
 // Props des jeux qui ont des défis : défi du jour, défi d'un jour passé rejoué (AAAA-MM-JJ), défi d'un·e ami·e,
@@ -45,7 +45,7 @@ export function useGridChallenge<Saved extends { gameId: string }, Grid>(options
     const navigate = useNavigate();
     const challenge = daily || replayDate !== undefined || challengeId !== undefined || level !== undefined;
     // sauvegardes séparées : on peut avoir une partie libre et un défi en cours en parallèle
-    const saveKey = level ? `${code}:level:${level}` : challengeId ? `${code}:challenge:${challengeId}`
+    const saveKey = level ? levelSaveKey(code, level, levelInfo) : challengeId ? `${code}:challenge:${challengeId}`
         : replayDate ? `${code}:replay:${replayDate}` : daily ? `${code}:daily` : code;
     // leçon du tutoriel guidé : « Leçon 2/3 · titre »
     const tutorial = levelInfo?.tutorial ?? null;
@@ -57,19 +57,19 @@ export function useGridChallenge<Saved extends { gameId: string }, Grid>(options
         saveKey,
         fetchStatus: options.fetchStatus,
         emptySave: options.emptySave,
-        start: level ? () => levelsService.start<Grid>(code, level)
+        start: level ? () => levelsService.start<Grid>(code, level, levelInfo)
             : challengeId ? () => challengeService.start<Grid>(challengeId)
             : replayDate ? () => dailyService.replay<Grid>(code, replayDate) : undefined,
         onLoad: options.onLoad,
     });
 
-    const toolbarLabel: ReactNode = level !== undefined ? (lesson ? `Leçon ${level}/${tutorial}` : levelName(level)) : daily ? <>Défi du jour <span className="daily-x2">×{DAILY_REWARD_MULTIPLIER}</span></>
+    const toolbarLabel: ReactNode = level !== undefined ? (lesson ? `Leçon ${level}/${tutorial}` : levelLabel(level, levelInfo)) : daily ? <>Défi du jour <span className="daily-x2">×{DAILY_REWARD_MULTIPLIER}</span></>
         : replayDate ? `Défi du ${formatDailyDate(replayDate)}` : challengeId ? "Défi d'un·e ami·e" : undefined;
 
     const banner: ReactNode = lesson ? (
         <LessonTop gameCode={code} level={level} tutorial={tutorial} title={options.lessonTitles?.[level - 1] ?? ""}/>
     ) : level !== undefined ? (
-        <p className="daily-label level-label"><Link to={`/niveaux/${code}`}>Niveaux</Link> · {levelName(level)}</p>
+        <p className="daily-label level-label"><Link to={levelMapPath(code, levelInfo)}>{levelMapName(levelInfo)}</Link> · {levelLabel(level, levelInfo)}</p>
     ) : daily ? (
         <p className="daily-label">
             Défi du jour{dailyGame.date ? ` · ${formatDailyDate(dailyGame.date)}` : ""}

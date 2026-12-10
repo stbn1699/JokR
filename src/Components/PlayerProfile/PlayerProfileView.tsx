@@ -11,10 +11,12 @@ import "../UserSection/Profile/Profile.scss";
 import "./PlayerProfile.scss";
 import {type ReactNode, useEffect, useState} from "react";
 import {Link} from "react-router-dom";
-import {FaCalendarDay, FaCoins, FaLock, FaMedal, FaTrophy} from "react-icons/fa";
+import {FaCalendarDay, FaCoins, FaLock, FaMedal, FaMountain, FaSnowflake, FaTrophy} from "react-icons/fa";
 import {type PlayerProfile, playerService} from "../../Services/player.service.ts";
 import {xpToNextLevel} from "../../Services/leveling.ts";
-import {currentSeason} from "../../Services/seasons.ts";
+import {currentSeason, seasonBadge} from "../../Services/seasons.ts";
+import {seasonById} from "../../../backend/src/utils/seasons.ts";
+import {SEASON_LEVEL_COUNT} from "../../../backend/src/utils/seasonLevels.ts";
 import {formatDuration} from "../../Services/format.ts";
 import {ApiError} from "../../api/api.ts";
 import type {Privacy} from "../../Models/user.model.ts";
@@ -109,6 +111,28 @@ export default function PlayerProfileView({username, privacy, avatarAction, back
                     )}
                 </div>
             </div>
+
+            {/* Saisons jouées : niveau atteint (aux couleurs de la saison), et un badge doré pour les 200 niveaux réussis */}
+            {shown.seasons.length > 0 && (
+                <ul className="profile-seasons" aria-label="Saisons">
+                    {shown.seasons.map(s => {
+                        const shade = seasonBadge(s.level, seasonById(s.id));
+                        return (
+                            <li key={s.id} className="profile-season-group">
+                                <span className="profile-season" style={shade ? {background: shade.bg, color: shade.ink} : undefined}
+                                      title={`Saison ${s.name} ${s.year} : niveau ${s.level} · ${s.levelsDone} / ${SEASON_LEVEL_COUNT} niveaux de saison`}>
+                                    <FaSnowflake aria-hidden/> {s.name} {s.year} · niveau {s.level}
+                                </span>
+                                {s.completed && (
+                                    <span className="profile-season completed" title={`Les ${SEASON_LEVEL_COUNT} niveaux de la saison ${s.name} ${s.year} réussis`}>
+                                        <FaMountain aria-hidden/> {SEASON_LEVEL_COUNT} niveaux · {s.name} {s.year}
+                                    </span>
+                                )}
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
 
             {/* Autre joueur, visiteur connecté : demande d'ami, acceptation, retrait */}
             {!shown.isOwner && shown.friendship !== null && <FriendButton username={shown.username} initial={shown.friendship}/>}

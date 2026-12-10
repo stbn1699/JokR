@@ -1,7 +1,7 @@
 // Mêmes courbes que le backend (voir backend/src/utils/leveling.ts).
-// Niveau du compte : XP nécessaire pour passer au niveau suivant (100 + 108 × niveau)
+// Niveau du compte : XP nécessaire pour passer au niveau suivant (100 + 17 × niveau²)
 export function xpToNextLevel(level: number): number {
-    return 100 + 108 * level;
+    return 100 + 17 * level * level;
 }
 
 // Niveau par jeu : l'ancienne courbe, qui se stabilise vers ~2050 XP par niveau

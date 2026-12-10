@@ -6,18 +6,17 @@ const totalTo = (level: number, cost: (level: number) => number) =>
     Array.from({length: level - 1}, (_, i) => cost(i + 1)).reduce((a, b) => a + b, 0);
 
 describe("accountXpToNext", () => {
-    it("suit la formule 100 + 108 × niveau", () => {
-        expect(accountXpToNext(1)).toBe(208);
-        expect(accountXpToNext(10)).toBe(1180);
-        expect(accountXpToNext(99)).toBe(10792);
+    it("suit la formule 100 + 17 × niveau²", () => {
+        expect(accountXpToNext(1)).toBe(117);
+        expect(accountXpToNext(10)).toBe(1800);
+        expect(accountXpToNext(99)).toBe(166717);
     });
 
-    it("tient le rythme visé à ~600 XP par jour : niveau 10 en ~10 jours, 50 en ~7,5 mois, 100 en ~2,5 ans", () => {
+    it("tient le rythme visé : niveau 100 en ~2,5 ans à ~6 000 XP par jour, niveau 10 en ~10 jours à ~600 XP par jour", () => {
+        expect(totalTo(100, accountXpToNext) / 6000).toBeGreaterThan(880);
+        expect(totalTo(100, accountXpToNext) / 6000).toBeLessThan(950);
         expect(totalTo(10, accountXpToNext) / 600).toBeLessThan(12);
-        expect(totalTo(50, accountXpToNext) / 600).toBeGreaterThan(210);
-        expect(totalTo(50, accountXpToNext) / 600).toBeLessThan(245);
-        expect(totalTo(100, accountXpToNext) / 600).toBeGreaterThan(870);
-        expect(totalTo(100, accountXpToNext) / 600).toBeLessThan(950);
+        expect(totalTo(20, accountXpToNext) / 600).toBeLessThan(80);
     });
 });
 
@@ -39,13 +38,13 @@ describe("gameXpToNext", () => {
 
 describe("addXp", () => {
     it("suit la courbe du compte par défaut", () => {
-        expect(addXp(1, 0, 207)).toEqual({level: 1, xp: 207});
-        expect(addXp(1, 0, 208)).toEqual({level: 2, xp: 0});
+        expect(addXp(1, 0, 116)).toEqual({level: 1, xp: 116});
+        expect(addXp(1, 0, 117)).toEqual({level: 2, xp: 0});
     });
 
     it("enchaîne plusieurs niveaux d'un coup", () => {
-        // 208 (1→2) + 316 (2→3) = 524, il reste 76
-        expect(addXp(1, 0, 600)).toEqual({level: 3, xp: 76});
+        // 117 (1→2) + 168 (2→3) + 253 (3→4) = 538, il reste 62
+        expect(addXp(1, 0, 600)).toEqual({level: 4, xp: 62});
     });
 
     it("suit la courbe d'un jeu si on la donne", () => {

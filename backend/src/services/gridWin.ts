@@ -6,7 +6,7 @@ import {DAILY_REWARD_MULTIPLIER, type DailyService} from "./Daily.service.js";
 import type {StoredPuzzle} from "./PuzzleStore.js";
 import {gridGame, type GridGameCode} from "./gridGames.js";
 import {tracker} from "./tracker.js";
-import {recordLevelWin} from "./levelWin.js";
+import {recordStoredLevelWin} from "./levelWin.js";
 import {LevelsRepository} from "../repository/Levels.repository.js";
 import {createDb} from "../db/kysely.js";
 import {pool} from "../db/pool.js";
@@ -37,8 +37,8 @@ export async function gridWinResult(code: GridGameCode, gameId: string, game: St
     tracker.finished(gameId, durationMs, userId);
     if (!userId) return {xp: undefined, durationMs};
 
-    if (game.level) {
-        return recordLevelWin(levels(), deps.progression, code, game.level, userId, durationMs, async () => {
+    if (game.level || game.season) {
+        return recordStoredLevelWin(levels(), deps.progression, code, game, userId, durationMs, async () => {
             const baseXp = await deps.games.getBaseXp(code) ?? 0;
             return {
                 xp: def.xp(baseXp, game.puzzle, game.cluesCount), credits: def.credits(game.puzzle, game.cluesCount),

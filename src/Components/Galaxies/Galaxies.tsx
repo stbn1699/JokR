@@ -38,7 +38,7 @@ import type {GalaxiesPuzzle} from "../../Models/galaxies.model.ts";
 import {type SavedGalaxies, useGalaxiesGame} from "./useGalaxiesGame.ts";
 import GalaxiesBoard from "./GalaxiesBoard.tsx";
 import GalaxiesSettingsPopup from "./GalaxiesSettingsPopup.tsx";
-import {levelName} from "../Levels/worlds.ts";
+import {levelLabel, levelMapName, levelMapPath, levelSaveKey} from "../Levels/levelTarget.ts";
 
 type GalaxiesProps = {
     // Défi du jour : grille imposée, pas de popup de paramètres
@@ -57,7 +57,7 @@ export default function Galaxies({daily = false, replayDate, challengeId, level,
     // Grille imposée : défi du jour, ou défi d'un jour passé rejoué
     const challenge = daily || replayDate !== undefined || challengeId !== undefined || level !== undefined;
     // Sauvegardes séparées (on peut avoir une partie libre et un défi en cours en parallèle)
-    const saveKey = level ? `GALAXIES:level:${level}` : challengeId ? `GALAXIES:challenge:${challengeId}` : replayDate ? `GALAXIES:replay:${replayDate}` : daily ? "GALAXIES:daily" : "GALAXIES";
+    const saveKey = level ? levelSaveKey("GALAXIES", level, levelInfo) : challengeId ? `GALAXIES:challenge:${challengeId}` : replayDate ? `GALAXIES:replay:${replayDate}` : daily ? "GALAXIES:daily" : "GALAXIES";
     const game = useGalaxiesGame(saveKey);
     const flow = useGameFlow("GALAXIES", challenge);
     const {resumable, dismissResumable} = useResumableGame<SavedGalaxies, GalaxiesPuzzle>(saveKey, galaxiesService.getGame, !challenge);
@@ -67,7 +67,7 @@ export default function Galaxies({daily = false, replayDate, challengeId, level,
         saveKey,
         fetchStatus: galaxiesService.getGame,
         emptySave: gameId => ({gameId, walls: []}),
-        start: level ? () => levelsService.start("GALAXIES", level)
+        start: level ? () => levelsService.start("GALAXIES", level, levelInfo)
             : challengeId ? () => challengeService.start(challengeId)
             : replayDate ? () => dailyService.replay("GALAXIES", replayDate) : undefined,
         onLoad: (puzzle, saved, elapsedMs) => {
@@ -119,7 +119,7 @@ export default function Galaxies({daily = false, replayDate, challengeId, level,
         <div className="puzzle-layout galaxies">
             <GameToolbar
                 gameName="Galaxies"
-                label={level ? levelName(level) : daily ? <>Défi du jour <span className="daily-x2">×{DAILY_REWARD_MULTIPLIER}</span></>
+                label={level ? levelLabel(level, levelInfo) : daily ? <>Défi du jour <span className="daily-x2">×{DAILY_REWARD_MULTIPLIER}</span></>
                     : replayDate ? `Défi du ${formatDailyDate(replayDate)}` : challengeId ? "Défi d'un·e ami·e" : undefined}
                 clock={flow.clock}
                 canUndo={playing && game.canUndo} canRedo={playing && game.canRedo}
@@ -155,7 +155,7 @@ export default function Galaxies({daily = false, replayDate, challengeId, level,
                 {challengeId && <p className="daily-label">Défi d'un·e ami·e · la même grille, à toi de jouer</p>}
                 {level && (
                     <p className="daily-label level-label">
-                        <Link to="/niveaux/GALAXIES">Niveaux</Link> · {levelName(level)}
+                        <Link to={levelMapPath("GALAXIES", levelInfo)}>{levelMapName(levelInfo)}</Link> · {levelLabel(level, levelInfo)}
                     </p>
                 )}
                 <h1 className="title">Galaxies</h1>

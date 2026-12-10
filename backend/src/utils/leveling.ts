@@ -5,16 +5,17 @@
 
 /*
  * Niveau du compte : jamais remis à zéro, il donne le contour de profil (un palier tous les 10 niveaux).
- *   XP pour passer du niveau n au suivant = 100 + 108 × n
- *   niveau 1 → 2 : 208 XP, niveau 10 : 1 180, niveau 50 : 5 500, niveau 99 : 10 792
- * Calibrée pour un joueur régulier (~600 XP par jour) : niveau 10 en ~10 jours, niveau 50 en ~7,5 mois,
- * niveau 100 en ~2,5 ans. À garder identique côté serveur et côté navigateur.
+ *   XP pour passer du niveau n au suivant = 100 + 17 × n²
+ *   niveau 1 → 2 : 117 XP, niveau 10 : 1 800, niveau 50 : 42 600, niveau 99 : 166 717
+ * Rapide au début, très dure à la fin. Calibrée sur les joueurs les plus assidus (~6 000 XP par jour) : niveau 100 en
+ * ~2,5 ans. Un joueur du quotidien (~600 XP par jour) atteint le niveau 10 en ~10 jours et le 20 en ~2,5 mois.
+ * À garder identique côté serveur et côté navigateur (et dans la migration 1.0.84).
  */
 export const ACCOUNT_XP_BASE = 100;
-export const ACCOUNT_XP_STEP = 108;
+export const ACCOUNT_XP_FACTOR = 17;
 
 export function accountXpToNext(level: number): number {
-    return ACCOUNT_XP_BASE + ACCOUNT_XP_STEP * level;
+    return ACCOUNT_XP_BASE + ACCOUNT_XP_FACTOR * level * level;
 }
 
 /*

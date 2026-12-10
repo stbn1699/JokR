@@ -792,3 +792,63 @@
 		}
 	}
 }
+
+// Carte des niveaux de saison (en tête des jeux pendant une saison) : givrée, avec quelques flocons
+.game-list .season-card {
+	--type : #7dd3fc;
+
+	.game {
+		position        : relative;
+		overflow        : hidden;
+		background      : linear-gradient(160deg, #1d4ed8, #0b1638 70%);
+		border-color    : #bae6fd;
+		color           : #f0f9ff;
+		text-decoration : none;
+		box-shadow      : 0 0 0 2px rgba(255, 255, 255, 0.35), 0 0.6rem 1.6rem rgba(56, 189, 248, 0.45);
+
+		&::after {
+			content        : "";
+			position       : absolute;
+			inset          : 0;
+			background     : radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.9) 0 2px, transparent 3px),
+			radial-gradient(circle at 75% 25%, rgba(255, 255, 255, 0.8) 0 2px, transparent 3px),
+			radial-gradient(circle at 40% 60%, rgba(255, 255, 255, 0.6) 0 1.5px, transparent 2.5px),
+			radial-gradient(circle at 85% 70%, rgba(255, 255, 255, 0.7) 0 2px, transparent 3px);
+			background-size: 100% 14rem;
+			pointer-events : none;
+			animation      : season-card-snow 6s linear infinite;
+		}
+	}
+
+	img {
+		width  : 8.5rem;
+		height : 8.5rem;
+		margin : 0 0 0.4rem;
+	}
+
+	.season-card-sub {
+		margin-top : 0.25rem;
+		font-size  : 0.9rem;
+		color      : #bae6fd;
+	}
+}
+
+.game-type.season {
+	--type : #7dd3fc;
+	background : #0b1638;
+}
+
+@keyframes season-card-snow {
+	from {
+		background-position : 0 -14rem;
+	}
+	to {
+		background-position : 0 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.game-list .season-card .game::after {
+		animation : none;
+	}
+}

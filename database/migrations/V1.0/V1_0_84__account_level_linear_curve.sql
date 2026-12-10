@@ -1,9 +1,9 @@
 -- Nouvelle courbe du niveau de compte (voir backend/src/utils/leveling.ts) :
 --   ancienne : XP pour passer du niveau n au suivant = ceil(2050 × (1 − e^(−n / 20)))
---   nouvelle : 100 + 108 × n (niveau 100 en ~2,5 ans au lieu de ~9 mois)
+--   nouvelle : 100 + 17 × n² (niveau 100 en ~2,5 ans pour les plus assidus, au lieu d'~1 mois)
 -- Le niveau de chaque joueur est recalculé à partir de toute l'XP qu'il a gagnée au moment de la mise à jour :
 --   XP totale = somme des anciens coûts des niveaux 1 à (niveau − 1) + XP dans le niveau en cours
---   nouveau niveau = le plus haut niveau L tel que la somme des nouveaux coûts de 1 à L − 1 (100 (L − 1) + 54 L (L − 1))
+--   nouveau niveau = le plus haut niveau L tel que la somme des nouveaux coûts de 1 à L − 1 (100 (L − 1) + 17 (L − 1) L (2L − 1) / 6)
 --   ne dépasse pas l'XP totale ; le reste devient l'XP dans ce niveau.
 -- Les joueurs redescendent donc de niveau (et de contour de profil), sans perdre d'XP.
 -- Les niveaux par jeu (game_stats) gardent l'ancienne courbe : rien à changer pour eux.
@@ -16,12 +16,12 @@ with totals as (
 ),
 levels as (
     select id, total,
-           (select max(l) from generate_series(1, 5000) l where 100::bigint * (l - 1) + 54::bigint * l * (l - 1) <= total) as level
+           (select max(l) from generate_series(1, 1000) l where (100::bigint * (l - 1) + 17::bigint * (l - 1) * l * (2 * l - 1) / 6) <= total) as level
     from totals
 )
 update users u
 set user_level = levels.level,
-    user_xp    = (levels.total - (100::bigint * (levels.level - 1) + 54::bigint * levels.level * (levels.level - 1)))::int
+    user_xp    = (levels.total - (100::bigint * (levels.level - 1) + 17::bigint * (levels.level - 1) * levels.level * (2 * levels.level - 1) / 6))::int
 from levels
 where u.id = levels.id;
 

@@ -1,3 +1,4 @@
+import type {SeasonLevelRef} from "./PuzzleStore.js";
 import {countClues} from "./Sudoku.service.js";
 import {toApiGrid} from "./Binero.service.js";
 import {type BineroGrid, countBineroClues} from "../utils/binero.js";
@@ -25,8 +26,11 @@ export const isPuzzleGame = (code: string): code is PuzzleGameCode => (PUZZLE_GA
 // Range la grille dans la mémoire du jeu. Options : `daily` = date si la partie compte pour le classement du jour,
 // `level` = numéro du niveau (mode Niveaux), `aid` = aide donnée quand elle ne se lit pas dans la grille
 // (ex. numéros donnés en plus au Tracé)
-export function startPuzzle(code: PuzzleGameCode, puzzle: unknown, {daily, level, aid = 0}: { daily?: string; level?: number; aid?: number } = {}): { gameId: string; grid: unknown } {
-    const options = {...(daily ? {daily} : {}), ...(level ? {level} : {})};
+// `season` = niveau de saison (voir utils/seasonLevels.ts)
+export function startPuzzle(code: PuzzleGameCode, puzzle: unknown, {daily, level, season, aid = 0}: {
+    daily?: string; level?: number; season?: SeasonLevelRef; aid?: number;
+} = {}): { gameId: string; grid: unknown } {
+    const options = {...(daily ? {daily} : {}), ...(level ? {level} : {}), ...(season ? {season} : {})};
     if (isGridGame(code)) {
         // aide = valeur du curseur de la partie libre
         const game = gridGame(code);

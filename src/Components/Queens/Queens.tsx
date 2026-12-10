@@ -35,9 +35,8 @@ import {dailyService, formatDailyDate} from "../../Services/daily.service.ts";
 import {challengeService} from "../../Services/challenge.service.ts";
 import {DAILY_REWARD_MULTIPLIER} from "../../Services/dailyGames.ts";
 import {Link, useNavigate} from "react-router-dom";
-import {useEffect, useState} from "react";
-import {useAuth} from "../../Context/authContext.ts";
-import {levelsService, rememberGuestLevel} from "../../Services/levels.service.ts";
+import {useState} from "react";
+import {levelsService} from "../../Services/levels.service.ts";
 import LevelTour, {type TourStep} from "../Levels/LevelTour.tsx";
 import "../Levels/Levels.scss";
 import {queensService} from "../../Services/queens.service.ts";
@@ -46,7 +45,8 @@ import {type SavedQueens, useQueensGame} from "./useQueensGame.ts";
 import {autoCrossCells, QUEEN, queensConflicts} from "./queensRules.ts";
 import QueensBoard from "./QueensBoard.tsx";
 import QueensSettingsPopup from "./QueensSettingsPopup.tsx";
-import {worldOpenedBy, levelName} from "../Levels/worlds.ts";
+import LevelVictory, {type LevelInfo} from "../Levels/LevelVictory.tsx";
+import {levelLabel, levelMapName, levelMapPath, levelSaveKey} from "../Levels/levelTarget.ts";
 
 // Visite de l'écran de jeu (premier niveau après le tutoriel)
 const TOUR_KEY = "jokr:levels:QUEENS:tour";
@@ -80,12 +80,11 @@ type QueensProps = {
     challengeId?: string;
     // Mode Niveaux : numéro du niveau, et nombre de niveaux / du tutoriel (null tant qu'inconnus)
     level?: number;
-    levelInfo?: { count: number | null; tutorial: number | null };
+    levelInfo?: LevelInfo;
 };
 
 export default function Queens({daily = false, replayDate, challengeId, level, levelInfo}: QueensProps) {
     const navigate = useNavigate();
-    const {isLoggedIn, adminMode} = useAuth();
     // Visite de l'écran : au premier niveau après le tutoriel, une seule fois (retenue dans le navigateur)
     const [touring, setTouring] = useState(() => level !== undefined && levelInfo?.tutorial !== null
         && levelInfo?.tutorial !== undefined && level === levelInfo.tutorial + 1 && !tourSeen());
@@ -96,7 +95,7 @@ export default function Queens({daily = false, replayDate, challengeId, level, l
     // Grille imposée : défi du jour, défi d'un jour passé rejoué, défi d'un·e ami·e ou niveau
     const challenge = daily || replayDate !== undefined || challengeId !== undefined || level !== undefined;
     // Sauvegardes séparées (on peut avoir une partie libre et un défi en cours en parallèle)
-    const saveKey = level ? `QUEENS:level:${level}` : challengeId ? `QUEENS:challenge:${challengeId}` : replayDate ? `QUEENS:replay:${replayDate}` : daily ? "QUEENS:daily" : "QUEENS";
+    const saveKey = level ? levelSaveKey("QUEENS", level, levelInfo) : challengeId ? `QUEENS:challenge:${challengeId}` : replayDate ? `QUEENS:replay:${replayDate}` : daily ? "QUEENS:daily" : "QUEENS";
     const game = useQueensGame(saveKey);
     const flow = useGameFlow("QUEENS", challenge);
     const {resumable, dismissResumable} = useResumableGame<SavedQueens, QueensPuzzle>(saveKey, queensService.getGame, !challenge);
@@ -107,7 +106,7 @@ export default function Queens({daily = false, replayDate, challengeId, level, l
         saveKey,
         fetchStatus: queensService.getGame,
         emptySave: gameId => ({gameId, marks: []}),
-        start: level ? () => levelsService.start("QUEENS", level)
+        start: level ? () => levelsService.start("QUEENS", level, levelInfo)
             : challengeId ? () => challengeService.start(challengeId)
             : replayDate ? () => dailyService.replay("QUEENS", replayDate) : undefined,
         onLoad: (puzzle, saved, elapsedMs) => {
@@ -126,13 +125,6 @@ export default function Queens({daily = false, replayDate, challengeId, level, l
         [autoCross, game.marks, game.puzzle]);
     const placed = game.marks.filter(m => m === QUEEN).length;
 
-    // Mode Niveaux : fin de partie (invité : progression gardée dans ce navigateur)
-    const isLastLevel = level !== undefined && levelInfo?.count !== null && levelInfo?.count !== undefined && level >= levelInfo.count;
-    // dernier niveau d'un monde : pas de « Niveau suivant », on part fêter le nouveau monde sur la carte
-    const worldOpened = level === undefined ? null : worldOpenedBy(level, levelInfo?.count);
-    useEffect(() => {
-        if (level && flow.victory && !isLoggedIn) rememberGuestLevel("QUEENS", level);
-    }, [level, flow.victory, isLoggedIn]);
     const total = game.puzzle?.size ?? 0;
 
     // Toutes les dames bien placées : validé tout seul
@@ -168,7 +160,7 @@ export default function Queens({daily = false, replayDate, challengeId, level, l
         <div className="puzzle-layout queens">
             <GameToolbar
                 gameName="Queens"
-                label={level ? levelName(level) : daily ? <>Défi du jour <span className="daily-x2">×{DAILY_REWARD_MULTIPLIER}</span></>
+                label={level ? levelLabel(level, levelInfo) : daily ? <>Défi du jour <span className="daily-x2">×{DAILY_REWARD_MULTIPLIER}</span></>
                     : replayDate ? `Défi du ${formatDailyDate(replayDate)}` : challengeId ? "Défi d'un·e ami·e" : undefined}
                 clock={flow.clock}
                 canUndo={playing && game.canUndo} canRedo={playing && game.canRedo}
@@ -208,7 +200,7 @@ export default function Queens({daily = false, replayDate, challengeId, level, l
                 {challengeId && <p className="daily-label">Défi d'un·e ami·e · la même grille, à toi de jouer</p>}
                 {level && (
                     <p className="daily-label level-label">
-                        <Link to="/niveaux/QUEENS">Niveaux</Link> · {levelName(level)}
+                        <Link to={levelMapPath("QUEENS", levelInfo)}>{levelMapName(levelInfo)}</Link> · {levelLabel(level, levelInfo)}
                     </p>
                 )}
                 <h1 className="title">Queens</h1>
@@ -259,20 +251,7 @@ export default function Queens({daily = false, replayDate, challengeId, level, l
 
             {dailyGame.done && !level && <DailyDonePopup gameCode="QUEENS" gameName="Queens" result={dailyGame.done}/>}
 
-            {flow.victory && level !== undefined && (
-                <SuccessPopup gameName="Queens" gameCode="QUEENS" xpAwarded={flow.victory.xpAwarded} creditsAwarded={flow.victory.creditsAwarded}
-                              rewardMultiplier={1} streak={flow.victory.streak} before={flow.victory.before}
-                              durationMs={flow.victory.durationMs} personalBest={flow.victory.personalBest}
-                              title={`${levelName(level)} réussi !`}
-                              subtitle="Bien joué, la grille est résolue."
-                              noXpNote={adminMode ? "Mode admin : rien n'est enregistré." : isLoggedIn ? "Niveau déjà réussi : l'XP et les crédits ne sont donnés qu'à la première réussite." : undefined}
-                              onNewGame={isLastLevel ? () => navigate("/niveaux/QUEENS")
-                                  : worldOpened !== null ? () => navigate("/niveaux/QUEENS", {state: {worldOpened}})
-                                      : () => navigate(`/niveaux/QUEENS/${level + 1}`)}
-                              newGameLabel={isLastLevel ? "Carte des niveaux" : worldOpened !== null ? "Monde suivant" : "Niveau suivant"}
-                              extraAction={isLastLevel ? {label: "Grille aléatoire", onClick: () => navigate("/playgame/QUEENS")} : undefined}
-                              back={{to: "/niveaux/QUEENS", label: "Carte des niveaux", short: "Carte"}}/>
-            )}
+            {level !== undefined && <LevelVictory gameCode="QUEENS" gameName="Queens" level={level} info={levelInfo} victory={flow.victory}/>}
 
             {flow.victory && level === undefined && (
                 <SuccessPopup gameName="Queens" gameCode="QUEENS" xpAwarded={flow.victory.xpAwarded} creditsAwarded={flow.victory.creditsAwarded}

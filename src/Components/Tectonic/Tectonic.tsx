@@ -42,7 +42,7 @@ import {type SavedTectonic, useTectonicGame} from "./useTectonicGame.ts";
 import {expectedCounts, regionSizes, tectonicConflicts} from "./tectonicRules.ts";
 import TectonicGrid from "./TectonicGrid.tsx";
 import TectonicSettingsPopup from "./TectonicSettingsPopup.tsx";
-import {levelName} from "../Levels/worlds.ts";
+import {levelLabel, levelMapName, levelMapPath, levelSaveKey} from "../Levels/levelTarget.ts";
 
 type TectonicProps = {
     // Défi du jour : grille imposée, pas de popup de paramètres
@@ -61,7 +61,7 @@ export default function Tectonic({daily = false, replayDate, challengeId, level,
     // Grille imposée : défi du jour, ou défi d'un jour passé rejoué
     const challenge = daily || replayDate !== undefined || challengeId !== undefined || level !== undefined;
     // Sauvegardes séparées (on peut avoir une partie libre et un défi en cours en parallèle)
-    const saveKey = level ? `TECTONIC:level:${level}` : challengeId ? `TECTONIC:challenge:${challengeId}` : replayDate ? `TECTONIC:replay:${replayDate}` : daily ? "TECTONIC:daily" : "TECTONIC";
+    const saveKey = level ? levelSaveKey("TECTONIC", level, levelInfo) : challengeId ? `TECTONIC:challenge:${challengeId}` : replayDate ? `TECTONIC:replay:${replayDate}` : daily ? "TECTONIC:daily" : "TECTONIC";
     const game = useTectonicGame(saveKey);
     const flow = useGameFlow("TECTONIC", challenge);
     const {resumable, dismissResumable} = useResumableGame<SavedTectonic, TectonicPuzzle>(saveKey, tectonicService.getGame, !challenge);
@@ -71,7 +71,7 @@ export default function Tectonic({daily = false, replayDate, challengeId, level,
         saveKey,
         fetchStatus: tectonicService.getGame,
         emptySave: gameId => ({gameId, values: []}),
-        start: level ? () => levelsService.start("TECTONIC", level)
+        start: level ? () => levelsService.start("TECTONIC", level, levelInfo)
             : challengeId ? () => challengeService.start(challengeId)
             : replayDate ? () => dailyService.replay("TECTONIC", replayDate) : undefined,
         onLoad: (puzzle, saved, elapsedMs) => {
@@ -155,7 +155,7 @@ export default function Tectonic({daily = false, replayDate, challengeId, level,
         <div className="puzzle-layout tectonic">
             <GameToolbar
                 gameName="Tectonic"
-                label={level ? levelName(level) : daily ? <>Défi du jour <span className="daily-x2">×{DAILY_REWARD_MULTIPLIER}</span></>
+                label={level ? levelLabel(level, levelInfo) : daily ? <>Défi du jour <span className="daily-x2">×{DAILY_REWARD_MULTIPLIER}</span></>
                     : replayDate ? `Défi du ${formatDailyDate(replayDate)}` : challengeId ? "Défi d'un·e ami·e" : undefined}
                 clock={flow.clock}
                 canUndo={playing && game.canUndo} canRedo={playing && game.canRedo}
@@ -186,7 +186,7 @@ export default function Tectonic({daily = false, replayDate, challengeId, level,
                 {challengeId && <p className="daily-label">Défi d'un·e ami·e · la même grille, à toi de jouer</p>}
                 {level && (
                     <p className="daily-label level-label">
-                        <Link to="/niveaux/TECTONIC">Niveaux</Link> · {levelName(level)}
+                        <Link to={levelMapPath("TECTONIC", levelInfo)}>{levelMapName(levelInfo)}</Link> · {levelLabel(level, levelInfo)}
                     </p>
                 )}
                 <h1 className="title">Tectonic</h1>

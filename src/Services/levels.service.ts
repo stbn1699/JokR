@@ -50,8 +50,10 @@ export const levelsService = {
         return api<LevelsOverview>(`/levels/${encodeURIComponent(gameCode)}`, {method: "GET"}, signal);
     },
 
-    // Commence un niveau : même forme qu'un défi du jour (la page de jeu le charge de la même façon)
-    start<Grid>(gameCode: string, level: number): Promise<DailyStart<Grid>> {
+    // Commence un niveau : même forme qu'un défi du jour (la page de jeu le charge de la même façon) ;
+    // un niveau de saison (info.season) se commence par sa place dans la saison
+    start<Grid>(gameCode: string, level: number, info?: { season?: { slot: number } }): Promise<DailyStart<Grid>> {
+        if (info?.season) return api<DailyStart<Grid>>(`/seasons/levels/${info.season.slot}/start`, {method: "POST"});
         return api<DailyStart<Grid>>(`/levels/${encodeURIComponent(gameCode)}/${level}/start`, {method: "POST"});
     },
 };

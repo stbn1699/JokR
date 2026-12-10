@@ -1,0 +1,26 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+<clipPath id="hiver-clip"><rect width="512" height="512" rx="50"/></clipPath>
+<g clip-path="url(#hiver-clip)">
+<rect width="512" height="512" rx="50" fill="#1E3A8A"/>
+<rect y="0" width="512" height="300" fill="#88C9FF"/>
+<path d="M-10 330 L150 150 L250 262 L340 170 L522 360 L522 522 L-10 522 Z" fill="#FFFFFF" stroke="black" stroke-width="10" stroke-linejoin="round"/>
+<path d="M150 150 L105 200 L128 196 L150 222 L172 194 L196 200 Z" fill="#88C9FF" stroke="black" stroke-width="6" stroke-linejoin="round"/>
+<path d="M340 170 L300 212 L322 208 L340 230 L360 206 L382 212 Z" fill="#88C9FF" stroke="black" stroke-width="6" stroke-linejoin="round"/>
+<path d="M-10 420 L120 360 L250 410 L380 350 L522 400 L522 522 L-10 522 Z" fill="#FFDF88" stroke="black" stroke-width="10" stroke-linejoin="round"/>
+<rect x="196" y="424" width="40" height="40" fill="#88FFB0" stroke="black" stroke-width="6"/>
+<rect x="236" y="424" width="40" height="40" fill="#FF88C9" stroke="black" stroke-width="6"/>
+<rect x="276" y="424" width="40" height="40" fill="#88C9FF" stroke="black" stroke-width="6"/>
+<g transform="translate(400 92)" stroke="black" stroke-width="10" stroke-linecap="round">
+<path d="M0 -62 V62 M-54 -31 L54 31 M-54 31 L54 -31"/>
+<path d="M-16 -50 L0 -34 L16 -50 M-16 50 L0 34 L16 50" stroke-width="7"/>
+<path d="M-51 -12 L-30 -17 L-35 -38 M51 12 L30 17 L35 38 M-51 12 L-30 17 L-35 38 M51 -12 L30 -17 L35 -38" stroke-width="7"/>
+</g>
+<g fill="white" stroke="black" stroke-width="4">
+<circle cx="70" cy="70" r="12"/>
+<circle cx="250" cy="60" r="9"/>
+<circle cx="190" cy="105" r="7"/>
+<circle cx="460" cy="230" r="8"/>
+</g>
+</g>
+<rect x="1.5" y="1.5" width="509" height="509" rx="49" stroke="black" stroke-width="3"/>
+</svg>

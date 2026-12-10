@@ -25,6 +25,16 @@ export interface PlayerStats {
     daily: { completions: number; firsts: number };
 }
 
+// Badge d'une saison : niveau de saison atteint ; completed : les 200 niveaux de saison réussis
+export interface SeasonBadge {
+    id: string;
+    name: string;
+    year: number;
+    level: number;
+    levelsDone: number;
+    completed: boolean;
+}
+
 // Profil public d'un joueur (GET /players/:username)
 // Toujours visibles : pseudo, icône, niveau. stats / recent valent null si le joueur les a masqués.
 export interface PlayerProfile {
@@ -35,6 +45,8 @@ export interface PlayerProfile {
     level: number;
     // Niveau de saison : numéro et couleur de la pastille (null entre deux saisons)
     seasonLevel: number | null;
+    // Badges des saisons jouées, la plus récente d'abord (voir backend/src/utils/seasonLevels.ts)
+    seasons: SeasonBadge[];
     // Flamme : jours de suite (0 sans série en cours) et record
     streak: number;
     streakBest: number;

@@ -1,0 +1,435 @@
+// Niveaux d'hiver (SeasonLevelsMap.tsx) : sur le décor d'hiver (WinterBackdrop), l'en-tête, les onglets des
+// mondes, puis le chemin enneigé du monde affiché (positions calculées par winterPath.ts)
+
+.wt-page {
+	position  : relative;
+	max-width : 82rem;
+	margin    : 0 auto;
+	padding   : 1.25rem 1rem 3rem;
+	color     : #e2e8f0;
+}
+
+.wt-empty,
+.wt-head,
+.wt-worlds {
+	border          : 1px solid rgba(191, 219, 254, 0.25);
+	border-radius   : 1.1rem;
+	background      : rgba(7, 14, 38, 0.62);
+	box-shadow      : 0 1rem 2.5rem rgba(0, 0, 0, 0.4);
+	backdrop-filter : blur(8px);
+}
+
+.wt-empty {
+	max-width  : 34rem;
+	margin     : 3rem auto;
+	padding    : 2rem;
+	text-align : center;
+}
+
+.wt-button {
+	display         : inline-block;
+	margin-top      : 1rem;
+	padding         : 0.65rem 1.4rem;
+	border-radius   : 0.7rem;
+	background      : linear-gradient(135deg, #38bdf8, #2563eb);
+	color           : #fff;
+	font-weight     : 800;
+	text-decoration : none;
+}
+
+.wt-error {
+	color      : #fca5a5;
+	text-align : center;
+}
+
+// ---------- En-tête
+.wt-head {
+	display         : flex;
+	flex-wrap       : wrap;
+	gap             : 1rem 2rem;
+	align-items     : center;
+	justify-content : space-between;
+	padding         : 1rem 1.5rem;
+	background      : linear-gradient(115deg, rgba(7, 14, 38, 0.85), rgba(30, 58, 138, 0.55) 60%, rgba(186, 230, 253, 0.18));
+
+	h1 {
+		margin         : 0.1rem 0 0.3rem;
+		font-size      : 2.3rem;
+		line-height    : 1;
+		text-transform : uppercase;
+		background     : linear-gradient(180deg, #fff 30%, #bae6fd 70%, #60a5fa);
+		-webkit-background-clip : text;
+		background-clip: text;
+		color          : transparent;
+	}
+
+	p {
+		max-width : 44rem;
+		margin    : 0;
+		color     : #cbd5e1;
+		font-size : 0.9rem;
+	}
+}
+
+.wt-kicker {
+	color          : #7dd3fc;
+	font-size      : 0.8rem;
+	font-weight    : 800;
+	letter-spacing : 0.12em;
+	text-transform : uppercase;
+
+	a {
+		color : inherit;
+	}
+}
+
+.wt-count {
+	min-width : 12rem;
+	font-size : 1.1rem;
+
+	b {
+		font-size : 1.9rem;
+	}
+
+	small {
+		display     : flex;
+		gap         : 0.35rem;
+		align-items : center;
+		margin-top  : 0.4rem;
+		font-size   : 0.75rem;
+		color       : #cbd5e1;
+
+		&.won {
+			color       : #fde68a;
+			font-weight : 700;
+		}
+	}
+}
+
+.wt-bar {
+	height        : 0.55rem;
+	margin-top    : 0.3rem;
+	overflow      : hidden;
+	border-radius : 999px;
+	background    : rgba(255, 255, 255, 0.12);
+
+	span {
+		display    : block;
+		height     : 100%;
+		background : linear-gradient(90deg, #38bdf8, #e0f2fe);
+	}
+}
+
+// ---------- Onglets des mondes
+.wt-worlds {
+	display     : flex;
+	flex-wrap   : wrap;
+	gap         : 0.5rem 0.8rem;
+	align-items : center;
+	margin-top  : 0.8rem;
+	padding     : 0.6rem 1rem;
+
+	ol {
+		display    : flex;
+		gap        : 0.3rem;
+		margin     : 0;
+		padding    : 0;
+		list-style : none;
+	}
+}
+
+.wt-arrow {
+	display       : grid;
+	place-items   : center;
+	width         : 2rem;
+	height        : 2rem;
+	border        : 0;
+	border-radius : 50%;
+	background    : rgba(255, 255, 255, 0.1);
+	color         : #e2e8f0;
+	cursor        : pointer;
+
+	&:disabled {
+		opacity : 0.3;
+		cursor  : default;
+	}
+}
+
+.wt-world-tab {
+	--world       : #1e3a8a;
+	display       : inline-flex;
+	gap           : 0.25rem;
+	align-items   : center;
+	justify-content: center;
+	min-width     : 2.3rem;
+	height        : 2.1rem;
+	padding       : 0 0.45rem;
+	border        : 0;
+	border-bottom : 3px solid var(--world);
+	border-radius : 0.5rem;
+	background    : rgba(255, 255, 255, 0.07);
+	color         : #e2e8f0;
+	font          : inherit;
+	font-weight   : 800;
+	cursor        : pointer;
+
+	svg {
+		font-size : 0.7rem;
+	}
+
+	&.locked {
+		opacity : 0.5;
+	}
+
+	&.cleared svg {
+		color : #fde68a;
+	}
+
+	&.active {
+		background : var(--world);
+		color      : #0b1638;
+		transform  : translateY(-2px);
+		box-shadow : 0 0 0.8rem color-mix(in srgb, var(--world) 70%, transparent);
+	}
+
+	@for $i from 1 through 10 {
+		&.world-#{$i} {
+			--world : color-mix(in srgb, #e0f2fe #{($i - 1) * 11%}, #3b82f6);
+		}
+	}
+}
+
+.wt-world-info {
+	display        : flex;
+	flex           : 1;
+	flex-direction : column;
+	min-width      : 12rem;
+
+	b {
+		font-size : 1.1rem;
+	}
+
+	small {
+		color : #94a3b8;
+	}
+}
+
+// ---------- Chemin du monde
+.wt-map {
+	position   : relative;
+	margin-top : 1rem;
+
+	&.locked {
+		filter : saturate(0.5) brightness(0.75);
+	}
+}
+
+.wt-trail {
+	position  : relative;
+	animation : wt-in 0.4s ease-out;
+
+	svg {
+		position : absolute;
+		inset    : 0;
+		overflow : visible;
+	}
+}
+
+@keyframes wt-in {
+	from {
+		opacity   : 0;
+		transform : translateY(0.8rem);
+	}
+}
+
+// Route enneigée : bord sombre, neige tassée, pointillés de traces ; la partie faite brille
+.wt-road-edge,
+.wt-road,
+.wt-road-dash,
+.wt-road-done {
+	fill            : none;
+	stroke-linecap  : round;
+	stroke-linejoin : round;
+}
+
+.wt-road-edge {
+	stroke       : rgba(15, 23, 42, 0.75);
+	stroke-width : 34;
+}
+
+.wt-road {
+	stroke       : #dbeafe;
+	stroke-width : 26;
+}
+
+.wt-road-dash {
+	stroke           : #93c5fd;
+	stroke-width     : 3;
+	stroke-dasharray : 2 12;
+}
+
+.wt-road-done {
+	stroke       : #7dd3fc;
+	stroke-width : 10;
+	opacity      : 0.85;
+	filter       : drop-shadow(0 0 6px rgba(125, 211, 252, 0.9));
+}
+
+// Un niveau : rond avec l'icône du jeu, posé sur le chemin (centré sur son point)
+.wt-node {
+	position       : absolute;
+	z-index        : 1;
+	display        : flex;
+	flex-direction : column;
+	gap            : 0.2rem;
+	align-items    : center;
+	width          : calc(var(--node) * 1.9);
+	transform      : translate(-50%, calc(var(--node) / -2));
+
+	button {
+		position      : relative;
+		display       : grid;
+		place-items   : center;
+		width         : var(--node);
+		height        : var(--node);
+		padding       : 0;
+		border        : 4px solid #e0f2fe;
+		border-radius : 50%;
+		background    : #fff;
+		cursor        : pointer;
+		box-shadow    : 0 0.35rem 0.9rem rgba(0, 0, 0, 0.5), 0 0 0 3px rgba(15, 23, 42, 0.6);
+		transition    : transform 0.15s;
+
+		&:hover:not(:disabled) {
+			transform : scale(1.08);
+		}
+
+		&:disabled {
+			cursor : default;
+		}
+
+		img {
+			width         : 78%;
+			height        : 78%;
+			border-radius : 22%;
+		}
+	}
+
+	&.open button {
+		border-color : #38bdf8;
+		box-shadow   : 0 0.35rem 0.9rem rgba(0, 0, 0, 0.5), 0 0 1rem rgba(56, 189, 248, 0.9);
+		animation    : wt-pulse 2.2s ease-in-out infinite;
+	}
+
+	&.done button {
+		border-color : #fbbf24;
+	}
+
+	&.locked button {
+		filter : grayscale(0.85) brightness(0.65);
+	}
+
+	&.boss button {
+		border-width : 5px;
+		border-color : #fde68a;
+		background   : radial-gradient(circle, #fff, #fde68a);
+		box-shadow   : 0 0.4rem 1rem rgba(0, 0, 0, 0.5), 0 0 1.4rem rgba(253, 230, 138, 0.85);
+	}
+}
+
+@keyframes wt-pulse {
+	50% {
+		box-shadow : 0 0.35rem 0.9rem rgba(0, 0, 0, 0.5), 0 0 1.8rem rgba(56, 189, 248, 1);
+	}
+}
+
+.wt-badge {
+	position      : absolute;
+	right         : -0.35rem;
+	bottom        : -0.25rem;
+	display       : grid;
+	place-items   : center;
+	width         : 1.35rem;
+	height        : 1.35rem;
+	border-radius : 50%;
+	font-size     : 0.65rem;
+	box-shadow    : 0 0 0 2px #0b1638;
+
+	&.done {
+		background : #22c55e;
+		color      : #fff;
+	}
+
+	&.lock {
+		background : #334155;
+		color      : #cbd5e1;
+	}
+}
+
+.wt-crown {
+	position  : absolute;
+	top       : -1.2rem;
+	color     : #fde68a;
+	font-size : 1.3rem;
+	filter    : drop-shadow(0 0 0.4rem rgba(253, 230, 138, 0.9));
+}
+
+.wt-label {
+	display        : flex;
+	flex-direction : column;
+	align-items    : center;
+	padding        : 0.1rem 0.5rem;
+	border-radius  : 0.5rem;
+	background     : rgba(7, 14, 38, 0.75);
+	font-size      : 0.72rem;
+	font-weight    : 700;
+	line-height    : 1.15;
+	text-align     : center;
+	white-space    : nowrap;
+
+	small {
+		color       : #fde68a;
+		font-weight : 600;
+	}
+
+	.boss & {
+		color : #fde68a;
+	}
+}
+
+// Niveau caché : un tas de neige avec un « ? »
+.wt-mystery {
+	position      : relative;
+	display       : grid;
+	place-items   : center;
+	width         : var(--node);
+	height        : var(--node);
+	border        : 3px dashed rgba(224, 242, 254, 0.7);
+	border-radius : 50%;
+	background    : radial-gradient(circle at 35% 30%, #ffffff, #dbeafe 55%, #93c5fd);
+	color         : #1e3a8a;
+	font-size     : calc(var(--node) * 0.45);
+	font-weight   : 900;
+	box-shadow    : 0 0.35rem 0.9rem rgba(0, 0, 0, 0.45);
+	opacity       : 0.8;
+}
+
+.wt-node.hidden .wt-label {
+	color : #94a3b8;
+}
+
+.wt-learn {
+	display         : inline-flex;
+	gap             : 0.2rem;
+	align-items     : center;
+	font-size       : 0.66rem;
+	color           : #93c5fd;
+	text-decoration : none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.wt-node.open button,
+	.wt-trail {
+		animation : none;
+	}
+}

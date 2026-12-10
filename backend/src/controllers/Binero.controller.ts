@@ -1,4 +1,5 @@
 import type {Request, Response} from "express";
+import {recordStoredLevelWin} from "../services/levelWin.js";
 import {asyncHandler} from "../AsyncRouteHandlerMiddleware.js";
 import {BineroService, bineroLimits, toApiGrid} from "../services/Binero.service.js";
 import type {PuzzleStore} from "../services/PuzzleStore.js";
@@ -10,7 +11,6 @@ import {type BineroGrid, countBineroClues} from "../utils/binero.js";
 import {routeParam} from "../utils/validation.js";
 import {tracker} from "../services/tracker.js";
 import type {LevelsRepository} from "../repository/Levels.repository.js";
-import {levelGame} from "../utils/levels.js";
 
 const GAME_CODE = "BINERO";
 
@@ -105,19 +105,12 @@ export function createBineroController(
             }
 
             // Mode Niveaux : réussite enregistrée ; un niveau déjà réussi ne rapporte plus rien
-            if (game.level) {
-                const {first} = await levels.complete(userId, GAME_CODE, game.level, durationMs);
-                const level = {level: game.level, first, tutorialDone: first && game.level === levelGame(GAME_CODE)?.tutorial};
-                if (!first) {
-                    res.status(200).json({status: "ok", data: {xp: undefined, durationMs, level}});
-                    return;
-                }
-                const empty = size * size - game.cluesCount;
-                const baseXp = await gamesService.getBaseXp(GAME_CODE) ?? 0;
-                const xp = service.computeXp(baseXp, size, empty);
-                const credits = service.computeCredits(size, empty);
-                const {personalBest, xp: xpWon, credits: creditsWon, streak} = await progressionService.recordWin(userId, GAME_CODE, xp, {gridSize: size, emptyCells: empty, durationMs}, credits);
-                res.status(200).json({status: "ok", data: {xp: xpWon, credits: creditsWon, rewardMultiplier: 1, durationMs, personalBest, streak, level}});
+            if (game.level || game.season) {
+                const data = await recordStoredLevelWin(levels, progressionService, GAME_CODE, game, userId, durationMs, async () => {
+                    const baseXp = await gamesService.getBaseXp(GAME_CODE) ?? 0;
+                    return {xp: service.computeXp(baseXp, size, size * size - game.cluesCount), credits: service.computeCredits(size, size * size - game.cluesCount), gridSize: size, emptyCells: size * size - game.cluesCount};
+                });
+                res.status(200).json({status: "ok", data});
                 return;
             }
 

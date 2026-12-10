@@ -38,7 +38,7 @@ import type {ShikakuPuzzle} from "../../Models/shikaku.model.ts";
 import {type SavedShikaku, useShikakuGame} from "./useShikakuGame.ts";
 import ShikakuBoard from "./ShikakuBoard.tsx";
 import ShikakuSettingsPopup from "./ShikakuSettingsPopup.tsx";
-import {levelName} from "../Levels/worlds.ts";
+import {levelLabel, levelMapName, levelMapPath, levelSaveKey} from "../Levels/levelTarget.ts";
 
 type ShikakuProps = {
     // Défi du jour : grille imposée, pas de popup de paramètres
@@ -57,7 +57,7 @@ export default function Shikaku({daily = false, replayDate, challengeId, level, 
     // Grille imposée : défi du jour, ou défi d'un jour passé rejoué
     const challenge = daily || replayDate !== undefined || challengeId !== undefined || level !== undefined;
     // Sauvegardes séparées (on peut avoir une partie libre et un défi en cours en parallèle)
-    const saveKey = level ? `SHIKAKU:level:${level}` : challengeId ? `SHIKAKU:challenge:${challengeId}` : replayDate ? `SHIKAKU:replay:${replayDate}` : daily ? "SHIKAKU:daily" : "SHIKAKU";
+    const saveKey = level ? levelSaveKey("SHIKAKU", level, levelInfo) : challengeId ? `SHIKAKU:challenge:${challengeId}` : replayDate ? `SHIKAKU:replay:${replayDate}` : daily ? "SHIKAKU:daily" : "SHIKAKU";
     const game = useShikakuGame(saveKey);
     const flow = useGameFlow("SHIKAKU", challenge);
     const {resumable, dismissResumable} = useResumableGame<SavedShikaku, ShikakuPuzzle>(saveKey, shikakuService.getGame, !challenge);
@@ -67,7 +67,7 @@ export default function Shikaku({daily = false, replayDate, challengeId, level, 
         saveKey,
         fetchStatus: shikakuService.getGame,
         emptySave: gameId => ({gameId, rects: []}),
-        start: level ? () => levelsService.start("SHIKAKU", level)
+        start: level ? () => levelsService.start("SHIKAKU", level, levelInfo)
             : challengeId ? () => challengeService.start(challengeId)
             : replayDate ? () => dailyService.replay("SHIKAKU", replayDate) : undefined,
         onLoad: (puzzle, saved, elapsedMs) => {
@@ -116,7 +116,7 @@ export default function Shikaku({daily = false, replayDate, challengeId, level, 
         <div className="puzzle-layout shikaku">
             <GameToolbar
                 gameName="Shikaku"
-                label={level ? levelName(level) : daily ? <>Défi du jour <span className="daily-x2">×{DAILY_REWARD_MULTIPLIER}</span></>
+                label={level ? levelLabel(level, levelInfo) : daily ? <>Défi du jour <span className="daily-x2">×{DAILY_REWARD_MULTIPLIER}</span></>
                     : replayDate ? `Défi du ${formatDailyDate(replayDate)}` : challengeId ? "Défi d'un·e ami·e" : undefined}
                 clock={flow.clock}
                 canUndo={playing && game.canUndo} canRedo={playing && game.canRedo}
@@ -152,7 +152,7 @@ export default function Shikaku({daily = false, replayDate, challengeId, level, 
                 {challengeId && <p className="daily-label">Défi d'un·e ami·e · la même grille, à toi de jouer</p>}
                 {level && (
                     <p className="daily-label level-label">
-                        <Link to="/niveaux/SHIKAKU">Niveaux</Link> · {levelName(level)}
+                        <Link to={levelMapPath("SHIKAKU", levelInfo)}>{levelMapName(levelInfo)}</Link> · {levelLabel(level, levelInfo)}
                     </p>
                 )}
                 <h1 className="title">Shikaku</h1>

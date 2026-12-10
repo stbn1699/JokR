@@ -8,7 +8,7 @@ Décidé le 10 décembre 2026. Rien n'est codé. Les chiffres de durée supposen
 |---|---|---|---|
 | Remise à zéro | Jamais | Chaque saison | Chaque saison (nouvelles grilles) |
 | Avance avec | L'XP | La même XP | Réussir des grilles |
-| Coût | `100 + 108 × niveau` XP (niveau 100 ≈ 2,5 ans) | 500 XP fixes par niveau, 100 niveaux (≈ 83 jours) | — |
+| Coût | `100 + 17 × niveau²` XP (niveau 100 ≈ 2,5 ans à ~6 000 XP/jour) | 500 XP fixes par niveau, 100 niveaux (≈ 83 jours) | — |
 | Donne | Le cadre de profil (tous les 10 niveaux), le prestige au niveau 100 | Le numéro et la couleur de la pastille sous l'avatar, 10 cosmétiques, des crédits / tours / tickets | De l'XP (donc du passe), un coffre par boss, un badge si les 200 sont finis |
 
 Saisons météo : **Hiver 1er déc → 28 fév**, Printemps mars → mai, Été juin → août, Automne sept → nov.
@@ -28,10 +28,11 @@ Toutes les décisions sont prises : le plan est prêt à être codé.
 
 **Fichiers :** `backend/src/utils/leveling.ts`, `src/Services/leveling.ts` (même formule des deux côtés), tests `leveling.test.ts` des deux côtés.
 
-- Séparer la formule du compte de celle des jeux : `accountXpToNext(level) = 100 + 108 × level`, et garder l'actuelle pour `game_level` (décidé). Aujourd'hui `addXp` sert aux deux dans `Progression.service.ts` : il prendra la fonction de coût en paramètre.
+- Séparer la formule du compte de celle des jeux : `accountXpToNext(level) = 100 + 17 × level²`, et garder l'actuelle pour `game_level` (décidé). Aujourd'hui `addXp` sert aux deux dans `Progression.service.ts` : il prendra la fonction de coût en paramètre.
 - Les autres endroits qui font monter le compte appellent aussi `addXp` : `Advent.repository.ts`, `Wheel.repository.ts`, `QuizzGames.repository.ts`, `Notifications.repository.ts`. Tous passent à la courbe du compte.
 - Côté front : `xpToNextLevel` / `xpBefore` / `xpSteps` (barre du header, popup de victoire, `LevelBubble`, `PlayerProfileView`, `GameList`).
-- **Migration 1.0.84 pour les joueurs existants (décidé) :** le niveau est **recalculé à partir de l'XP totale** au moment de la mise à jour (somme des anciens coûts + XP du niveau en cours), avec la nouvelle courbe. Les joueurs redescendent (ancien niveau 50 → 34, 100 → 54) et leur contour suit, mais personne ne perd d'XP.
+- **Migration 1.0.84 pour les joueurs existants (décidé) :** le niveau est **recalculé à partir de l'XP totale** au moment de la mise à jour (somme des anciens coûts + XP du niveau en cours), avec la nouvelle courbe. Les joueurs redescendent (ancien niveau 30 → 17, 50 → 22, 62 → 25, 100 → 30) et leur contour suit, mais personne ne perd d'XP.
+- **Courbe revue le 2026-12-10 :** `100 + 108 × n` calait les 2,5 ans sur ~600 XP/jour, mais les joueurs les plus actifs gagnent ~5 500 à 6 200 XP/jour (niveau 100 de l'ancienne courbe en un mois). Passage à `100 + 17 × n²` : 2,5 ans pour eux, débuts toujours rapides pour les autres.
 - Mettre à jour le commentaire en tête de `leveling.ts` (durées) et le README / CHANGELOG.
 
 ## Phase 2 : le niveau de saison
@@ -65,7 +66,15 @@ Changements décidés en codant : palier 30 = fond animé « Givre » (au lieu d
 - **Économie :** les crédits du passe s'ajoutent aux autres gains. Faire le total d'une saison complète et le comparer aux prix de la boutique avant de fixer le barème.
 - **Page `/saison`** : la piste des 100 paliers (frise horizontale qui défile, centrée sur le palier en cours, comme `TierTrack`), le temps restant, et l'accès aux 200 niveaux. Un bouton dans le header pendant toute la saison (comme celui du calendrier de l'Avent).
 
-**Barème (validé le 10 décembre 2026) :**
+**Barème revu le 10 décembre 2026 (passe façon passe de combat) :** les récompenses grossissent à chaque dizaine
+(t = 0 aux niveaux 2-9, 9 aux niveaux 91-99) : crédits 15 × (t + 1) aux niveaux en 1, 2, 6, 7 ; XP du compte 40 + 20 t
+en 3 et 8 ; tickets de la loterie de la semaine 1 + t/3 en 4 ; tours de roue 1 + t/4 en 5 ; coffre 40 × (t + 1) en 9 ;
+l'objet en 0, + 2 000 crédits au 100. Total : ~7 500 crédits, 2 600 XP, 22 tickets, 18 tours, 10 objets. Rareté par
+niveau (commune, rare, épique, légendaire, mythique) pour la couleur des cartes. Les tickets vont dans
+`lottery_bonus_tickets` (source `season`) : comme ceux de la roue, ils n'ajoutent rien à la cagnotte. Le barème
+ci-dessous est l'ancien.
+
+**Ancien barème (validé puis remplacé le 10 décembre 2026) :**
 
 | Paliers | Récompense | Total par saison |
 |---|---|---|
@@ -95,7 +104,21 @@ Changements décidés en codant : palier 30 = fond animé « Givre » (au lieu d
 | 90 | Jetons de casino « cristal » |
 | 100 | Fond animé « aurore boréale » |
 
-## Phase 4 : les 200 niveaux de saison
+## Phase 4 : les 200 niveaux de saison — codée (2026-12-10)
+
+Ce qui change par rapport au plan ci-dessous :
+- Pas de script ni de nouvelles grilles : les 200 niveaux sont tirés dans les banques de 1 000 niveaux déjà notées
+  (comme les duels), avec une graine propre à la saison (`backend/src/utils/seasonLevels.ts`). Un niveau de saison peut
+  donc être une grille déjà faite en mode Niveaux. Les banques ne changent jamais, le tirage non plus.
+- Coffre du boss : gains de la grille doublés + 100 crédits.
+- Carte (revue le 2026-12-10) : même décor d'hiver que le passe (`WinterBackdrop`), onglets des 10 mondes, et les 20
+  niveaux du monde tous à l'écran sur un chemin qui serpente, recalculé selon la place (`winterPath.ts`).
+- Niveaux dans l'ordre (décidé 2026-12-10, remplace « boss après 15 niveaux, ordre libre ») : chaque niveau s'ouvre
+  après le précédent, les suivants sont cachés (le serveur ne renvoie pas leur jeu), le boss après les 19.
+- Badges de saison sur le profil (GET /players/:username, `seasons`) : niveau de saison atteint pour chaque saison
+  jouée, et un badge doré « 200 niveaux » quand les 200 niveaux sont réussis (calculé, pas de table).
+- Header : gros bouton givré « Saison Hiver · Niveau N » juste après le logo (remplace l'icône flocon).
+- Migration 1.0.87 (`season_level_progress`).
 
 **Structure :** 10 mondes × 20 niveaux. Chaque monde = **1 niveau de chacun des 19 jeux + 1 boss**. La difficulté monte d'un monde à l'autre (monde 1 facile, monde 10 expert).
 

@@ -41,7 +41,7 @@ import {gameService} from "../../Services/game.service.ts";
 import SudokuSettingsPopup from "./SudokuSettingsPopup.tsx";
 import SudokuGrid from "./SudokuGrid.tsx";
 import DigitPanel from "../PuzzleUI/DigitPanel.tsx";
-import {levelName} from "../Levels/worlds.ts";
+import {levelLabel, levelMapName, levelMapPath, levelSaveKey} from "../Levels/levelTarget.ts";
 
 const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
@@ -62,7 +62,7 @@ export default function Sudoku({daily = false, replayDate, challengeId, level, l
     // Grille imposée : défi du jour, ou défi d'un jour passé rejoué
     const challenge = daily || replayDate !== undefined || challengeId !== undefined || level !== undefined;
     // Sauvegardes séparées (on peut avoir une partie libre et un défi en cours en parallèle)
-    const saveKey = level ? `SUDOKU:level:${level}` : challengeId ? `SUDOKU:challenge:${challengeId}` : replayDate ? `SUDOKU:replay:${replayDate}` : daily ? "SUDOKU:daily" : "SUDOKU";
+    const saveKey = level ? levelSaveKey("SUDOKU", level, levelInfo) : challengeId ? `SUDOKU:challenge:${challengeId}` : replayDate ? `SUDOKU:replay:${replayDate}` : daily ? "SUDOKU:daily" : "SUDOKU";
     const [showErrors, setShowErrors] = useShowErrors();
     const {
         inputs, isGenerating, isLoading, generate, validate, filledKey,
@@ -78,7 +78,7 @@ export default function Sudoku({daily = false, replayDate, challengeId, level, l
         saveKey,
         fetchStatus: gameService.getSudokuGame,
         emptySave: gameId => ({gameId, values: [], notes: []}),
-        start: level ? () => levelsService.start("SUDOKU", level)
+        start: level ? () => levelsService.start("SUDOKU", level, levelInfo)
             : challengeId ? () => challengeService.start(challengeId)
             : replayDate ? () => dailyService.replay("SUDOKU", replayDate) : undefined,
         onLoad: (grid, saved, elapsedMs) => {
@@ -128,7 +128,7 @@ export default function Sudoku({daily = false, replayDate, challengeId, level, l
         <div className="puzzle-layout sudoku">
             <GameToolbar
                 gameName="Sudoku"
-                label={level ? levelName(level) : daily ? <>Défi du jour <span className="daily-x2">×{DAILY_REWARD_MULTIPLIER}</span></>
+                label={level ? levelLabel(level, levelInfo) : daily ? <>Défi du jour <span className="daily-x2">×{DAILY_REWARD_MULTIPLIER}</span></>
                     : replayDate ? `Défi du ${formatDailyDate(replayDate)}` : challengeId ? "Défi d'un·e ami·e" : undefined}
                 clock={flow.clock}
                 canUndo={playing && canUndo} canRedo={playing && canRedo}
@@ -154,7 +154,7 @@ export default function Sudoku({daily = false, replayDate, challengeId, level, l
                 {challengeId && <p className="daily-label">Défi d'un·e ami·e · la même grille, à toi de jouer</p>}
                 {level && (
                     <p className="daily-label level-label">
-                        <Link to="/niveaux/SUDOKU">Niveaux</Link> · {levelName(level)}
+                        <Link to={levelMapPath("SUDOKU", levelInfo)}>{levelMapName(levelInfo)}</Link> · {levelLabel(level, levelInfo)}
                     </p>
                 )}
                 <h1 className="title">Sudoku</h1>

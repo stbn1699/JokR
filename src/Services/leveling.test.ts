@@ -2,10 +2,10 @@ import {describe, expect, it} from "vitest";
 import {gameXpToNextLevel, levelTier, xpBefore, xpSteps, xpToNextLevel} from "./leveling.ts";
 
 describe("xpToNextLevel", () => {
-    it("utilise la même formule que le backend pour le compte : 100 + 108 × niveau", () => {
-        expect(xpToNextLevel(1)).toBe(208);
-        expect(xpToNextLevel(2)).toBe(316);
-        expect(xpToNextLevel(99)).toBe(10792);
+    it("utilise la même formule que le backend pour le compte : 100 + 17 × niveau²", () => {
+        expect(xpToNextLevel(1)).toBe(117);
+        expect(xpToNextLevel(2)).toBe(168);
+        expect(xpToNextLevel(99)).toBe(166717);
     });
 });
 
@@ -41,26 +41,26 @@ describe("levelTier", () => {
 
 describe("xpSteps", () => {
     it("une seule étape sans changement de niveau", () => {
-        expect(xpSteps(1, 30, 50)).toEqual([{level: 1, from: 30, to: 80, max: 208, levelUp: false}]);
+        expect(xpSteps(1, 30, 50)).toEqual([{level: 1, from: 30, to: 80, max: 117, levelUp: false}]);
     });
 
     it("passe au niveau suivant pile au seuil", () => {
-        expect(xpSteps(1, 188, 20)).toEqual([
-            {level: 1, from: 188, to: 208, max: 208, levelUp: true},
-            {level: 2, from: 0, to: 0, max: 316, levelUp: false},
+        expect(xpSteps(1, 97, 20)).toEqual([
+            {level: 1, from: 97, to: 117, max: 117, levelUp: true},
+            {level: 2, from: 0, to: 0, max: 168, levelUp: false},
         ]);
     });
 
     it("enchaîne plusieurs niveaux et garde le surplus (comme le serveur)", () => {
-        // 208 (1→2) + 316 (2→3) + 424 (3→4) = 948, il reste 52
+        // 117 (1→2) + 168 (2→3) + 253 (3→4) + 372 (4→5) = 910, il reste 90
         const steps = xpSteps(1, 0, 1000);
-        expect(steps.map(s => s.level)).toEqual([1, 2, 3, 4]);
-        expect(steps.filter(s => s.levelUp)).toHaveLength(3);
-        expect(steps.at(-1)).toEqual({level: 4, from: 0, to: 52, max: xpToNextLevel(4), levelUp: false});
+        expect(steps.map(s => s.level)).toEqual([1, 2, 3, 4, 5]);
+        expect(steps.filter(s => s.levelUp)).toHaveLength(4);
+        expect(steps.at(-1)).toEqual({level: 5, from: 0, to: 90, max: xpToNextLevel(5), levelUp: false});
     });
 
     it("renvoie une étape vide pour un gain nul", () => {
-        expect(xpSteps(3, 10, 0)).toEqual([{level: 3, from: 10, to: 10, max: 424, levelUp: false}]);
+        expect(xpSteps(3, 10, 0)).toEqual([{level: 3, from: 10, to: 10, max: 253, levelUp: false}]);
     });
 });
 
@@ -70,8 +70,8 @@ describe("xpBefore", () => {
     });
 
     it("redescend de niveau si le gain l'avait fait monter", () => {
-        // niveau 1 → 2 il faut 208 XP : 188 au niveau 1 + 50 = niveau 2 avec 30
-        expect(xpBefore(2, 30, 50)).toEqual({level: 1, xp: 188});
+        // niveau 1 → 2 il faut 117 XP : 97 au niveau 1 + 50 = niveau 2 avec 30
+        expect(xpBefore(2, 30, 50)).toEqual({level: 1, xp: 97});
     });
 
     it("ne descend jamais sous le niveau 1", () => {

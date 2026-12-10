@@ -13,6 +13,10 @@ export interface GrantedSeasonReward {
     level: number;
     credits: number;
     spins: number;
+    // tickets de la loterie de la semaine
+    tickets: number;
+    // XP du compte
+    xp: number;
     item: SeasonItemId | null;
 }
 
@@ -33,7 +37,38 @@ export type SeasonPage =
     rewards: GrantedSeasonReward[];
 };
 
+// Un des 200 niveaux de saison (voir backend/src/utils/seasonLevels.ts)
+export interface SeasonLevelSlot {
+    slot: number;
+    world: number;
+    // place dans le monde, de 1 à 20 (20 : le boss)
+    index: number;
+    boss: boolean;
+    // null : niveau caché (pas encore ouvert, les niveaux se font dans l'ordre)
+    game: string | null;
+    size: number | null;
+    hints: number | null;
+    done: boolean;
+    bestMs: number | null;
+    // jouable : monde ouvert et niveau d'avant réussi
+    playable: boolean;
+}
+
+export type SeasonLevels =
+    | { season: null }
+    | {
+    season: string;
+    worlds: { world: number; open: boolean; done: number }[];
+    slots: SeasonLevelSlot[];
+    // jeux dont le joueur n'a pas fini le tutoriel (mode Niveaux)
+    learn: string[];
+};
+
 export const seasonService = {
+    levels(signal?: AbortSignal): Promise<SeasonLevels> {
+        return api<SeasonLevels>("/seasons/levels", {method: "GET"}, signal);
+    },
+
     current(signal?: AbortSignal): Promise<SeasonPage> {
         return api<SeasonPage>("/seasons/current", {method: "GET"}, signal);
     },

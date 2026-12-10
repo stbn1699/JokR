@@ -1,6 +1,7 @@
 import {sql, type Kysely, type RawBuilder} from "kysely";
 import type {DB} from "../db/schema.js";
 import {dailyDate} from "../utils/dailyDate.js";
+import {addXp} from "../utils/leveling.js";
 import {
     type Season, SEASON_ITEM_FALLBACK, SEASON_LEVEL_XP, SEASON_MAX_LEVEL, seasonAt, seasonById, seasonLevel, type SeasonReward, seasonReward,
 } from "../utils/seasons.js";
@@ -9,7 +10,10 @@ import {
 export type SeasonInfo = { id: string; level: number; xp: number };
 
 // Récompense du passe remise pour un niveau (item null : objet déjà possédé, remplacé par des crédits)
-export type GrantedReward = { level: number; credits: number; spins: number; item: string | null };
+export type GrantedReward = { level: number; credits: number; spins: number; tickets: number; xp: number; item: string | null };
+
+// Loterie où vont les tickets du passe (comptés pour sa période en cours, sans rien ajouter à la cagnotte)
+export const SEASON_TICKETS_LOTTERY = "week";
 
 // Ce qu'un gain d'XP a fait au niveau de saison (levelUp : on a changé de niveau ; rewards : récompenses remises)
 export type SeasonGain = SeasonInfo & { levelUp: boolean; rewards: GrantedReward[] };
@@ -34,7 +38,8 @@ export async function addSeasonXp(db: Kysely<DB>, userId: string, xp: number, to
 
 /*
  * Remet les récompenses du passe pas encore données, jusqu'au niveau de saison atteint : crédits, tours de roue
- * en plus, objets de la saison (déjà possédé : SEASON_ITEM_FALLBACK crédits à la place). La ligne de saison est
+ * en plus, tickets de la loterie de la semaine, XP du compte (pas de la saison : le passe ne se nourrit pas
+ * lui-même), objets de la saison (déjà possédé : SEASON_ITEM_FALLBACK crédits à la place). La ligne de saison est
  * verrouillée : deux appels simultanés ne donnent jamais deux fois la même récompense.
  */
 export async function claimSeasonRewards(db: Kysely<DB>, userId: string, season: Season): Promise<GrantedReward[]> {
@@ -58,14 +63,23 @@ export async function claimSeasonRewards(db: Kysely<DB>, userId: string, season:
                 if (inserted) item = reward.item;
                 else credits += SEASON_ITEM_FALLBACK;
             }
-            granted.push({level: l, credits, spins: reward.spins ?? 0, item});
+            granted.push({level: l, credits, spins: reward.spins ?? 0, tickets: reward.tickets ?? 0, xp: reward.xp ?? 0, item});
         }
-        const credits = granted.reduce((n, g) => n + g.credits, 0);
-        const spins = granted.reduce((n, g) => n + g.spins, 0);
+        const total = (key: "credits" | "spins" | "tickets" | "xp") => granted.reduce((n, g) => n + g[key], 0);
+        const [credits, spins, tickets, xp] = [total("credits"), total("spins"), total("tickets"), total("xp")];
         if (credits > 0 || spins > 0) {
             await trx.updateTable("users")
                 .set(eb => ({credits: eb("credits", "+", credits), bonus_spins: eb("bonus_spins", "+", spins)}))
                 .where("id", "=", userId).execute();
+        }
+        if (xp > 0) {
+            const user = await trx.selectFrom("users").select(["user_level", "user_xp"]).where("id", "=", userId).forUpdate().executeTakeFirstOrThrow();
+            const next = addXp(user.user_level, user.user_xp, xp);
+            await trx.updateTable("users").set({user_level: next.level, user_xp: next.xp}).where("id", "=", userId).execute();
+        }
+        if (tickets > 0) {
+            await trx.insertInto("lottery_bonus_tickets")
+                .values({user_id: userId, kind: SEASON_TICKETS_LOTTERY, tickets, source: "season"}).execute();
         }
         await trx.updateTable("season_progress").set({rewarded_level: level})
             .where("user_id", "=", userId).where("season_id", "=", season.id).execute();
