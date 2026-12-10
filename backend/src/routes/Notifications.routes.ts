@@ -7,12 +7,14 @@ import {NotificationsRepository} from "../repository/Notifications.repository.js
 import {PushRepository} from "../repository/Push.repository.js";
 import {config} from "../config.js";
 import {isPushEndpoint, parsePushSubscription} from "../utils/push.js";
+import {subscribe} from "../services/notificationStream.js";
 
 const LIMIT = 30;
 
 /*
  * Notifications du joueur connecté (cloche du header), JWT requis
  * - GET /notifications : les 30 dernières et le nombre de non lues
+ * - GET /notifications/stream : flux en direct (Server-Sent Events), un événement à chaque nouvelle notification
  * - POST /notifications/read : toutes marquées comme vues, ou seulement { ids } (ex. popup des XP fermée)
  * - GET /notifications/push : clé publique du serveur (null si les notifications push ne sont pas configurées)
  * - POST /notifications/push : abonne cet appareil au joueur ; DELETE : le désabonne ({ endpoint })
@@ -40,6 +42,11 @@ router.post("/read", asyncHandler(async (req: Request, res: Response<unknown, Au
     await notifications.markRead(res.locals.userId!, ids as string[] | undefined);
     res.status(200).json({status: "ok", data: null});
 }));
+
+// Flux en direct de cet onglet : « notification » à chaque nouvelle notification (voir services/notificationStream.ts)
+router.get("/stream", (_req: Request, res: Response<unknown, AuthLocals>) => {
+    subscribe(res.locals.userId!, res);
+});
 
 router.get("/push", (_req: Request, res: Response<unknown, AuthLocals>) => {
     res.status(200).json({status: "ok", data: {publicKey: config.push?.publicKey ?? null}});

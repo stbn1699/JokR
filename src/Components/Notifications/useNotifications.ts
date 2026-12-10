@@ -10,9 +10,11 @@ import {
     type WelcomeNotification,
 } from "../../Services/notification.service.ts";
 import {friendsStore} from "../../Services/friends.service.ts";
+import {watchNotifications} from "../../Services/notificationStream.ts";
 
-// Nouvelles notifications : vérifiées toutes les 3 minutes, et en revenant sur l'onglet
-const POLL_MS = 3 * 60 * 1000;
+// Nouvelles notifications : annoncées en direct par le serveur tant que l'onglet est visible (flux fermé quand il est
+// caché, rouvert en y revenant) ; vérifiées aussi toutes les 2 minutes au cas où le flux serait coupé
+const POLL_MS = 2 * 60 * 1000;
 // Notifications déjà annoncées par un toast pendant cette visite
 const TOASTED_KEY = "jokr:toastedNotifications";
 
@@ -34,7 +36,8 @@ function rememberToasted(ids: string[]) {
 
 /**
  * Notifications du joueur connecté (cloche du header).
- * - Rechargées à l'ouverture du site, toutes les 3 minutes et en revenant sur l'onglet
+ * - Rechargées à l'ouverture du site, dès que le serveur annonce une nouvelle notification (flux en direct),
+ *   en revenant sur l'onglet, et toutes les 2 minutes par sécurité
  * - `toast` : la plus récente des notifications non lues pas encore annoncées pendant cette visite
  *   (sauf celles qui rapportent de l'XP : elles ont leur propre popup, voir `rewards`)
  * - `rewards` : résultats des défis non vus qui rapportent de l'XP
@@ -66,9 +69,24 @@ export function useNotifications(enabled: boolean) {
         const refresh = () => {
             if (!document.hidden) load().catch(() => undefined);
         };
+        // Flux en direct, ouvert seulement quand l'onglet est visible
+        let closeStream: (() => void) | null = null;
+        const syncStream = () => {
+            if (document.hidden) {
+                closeStream?.();
+                closeStream = null;
+            } else if (!closeStream) {
+                closeStream = watchNotifications(refresh);
+            }
+        };
+        const onVisibility = () => {
+            syncStream();
+            refresh();
+        };
         const first = window.setTimeout(refresh, 0);
         const timer = window.setInterval(refresh, POLL_MS);
-        document.addEventListener("visibilitychange", refresh);
+        syncStream();
+        document.addEventListener("visibilitychange", onVisibility);
         // Notification push reçue pendant que JokR est ouvert : la cloche se met à jour tout de suite
         const onPush = (e: MessageEvent) => {
             if ((e.data as { type?: string } | null)?.type === "jokr:push") refresh();
@@ -77,7 +95,8 @@ export function useNotifications(enabled: boolean) {
         return () => {
             window.clearTimeout(first);
             window.clearInterval(timer);
-            document.removeEventListener("visibilitychange", refresh);
+            document.removeEventListener("visibilitychange", onVisibility);
+            closeStream?.();
             navigator.serviceWorker?.removeEventListener("message", onPush);
         };
     }, [enabled, load]);
