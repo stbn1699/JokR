@@ -4,6 +4,7 @@ import type {DailyResult} from "../../Models/daily.model.ts";
 import {formatDuration} from "../../Services/format.ts";
 import ShareButton from "./ShareButton.tsx";
 import DefyFriendsButton from "../FriendChallenge/DefyFriendsButton.tsx";
+import {DAILY_HOME} from "../../Services/dailyGames.ts";
 
 type DailyDonePopupProps = {
     gameCode: string;
@@ -35,6 +36,9 @@ export default function DailyDonePopup({gameCode, gameName, result}: DailyDonePo
                     </button>
                     <button type="button" className="modal-button secondary" onClick={() => navigate(`/playgame/${gameCode}`)}>
                         Partie libre
+                    </button>
+                    <button type="button" className="modal-button secondary" onClick={() => navigate(DAILY_HOME)}>
+                        Retour aux défis
                     </button>
                 </div>
             </div>

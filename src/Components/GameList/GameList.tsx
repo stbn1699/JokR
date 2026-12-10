@@ -36,7 +36,7 @@ function GameIcon({code}: { code: string }) {
     return <img src={`/gameIcons/${code}.svg`} alt={code} onError={() => setMissing(true)}/>;
 }
 
-// Filtre de l'accueil, retenu d'une visite à l'autre (sauf « Défi du jour », qui ne dure que la visite)
+// Filtre de l'accueil : le type retenu d'une visite à l'autre, ou « Défi du jour » (dans l'adresse, ?filtre=defi)
 type GameFilter = GameType | "tous" | "defi";
 const GAME_FILTER_KEY = "gameListFilter";
 
@@ -174,14 +174,12 @@ export default function GameList() {
     const [error, setError] = useState<string | null>(null);
     const [overlayVisible, setOverlayVisible] = useState(false);
     const [searchParams, setSearchParams] = useSearchParams();
-    // « Retour aux défis » (?filtre=defi) : l'accueil s'ouvre sur les défis du jour
+    // Filtre « Défi du jour » : dans l'adresse (?filtre=defi), lu dès le premier affichage. Il reste au rechargement,
+    // dans un lien partagé et au retour d'un défi (« Retour aux défis », bouton Précédent du navigateur)
     const wantsDaily = searchParams.get("filtre") === "defi";
-    const [filter, setFilter] = useState<GameFilter>(() => (wantsDaily ? "defi" : lastGameFilter()));
-    // déjà sur l'accueil : le lien choisit aussi les défis (puis l'adresse redevient « / »)
-    if (wantsDaily && filter !== "defi") setFilter("defi");
-    useEffect(() => {
-        if (wantsDaily) setSearchParams({}, {replace: true});
-    }, [wantsDaily, setSearchParams]);
+    // filtre par type, retenu d'une visite à l'autre
+    const [typeFilter, setTypeFilter] = useState<GameFilter>(lastGameFilter);
+    const filter: GameFilter = wantsDaily ? "defi" : typeFilter;
     const timeoutRef = useRef<number | null>(null);
     const {userId, isLoggedIn} = useAuth();
     const navigate = useNavigate();
@@ -230,7 +228,8 @@ export default function GameList() {
         };
     }, [userId]);
 
-    if (loading) return <GameListSkeleton/>;
+    // mode défi : on attend aussi les défis du jour, pour ne pas montrer tous les jeux un instant
+    if (loading || (wantsDaily && daily === undefined)) return <GameListSkeleton/>;
     if (error) return <p className="game-list-status error" role="alert">{error}</p>;
 
     // petit effet visuel puis navigation vers le jeu
@@ -255,7 +254,7 @@ export default function GameList() {
     }
 
     const sections = groupGamesByType(games);
-    // filtre retenu sur un type sans jeu (ou défis pas encore chargés) : on revient à tous les jeux
+    // filtre retenu sur un type sans jeu (ou défis indisponibles) : on revient à tous les jeux
     const activeFilter: GameFilter = filter === "defi" ? (daily ? "defi" : "tous")
         : sections.some(s => s.type === filter) ? filter : "tous";
     const dailyMode = activeFilter === "defi";
@@ -265,9 +264,19 @@ export default function GameList() {
             : games.filter(game => gameType(game.code) === activeFilter);
     const dailyDone = daily?.games.filter(g => g.result).length ?? 0;
 
+    // Le filtre défi s'écrit dans l'adresse (sans nouvelle entrée d'historique), les autres l'en retirent
     const chooseFilter = (next: GameFilter) => {
-        setFilter(next);
-        rememberGameFilter(next);
+        if (next !== "defi") {
+            setTypeFilter(next);
+            rememberGameFilter(next);
+        }
+        if ((next === "defi") !== wantsDaily) {
+            setSearchParams(params => {
+                if (next === "defi") params.set("filtre", "defi");
+                else params.delete("filtre");
+                return params;
+            }, {replace: true});
+        }
     };
 
     const renderGameCard = (game: Game, index: number) => {
