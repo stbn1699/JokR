@@ -48,10 +48,15 @@ function step(message) {
     console.log(`\n▶ ${message}`);
 }
 
-/** Lance une commande sur le NAS. Sans `capture`, la sortie s'affiche ; avec, elle est renvoyée. */
+/**
+ * Lance une commande sur le NAS. Sans `capture`, la sortie s'affiche ; avec, elle est renvoyée.
+ * L'entrée n'est jamais transmise (-n, stdin ignoré) : sous Windows, ssh partageant la console
+ * restait bloqué après la fin de la commande distante (ex. après « Container … Started »).
+ */
 function ssh(command, {capture = false, check = true} = {}) {
-    const result = spawnSync("ssh", ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10", config.host, command], {
-        stdio: capture ? ["ignore", "pipe", "pipe"] : "inherit",
+    const result = spawnSync("ssh", ["-n", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", config.host, command], {
+        stdio: capture ? ["ignore", "pipe", "pipe"] : ["ignore", "inherit", "inherit"],
+        timeout: 5 * 60 * 1000,
         encoding: "utf8",
     });
     if (check && result.status !== 0) {
@@ -203,3 +208,4 @@ restartApp();
 await waitHealthy();
 cleanImages(version);
 console.log(`\n✔ JokR ${version} est en ligne sur le NAS.`);
+process.exit(0);
