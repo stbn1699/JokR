@@ -1,6 +1,6 @@
 /**
  * Niveaux d'hiver (/saison/niveaux, voir backend/src/utils/seasonLevels.ts) : 10 mondes de 20 niveaux, du plus doux
- * au plus retors, sur le même décor d'hiver que le passe. Chaque monde a un niveau de chacun des 19 jeux puis un boss,
+ * au plus retors, chacun sur son propre décor d'hiver (WinterBackdrop). Chaque monde a un niveau de chacun des 19 jeux puis un boss,
  * à faire dans l'ordre : chaque niveau s'ouvre quand le précédent est réussi, ceux d'après restent cachés (un « ? »
  * sous la neige) ; battre le boss ouvre le monde suivant.
  * - Onglets des 10 mondes ; on arrive sur le monde en cours (ou celui du niveau qu'on vient de jouer)
@@ -145,7 +145,8 @@ export default function SeasonLevelsMap() {
         return () => controller.abort();
     }, [auth.isLoggedIn]);
 
-    const shell = (content: ReactNode) => <main className="wt-page"><WinterBackdrop/>{content}</main>;
+    // world : le décor du monde affiché (sans monde, le décor d'hiver du passe)
+    const shell = (content: ReactNode, world?: number) => <main className="wt-page"><WinterBackdrop world={world}/>{content}</main>;
 
     if (!season || data?.season === null) {
         return shell(<section className="wt-empty"><h1>Niveaux d'hiver</h1><p>Pas de saison en cours.</p></section>);
@@ -232,5 +233,6 @@ export default function SeasonLevelsMap() {
                     : <WorldTrail key={world} slots={slots} layout={layout} learn={new Set(data.learn)} admin={auth.adminMode}/>}
             </section>
         </>,
+        world,
     );
 }

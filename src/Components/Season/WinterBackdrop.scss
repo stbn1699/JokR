@@ -1,20 +1,211 @@
-// Décor d'hiver (WinterBackdrop.tsx)
+// Décor d'hiver (WinterBackdrop.tsx). Les couleurs passent par des variables : sans monde, le ciel de nuit d'origine ;
+// sur la carte des niveaux d'hiver, chaque monde (.world-N) a son ciel, son aurore et les teintes de son paysage.
 .bp-backdrop {
+	--sky-top      : #020617;
+	--sky-mid      : #0b1638;
+	--sky-low      : #142a63;
+	--glow         : #1e3a8a;
+	--aurora-1     : rgba(45, 212, 191, 0.28);
+	--aurora-2     : rgba(167, 139, 250, 0.25);
+	--aurora-3     : rgba(56, 189, 248, 0.18);
+	--far          : #4a6fc4;
+	--near         : #0b1638;
+	--snowcap      : #e0f2fe;
+	--stars        : 0;
+	--fog          : 0;
+	--flake-opacity: 0.75;
+	--flake-speed  : 1;
+	--wind         : 3rem;
+
 	position       : fixed;
 	inset          : 0;
 	z-index        : -1;
 	overflow       : hidden;
 	pointer-events : none;
-	background     : radial-gradient(ellipse at 50% 120%, #1e3a8a 0%, transparent 60%),
-	linear-gradient(180deg, #020617 0%, #0b1638 50%, #142a63 100%);
+	background     : #020617;
+
+	// Premiers flocons : crépuscule rose et lavande, neige légère
+	&.world-1 {
+		--sky-top  : #1e1b4b;
+		--sky-mid  : #4c1d95;
+		--sky-low  : #be6fa8;
+		--glow     : #f9a8d4;
+		--aurora-1 : rgba(249, 168, 212, 0.25);
+		--aurora-2 : rgba(196, 181, 253, 0.28);
+		--aurora-3 : rgba(253, 224, 71, 0.12);
+		--far      : #8b7bc8;
+		--near     : #2e1f5e;
+		--flake-opacity : 0.6;
+	}
+
+	// Forêt enneigée : nuit verte, sapins
+	&.world-2 {
+		--sky-top  : #020d0a;
+		--sky-mid  : #0b3b2e;
+		--sky-low  : #1f6f5c;
+		--glow     : #34d399;
+		--aurora-1 : rgba(52, 211, 153, 0.22);
+		--aurora-2 : rgba(45, 212, 191, 0.18);
+		--aurora-3 : rgba(190, 242, 100, 0.1);
+		--far      : #2f6b5a;
+		--near     : #04231a;
+		--stars    : 0.6;
+	}
+
+	// Lac gelé : aube cyan, glace lisse
+	&.world-3 {
+		--sky-top  : #082f49;
+		--sky-mid  : #0e7490;
+		--sky-low  : #67e8f9;
+		--glow     : #cffafe;
+		--aurora-1 : rgba(165, 243, 252, 0.25);
+		--aurora-2 : rgba(125, 211, 252, 0.2);
+		--aurora-3 : rgba(255, 255, 255, 0.12);
+		--far      : #2b7a99;
+		--near     : #0c4a6e;
+		--flake-opacity : 0.5;
+	}
+
+	// Col venteux : ciel d'orage gris bleu, rafales
+	&.world-4 {
+		--sky-top  : #0f172a;
+		--sky-mid  : #334155;
+		--sky-low  : #64748b;
+		--glow     : #94a3b8;
+		--aurora-1 : rgba(148, 163, 184, 0.25);
+		--aurora-2 : rgba(100, 116, 139, 0.25);
+		--aurora-3 : rgba(226, 232, 240, 0.1);
+		--far      : #556479;
+		--near     : #1e293b;
+		--flake-speed : 0.55;
+		--wind     : 22rem;
+	}
+
+	// Banquise : grand jour polaire, mer sombre
+	&.world-5 {
+		--sky-top  : #0c4a6e;
+		--sky-mid  : #0284c7;
+		--sky-low  : #bae6fd;
+		--glow     : #f0f9ff;
+		--aurora-1 : rgba(255, 255, 255, 0.2);
+		--aurora-2 : rgba(186, 230, 253, 0.22);
+		--aurora-3 : rgba(254, 240, 138, 0.15);
+		--far      : #0b2545;
+		--near     : #e0f2fe;
+		--flake-opacity : 0.45;
+	}
+
+	// Grotte de glace : bleu violet profond, cristaux qui luisent
+	&.world-6 {
+		--sky-top  : #020617;
+		--sky-mid  : #1e1b4b;
+		--sky-low  : #3730a3;
+		--glow     : #818cf8;
+		--aurora-1 : rgba(129, 140, 248, 0.28);
+		--aurora-2 : rgba(103, 232, 249, 0.2);
+		--aurora-3 : rgba(192, 132, 252, 0.2);
+		--far      : #1e1b4b;
+		--near     : #0f0d2e;
+		--flake-opacity : 0.25;
+	}
+
+	// Blizzard : tout blanchit, neige drue et brouillard
+	&.world-7 {
+		--sky-top  : #1e293b;
+		--sky-mid  : #475569;
+		--sky-low  : #94a3b8;
+		--glow     : #e2e8f0;
+		--aurora-1 : rgba(226, 232, 240, 0.25);
+		--aurora-2 : rgba(203, 213, 225, 0.25);
+		--aurora-3 : rgba(255, 255, 255, 0.15);
+		--far      : #7d8ba1;
+		--near     : #cbd5e1;
+		--fog      : 1;
+		--flake-opacity : 0.95;
+		--flake-speed : 0.35;
+		--wind     : 30rem;
+	}
+
+	// Glacier : bleu intense, mur de glace
+	&.world-8 {
+		--sky-top  : #0c1445;
+		--sky-mid  : #1d4ed8;
+		--sky-low  : #60a5fa;
+		--glow     : #bfdbfe;
+		--aurora-1 : rgba(96, 165, 250, 0.25);
+		--aurora-2 : rgba(191, 219, 254, 0.2);
+		--aurora-3 : rgba(56, 189, 248, 0.2);
+		--far      : #93c5fd;
+		--near     : #1e3a8a;
+	}
+
+	// Aurores : nuit noire, grandes aurores vertes et violettes
+	&.world-9 {
+		--sky-top  : #000;
+		--sky-mid  : #03140f;
+		--sky-low  : #0b1f2e;
+		--glow     : #064e3b;
+		--aurora-1 : rgba(74, 222, 128, 0.55);
+		--aurora-2 : rgba(192, 132, 252, 0.45);
+		--aurora-3 : rgba(45, 212, 191, 0.4);
+		--far      : #1e293b;
+		--near     : #020617;
+		--stars    : 1;
+		--flake-opacity : 0.4;
+	}
+
+	// Sommet gelé : soleil levant doré au-dessus du dernier pic
+	&.world-10 {
+		--sky-top  : #0f0a2e;
+		--sky-mid  : #4c1d95;
+		--sky-low  : #f59e0b;
+		--glow     : #fde68a;
+		--aurora-1 : rgba(253, 230, 138, 0.3);
+		--aurora-2 : rgba(244, 114, 182, 0.25);
+		--aurora-3 : rgba(251, 146, 60, 0.2);
+		--far      : #5b3a8c;
+		--near     : #1a1033;
+		--stars    : 0.8;
+	}
+}
+
+.bp-scene {
+	position   : absolute;
+	inset      : 0;
+	background : radial-gradient(ellipse at 50% 120%, var(--glow) 0%, transparent 60%),
+	linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 50%, var(--sky-low) 100%);
+	animation  : bp-scene-in 0.7s ease-out;
+}
+
+@keyframes bp-scene-in {
+	from {
+		opacity : 0;
+	}
+}
+
+// Étoiles (mondes de nuit claire)
+.bp-stars {
+	position        : absolute;
+	inset           : 0 0 40%;
+	opacity         : var(--stars);
+	background      : radial-gradient(1px 1px at 12% 18%, #fff, transparent),
+	radial-gradient(1.5px 1.5px at 28% 42%, #fff, transparent),
+	radial-gradient(1px 1px at 41% 12%, #fff, transparent),
+	radial-gradient(2px 2px at 57% 30%, #fff, transparent),
+	radial-gradient(1px 1px at 66% 8%, #fff, transparent),
+	radial-gradient(1.5px 1.5px at 79% 36%, #fff, transparent),
+	radial-gradient(1px 1px at 88% 16%, #fff, transparent),
+	radial-gradient(1px 1px at 7% 52%, #fff, transparent),
+	radial-gradient(1.5px 1.5px at 93% 55%, #fff, transparent);
+	background-size : 420px 300px;
 }
 
 .bp-aurora {
 	position   : absolute;
 	inset      : -20% -10% 40%;
-	background : radial-gradient(ellipse at 30% 50%, rgba(45, 212, 191, 0.28), transparent 55%),
-	radial-gradient(ellipse at 70% 40%, rgba(167, 139, 250, 0.25), transparent 55%),
-	radial-gradient(ellipse at 50% 70%, rgba(56, 189, 248, 0.18), transparent 60%);
+	background : radial-gradient(ellipse at 30% 50%, var(--aurora-1), transparent 55%),
+	radial-gradient(ellipse at 70% 40%, var(--aurora-2), transparent 55%),
+	radial-gradient(ellipse at 50% 70%, var(--aurora-3), transparent 60%);
 	filter     : blur(30px);
 	animation  : bp-aurora 18s ease-in-out infinite alternate;
 }
@@ -28,16 +219,88 @@
 	height   : 32vh;
 
 	.far {
-		fill : #4a6fc4;
+		fill : var(--far);
 	}
 
 	.snow {
-		fill : #e0f2fe;
+		fill : var(--snowcap);
 	}
 
 	.near {
-		fill : #0b1638;
+		fill : var(--near);
 	}
+
+	.trees-far {
+		fill : color-mix(in srgb, var(--far) 55%, #000);
+	}
+
+	.trees-near {
+		fill   : var(--near);
+		stroke : color-mix(in srgb, var(--snowcap) 35%, transparent);
+		stroke-width : 2;
+	}
+
+	.ice {
+		fill : color-mix(in srgb, var(--sky-low) 55%, #e0f2fe);
+	}
+
+	.reflection {
+		fill    : var(--far);
+		opacity : 0.35;
+	}
+
+	.glint {
+		stroke         : #fff;
+		stroke-width   : 2;
+		stroke-linecap : round;
+		opacity        : 0.6;
+	}
+
+	.sea {
+		fill : var(--far);
+	}
+
+	.floe {
+		fill : var(--near);
+	}
+
+	.floe-edge {
+		fill : #7dd3fc;
+	}
+
+	.crystal {
+		fill   : #a5f3fc;
+		opacity: 0.85;
+		filter : drop-shadow(0 0 10px #67e8f9);
+	}
+
+	.crevasse {
+		fill            : none;
+		stroke          : #1e40af;
+		stroke-width    : 5;
+		stroke-linecap  : round;
+		stroke-linejoin : round;
+		opacity         : 0.55;
+	}
+}
+
+// Grotte de glace : le plafond et ses stalactites
+.bp-cave-top {
+	position : absolute;
+	top      : 0;
+	left     : 0;
+	width    : 100%;
+	height   : 18vh;
+	fill     : var(--near);
+	filter   : drop-shadow(0 6px 10px rgba(129, 140, 248, 0.45));
+}
+
+// Brouillard du blizzard
+.bp-fog {
+	position   : absolute;
+	inset      : 30% 0 0;
+	opacity    : var(--fog);
+	background : linear-gradient(180deg, transparent, rgba(226, 232, 240, 0.35) 60%, rgba(241, 245, 249, 0.55));
 }
 
 .bp-snow i {
@@ -48,14 +311,14 @@
 	height          : var(--size);
 	border-radius   : 50%;
 	background      : #fff;
-	opacity         : 0.75;
-	animation       : bp-fall var(--duration) linear infinite;
-	animation-delay : var(--delay);
+	opacity         : var(--flake-opacity);
+	animation       : bp-fall calc(var(--duration) * var(--flake-speed)) linear infinite;
+	animation-delay : calc(var(--delay) * var(--flake-speed));
 }
 
 @keyframes bp-fall {
 	to {
-		transform : translate(3rem, 105vh);
+		transform : translate(var(--wind), 105vh);
 	}
 }
 
@@ -66,6 +329,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.bp-scene,
 	.bp-aurora,
 	.bp-snow i {
 		animation : none;
