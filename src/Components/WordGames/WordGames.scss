@@ -344,7 +344,8 @@
 	}
 
 	.caser-board {
-		--cell                : calc(var(--caser-side) / var(--size));
+		// Case plafonnée : une petite grille (5×5, 6×6 des premiers niveaux) garde des cases de taille normale
+		--cell                : min(4.5rem, calc(var(--caser-side) / var(--size)));
 
 		display               : grid;
 		grid-template-columns : repeat(var(--size), var(--cell));
