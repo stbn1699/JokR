@@ -11,6 +11,7 @@ import DuelPlay from "./GameBoard.tsx";
 import Lobby from "./Lobby.tsx";
 import Results from "./Results.tsx";
 import {multiGameName, OWN_HUD} from "./multiGames.ts";
+import {useGameFocus} from "../../Services/gameFocus.ts";
 
 /**
  * Salon multijoueur (/multijoueur/:code), la page qu'ouvre le lien partagé.
@@ -36,6 +37,10 @@ export default function RoomPage() {
     const [playedRound, setPlayedRound] = useState<number | null>(null);
     const [settledRound, setSettledRound] = useState<number | null>(null);
     if (room && room.phase === "playing" && playedRound !== room.round) setPlayedRound(room.round);
+    // Partie en cours (ou dernier coup qui s'anime encore) : le header du site est caché, « Quitter » reste dans la barre du salon
+    const last = room?.phase === "lobby" ? room.result : null;
+    const finishingRound = last !== null && OWN_HUD.includes(last.game) && playedRound !== null && playedRound + 1 === last.id && settledRound !== last.id;
+    useGameFocus(room !== null && room.you !== null && !closed && (room.phase === "playing" || finishingRound));
 
     // Joueur connecté pas encore dans le salon : on l'y fait entrer avec son compte
     const autoJoin = isLoggedIn && username !== null && room !== null && room.you === null;

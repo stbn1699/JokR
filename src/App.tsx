@@ -41,6 +41,7 @@ import Login from "./Components/UserSection/Login/Login.tsx";
 import Register from "./Components/UserSection/Register/Register.tsx";
 import OAuthCallback from "./Components/UserSection/OAuthCallback/OAuthCallback.tsx";
 import Header from "./Components/Header/Header.tsx";
+import GameExitBar from "./Components/GameExit/GameExitBar.tsx";
 import Profile from "./Components/UserSection/Profile/Profile.tsx";
 import "./Components/PuzzleUI/BoardTheme.scss";
 import NotFound from "./Components/NotFound/NotFound.tsx";
@@ -122,6 +123,8 @@ function App() {
         <div className={`app-root ${inGame ? "in-game" : ""} ${isCasinoGameRoute(pathname) ? "casino-game" : ""}`}>
             <SiteBackground/>
             <Header/>
+            {/* Pendant une partie, le header est caché : cette barre permet de quitter la partie */}
+            <GameExitBar/>
             <AchievementToasts/>
             <UpdateNotice site={site}/>
             <Routes>

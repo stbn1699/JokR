@@ -705,3 +705,8 @@ body:has([aria-modal="true"]) .header.scrolled-away {
 	50% { transform : rotate(10deg); }
 	75% { transform : rotate(-6deg); }
 }
+
+// Partie en cours : header caché (voir Header.tsx), GameExitBar ou la barre du salon permettent de quitter la partie
+.header.game-hidden {
+	display : none !important;
+}

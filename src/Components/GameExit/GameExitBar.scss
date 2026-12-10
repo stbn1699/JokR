@@ -1,0 +1,42 @@
+// Barre « Quitter la partie » (voir GameExitBar.tsx) : à la place du header pendant une partie
+.game-exit {
+	display    : flex;
+	flex       : none;
+	box-sizing : border-box;
+	width      : 100%;
+	padding    : 0.75rem 1rem 0;
+}
+
+.game-exit-link {
+	display         : inline-flex;
+	align-items     : center;
+	gap             : 0.4rem;
+	padding         : 0.4rem 0.9rem 0.4rem 0.7rem;
+	border          : 1px solid #f9fafb33;
+	border-radius   : 999px;
+	background      : #02061799;
+	color           : #f9fafb;
+	font-size       : 1rem;
+	font-weight     : 600;
+	text-decoration : none;
+	opacity         : 0.8;
+	transition      : opacity 0.2s ease, background 0.2s ease;
+
+	&:hover,
+	&:focus-visible {
+		opacity    : 1;
+		background : #020617cc;
+	}
+}
+
+// Téléphone et tablette : une ligne fine au-dessus du jeu (sous l'encoche de l'app installée)
+@media (max-width: 999px) {
+	.game-exit {
+		padding : calc(0.4rem + env(safe-area-inset-top)) 0.5rem 0.2rem;
+	}
+
+	.game-exit-link {
+		padding   : 0.25rem 0.75rem 0.25rem 0.55rem;
+		font-size : 0.9rem;
+	}
+}

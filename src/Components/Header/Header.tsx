@@ -12,6 +12,10 @@
  *   compte (profil, personnaliser, nouveautés, retours, mode admin et stats ; voir ProfileMenu)
  * - Invité : icône pour aller à la page de connexion
  *
+ * Pendant une partie (page de jeu, voir gameExit, ou partie dans un salon multijoueur, voir gameFocus), il est caché :
+ * pas de clic par mégarde ni de distraction ; GameExitBar (ou la barre du salon) permet de quitter la partie.
+ * Il reste monté (popup « Nouvelle couleur », progression), simplement invisible.
+ *
  * Hors des pages Puzzle (/) et Hasard (/hasard), il s'efface quand on descend dans la page et revient dès qu'on
  * remonte (voir useHideOnScroll).
  *
@@ -24,7 +28,8 @@ import NotificationBell from "../Notifications/NotificationBell.tsx";
 import {Link, useLocation, useNavigate} from "react-router-dom";
 import {useAuth} from "../../Context/authContext.ts";
 import {xpToNextLevel} from "../../Services/leveling.ts";
-import {isCasinoGameRoute, isGameRoute} from "../../Services/routes.ts";
+import {gameExit, isCasinoGameRoute, isGameRoute} from "../../Services/routes.ts";
+import {useGameFocusActive} from "../../Services/gameFocus.ts";
 import {useHeaderProgress} from "./useHeaderProgress.ts";
 import {useHideOnScroll} from "./useHideOnScroll.ts";
 import {createPortal} from "react-dom";
@@ -144,6 +149,9 @@ export default function Header() {
     // la console d'administration garde le header en place (sa barre latérale et ses en-têtes se calent dessous)
     const autoHide = pathname !== "/" && pathname !== "/hasard" && !pathname.startsWith("/admin");
     const autoHidden = useHideOnScroll(autoHide, pathname);
+    // Partie en cours : header caché (voir l'en-tête du fichier)
+    const focusActive = useGameFocusActive();
+    const gameHidden = gameExit(pathname) !== null || focusActive;
     // Place occupée en haut de l'écran par le header collé (0 quand il est caché), en variable CSS --header-space :
     // ce qui se fixe en haut de la page (ex. l'encart compact des niveaux) se cale dessous
     const headerRef = useRef<HTMLDivElement>(null);
@@ -151,14 +159,14 @@ export default function Header() {
         const header = headerRef.current;
         if (!header) return;
         const update = () => {
-            const space = autoHidden ? 0 : (parseFloat(getComputedStyle(header).top) || 0) + header.offsetHeight;
+            const space = autoHidden || gameHidden ? 0 : (parseFloat(getComputedStyle(header).top) || 0) + header.offsetHeight;
             document.documentElement.style.setProperty("--header-space", `${space}px`);
         };
         update();
         const observer = new ResizeObserver(update);
         observer.observe(header);
         return () => observer.disconnect();
-    }, [autoHidden, pathname]);
+    }, [autoHidden, gameHidden, pathname]);
     // Après une victoire : valeurs d'avant jusqu'à l'arrivée des particules, puis changement animé
     // les animations suivent le vrai compte ; en mode admin, on affiche niveau 100 et crédits illimités
     const shown = useHeaderProgress(auth.account);
@@ -180,7 +188,8 @@ export default function Header() {
     return (
         <>
         {adminMode && createPortal(<div className="admin-mode-frame" aria-hidden><span>Mode admin</span></div>, document.body)}
-        <div ref={headerRef} className={`header ${isGameRoute(pathname) || isCasinoGameRoute(pathname) ? "in-game" : ""} ${autoHide ? "auto-hide" : ""} ${autoHidden ? "scrolled-away" : ""}`}>
+        <div ref={headerRef} className={`header ${isGameRoute(pathname) || isCasinoGameRoute(pathname) ? "in-game" : ""} ${autoHide ? "auto-hide" : ""} ${autoHidden ? "scrolled-away" : ""} ${gameHidden ? "game-hidden" : ""}`}
+             aria-hidden={gameHidden || undefined}>
             <img
                 src="/JokR_Logo_Full.svg"
                 alt="logo"
