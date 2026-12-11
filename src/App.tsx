@@ -25,6 +25,7 @@ import "./App.css";
 import GameList from "./Components/GameList/GameList.tsx";
 import {Route, Routes, useLocation, useNavigationType} from "react-router-dom";
 import {useEffect} from "react";
+import {pageMeta} from "../backend/src/utils/seoPages.ts";
 import MaintenanceScreen from "./Components/Maintenance/MaintenanceScreen.tsx";
 import {markSent, showsUpdateScreen, useMaintenance} from "./Services/maintenance.ts";
 import UpdateNotice from "./Components/Maintenance/UpdateNotice.tsx";
@@ -116,6 +117,13 @@ function App() {
     useEffect(() => {
         if (navigationType !== "POP") window.scrollTo(0, 0);
     }, [pathname, navigationType]);
+
+    // Titre de l'onglet et description de la page (le serveur les écrit déjà au premier chargement)
+    useEffect(() => {
+        const meta = pageMeta(pathname);
+        document.title = meta.title;
+        document.querySelector('meta[name="description"]')?.setAttribute("content", meta.description);
+    }, [pathname]);
 
     // Téléphone, tablette ou fenêtre trop étroite : écran dédié, ou page d'installation quand l'app est disponible
     const access = screenAccess(smallScreen, isTouchOnly(), isInstalledApp());

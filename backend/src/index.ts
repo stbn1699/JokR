@@ -2,6 +2,8 @@ import {config} from "./config.js"; // en premier : charge le .env et vérifie l
 import express from "express";
 import cors from "cors";
 import {join} from "node:path";
+import {readFileSync} from "node:fs";
+import {renderPage, robotsTxt, sitemapXml} from "./utils/seo.js";
 import gamesRoutes from "./routes/Games.routes.js";
 import usersRoutes from "./routes/Users.routes.js";
 import GameStatsRoutes from "./routes/GameStatsRoutes.js";
@@ -176,10 +178,21 @@ if (config.staticDir) {
 	// Fichiers de assets/ : leur nom change à chaque build, ils peuvent être gardés en cache longtemps
 	app.use("/assets", express.static(join(staticDir, "assets"), {immutable: true, maxAge: "1y", fallthrough: false}));
 	app.use(express.static(staticDir, {index: false, maxAge: "1h"}));
-	// Toutes les autres pages : l'application React (React Router gère l'adresse)
-	app.get("/{*page}", (_req, res) => {
+	// Adresse publique du site, pour les liens absolus (aperçu Discord, Google)
+	const siteOrigin = (req: express.Request) => config.appUrl || `${req.protocol}://${req.get("host")}`;
+	app.get("/robots.txt", (req, res) => {
+		res.type("text/plain").setHeader("Cache-Control", "public, max-age=86400");
+		res.send(robotsTxt(siteOrigin(req)));
+	});
+	app.get("/sitemap.xml", (req, res) => {
+		res.type("application/xml").setHeader("Cache-Control", "public, max-age=86400");
+		res.send(sitemapXml(siteOrigin(req)));
+	});
+	// Toutes les autres pages : l'application React (React Router gère l'adresse), avec le titre et l'aperçu de la page
+	const indexHtml = readFileSync(join(staticDir, "index.html"), "utf8");
+	app.get("/{*page}", (req, res) => {
 		res.setHeader("Cache-Control", "no-cache");
-		res.sendFile(join(staticDir, "index.html"));
+		res.type("html").send(renderPage(indexHtml, req.path, siteOrigin(req), req.query));
 	});
 }
 

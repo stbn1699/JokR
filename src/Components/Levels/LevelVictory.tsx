@@ -18,6 +18,7 @@ import {LessonDonePopup} from "./LessonFrame.tsx";
 import {confetti} from "../Confetti/Confetti.tsx";
 import {SEASON_LEVELS_PATH} from "./levelTarget.ts";
 import {SEASON_PATH} from "../../Services/season.service.ts";
+import {levelShare} from "../../Services/share.ts";
 import {BOSS_CHEST_CREDITS} from "../../../backend/src/utils/seasonLevels.ts";
 
 // Niveau de saison joué (voir backend/src/utils/seasonLevels.ts) : sa place, son monde, et si c'est le boss
@@ -90,6 +91,7 @@ export default function LevelVictory({gameCode, gameName, playName, level, info,
                               : () => navigate(`${map}/${level + 1}`)}
                       newGameLabel={isLast ? "Carte des niveaux" : opened !== null ? "Monde suivant" : "Niveau suivant"}
                       extraAction={isLast ? {label: "Grille aléatoire", onClick: () => navigate(`/playgame/${gameCode}`)} : undefined}
+                      share={player => levelShare(gameCode, gameName, level, player)}
                       back={{to: map, label: "Carte des niveaux", short: "Carte"}}/>
     );
 }

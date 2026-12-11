@@ -1,37 +1,53 @@
 /*
- * Partage d'un défi du jour réussi : « J'ai fait 2:31 au Queens du jour ! … »
+ * Partage d'un résultat : défi du jour réussi (« J'ai fait 2:31 au Queens du jour ! ») ou niveau réussi.
+ * Le lien porte le résultat (?temps=151&de=Alice) : le serveur en fait l'aperçu du lien sur Discord, WhatsApp…
+ * (« Alice a fait 2:31 au Queens du jour : feras-tu mieux ? », voir backend/src/utils/seoPages.ts).
  */
+
+import {SEO_GAMES, SHARE_PARAMS, shortTime} from "../../backend/src/utils/seoPages.ts";
+
+// Message (sans le lien, ajouté à part : les applications le mettent en aperçu) et lien
+export type Share = { text: string; url: string };
 
 // Temps au format court du message : "0:45", "2:31", "1:02:45"
-export function shareTime(ms: number): string {
-    const total = Math.max(0, Math.floor(ms / 1000));
-    const [h, m, s] = [Math.floor(total / 3600), Math.floor((total % 3600) / 60), total % 60];
-    const pad = (n: number) => String(n).padStart(2, "0");
-    return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+export const shareTime = (ms: number) => shortTime(ms / 1000);
+
+// « au Sudoku », « aux Tuyaux », « à la Boucle »
+export function gameAt(gameCode: string, gameName: string): string {
+    return SEO_GAMES[gameCode.toUpperCase()]?.at ?? `au ${gameName}`;
 }
 
-export type DailyShare = {
-    gameCode: string;
-    gameName: string;
-    durationMs: number;
-};
-
-// Message partagé (sans le lien, ajouté à part : les applications le mettent en aperçu).
-// Pas de place au classement : elle change encore jusqu'à minuit.
-export function dailyShareText({gameName, durationMs}: DailyShare): string {
-    return `J'ai fait ${shareTime(durationMs)} au ${gameName} du jour ! Viens jouer contre moi sur JokR :`;
+function shareUrl(path: string, params: Record<string, string | number>, player: string | null, origin: string): string {
+    const query = new URLSearchParams(Object.entries(params).map(([key, value]) => [key, String(value)]));
+    if (player) query.set(SHARE_PARAMS.player, player);
+    return `${origin}${path}?${query}`;
 }
 
-// Lien vers le défi du jour de ce jeu
-export const dailyShareUrl = (gameCode: string, origin = window.location.origin) => `${origin}/defi/${gameCode.toUpperCase()}`;
+export type DailyShare = { gameCode: string; gameName: string; durationMs: number };
+
+// Défi du jour. Pas de place au classement : elle change encore jusqu'à minuit.
+export function dailyShare({gameCode, gameName, durationMs}: DailyShare, player: string | null, origin = window.location.origin): Share {
+    const code = gameCode.toUpperCase();
+    return {
+        text: `J'ai fait ${shareTime(durationMs)} ${gameAt(code, gameName)} du jour ! Viens jouer contre moi sur JokR :`,
+        url: shareUrl(`/defi/${code}`, {[SHARE_PARAMS.seconds]: Math.max(1, Math.floor(durationMs / 1000))}, player, origin),
+    };
+}
+
+// Niveau réussi (mode Niveaux) : le lien mène à la carte des niveaux du jeu
+export function levelShare(gameCode: string, gameName: string, level: number, player: string | null, origin = window.location.origin): Share {
+    const code = gameCode.toUpperCase();
+    return {
+        text: `J'ai réussi le niveau ${level} ${gameAt(code, gameName)} sur JokR ! Il y en a 1000, à toi de jouer :`,
+        url: shareUrl(`/niveaux/${code}`, {[SHARE_PARAMS.level]: level}, player, origin),
+    };
+}
 
 /**
- * Partage le défi : menu de partage du système s'il existe (téléphone), sinon copie du message et du lien.
+ * Menu de partage du système s'il existe (téléphone), sinon copie du message et du lien.
  * "shared" : partagé (ou menu fermé) · "copied" : copié · "failed" : rien n'a marché
  */
-export async function shareDaily(share: DailyShare): Promise<"shared" | "copied" | "failed"> {
-    const text = dailyShareText(share);
-    const url = dailyShareUrl(share.gameCode);
+export async function shareResult({text, url}: Share): Promise<"shared" | "copied" | "failed"> {
     if (typeof navigator.share === "function") {
         try {
             await navigator.share({title: "JokR", text, url});

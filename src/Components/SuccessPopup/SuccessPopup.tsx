@@ -13,6 +13,7 @@ import {rewardFx} from "../../Services/rewardFx.ts";
 import {DAILY_HOME} from "../../Services/dailyGames.ts";
 import CountUp from "./CountUp.tsx";
 import ShareButton from "../PuzzleUI/ShareButton.tsx";
+import {dailyShare, type Share} from "../../Services/share.ts";
 import DefyFriendsButton from "../FriendChallenge/DefyFriendsButton.tsx";
 import ChallengeOutcome from "../FriendChallenge/ChallengeOutcome.tsx";
 
@@ -69,6 +70,8 @@ type SuccessPopupProps = {
     banner?: ReactNode;
     // Remplace l'invitation à se connecter quand il n'y a pas d'XP (ex. niveau déjà réussi)
     noXpNote?: ReactNode;
+    // Bouton Partager hors défi du jour (ex. niveau réussi) : message et lien, selon le pseudo du joueur
+    share?: (player: string | null) => Share;
     // Deuxième bouton d'action, après le bouton principal (ex. « Grille aléatoire »)
     extraAction?: { label: string; onClick: () => void };
 };
@@ -296,9 +299,10 @@ export function SuccessPopup(props: SuccessPopupProps) {
                 {challengeId && <ChallengeOutcome challengeId={challengeId}/>}
 
                 {/* Défi du jour classé : on peut inviter ses amis à faire mieux ; partie libre : leur envoyer la grille */}
-                {gameCode && (daily?.counted || (defy === "free" && xpAwarded !== null)) && (
+                {gameCode && (daily?.counted || props.share || (defy === "free" && xpAwarded !== null)) && (
                     <div className="share-row">
-                        {daily?.counted && <ShareButton share={{gameCode, gameName, durationMs}}/>}
+                        {daily?.counted && <ShareButton share={player => dailyShare({gameCode, gameName, durationMs}, player)}/>}
+                        {!daily?.counted && props.share && <ShareButton share={props.share}/>}
                         {defy && xpAwarded !== null && <DefyFriendsButton gameCode={gameCode} gameName={gameName} mode={defy} durationMs={durationMs}/>}
                     </div>
                 )}

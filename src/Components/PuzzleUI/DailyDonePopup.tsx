@@ -3,6 +3,7 @@ import "../SuccessPopup/SuccessPopup.scss";
 import type {DailyResult} from "../../Models/daily.model.ts";
 import {formatDuration} from "../../Services/format.ts";
 import ShareButton from "./ShareButton.tsx";
+import {dailyShare} from "../../Services/share.ts";
 import DefyFriendsButton from "../FriendChallenge/DefyFriendsButton.tsx";
 import {DAILY_HOME} from "../../Services/dailyGames.ts";
 
@@ -27,7 +28,7 @@ export default function DailyDonePopup({gameCode, gameName, result}: DailyDonePo
                 </p>
                 <p>Reviens demain pour une nouvelle grille.</p>
                 <div className="share-row">
-                    <ShareButton share={{gameCode, gameName, durationMs: result.durationMs}}/>
+                    <ShareButton share={player => dailyShare({gameCode, gameName, durationMs: result.durationMs}, player)}/>
                     <DefyFriendsButton gameCode={gameCode} gameName={gameName} mode="daily" durationMs={result.durationMs}/>
                 </div>
                 <div className="modal-buttons">
