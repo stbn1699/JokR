@@ -4,6 +4,50 @@ Ce fichier est affiché sur le site (page « Nouveautés »). Pour une nouvelle 
 en haut et mettre le même numéro dans le champ `version` de `package.json`.
 Pour remercier un joueur (idée ou bug remonté), écrire son pseudo précédé de @ : il devient un lien vers son profil.
 
+## 6.0.0 — 11 décembre 2026
+
+Les saisons arrivent sur JokR ! La saison Hiver est lancée jusqu'au 28 février, avec son niveau, son passe et 200 niveaux à jouer.
+
+### Saisons
+- Trois mois par saison, calées sur la météo : l'Hiver du 1er décembre au 28 février, puis le Printemps, l'Été et l'Automne
+- Toute l'XP gagnée (grilles, Quizz, roue, calendrier…) fait monter ton niveau de saison : 500 XP par niveau, jusqu'au 100
+- L'XP de tes grilles depuis le 1er décembre est déjà comptée
+- Ton niveau de saison s'affiche dans la pastille sous ton icône, qui change de couleur tous les 10 niveaux
+- Un gros bouton givré dans le header mène à la saison
+- Ton profil garde un badge de chaque saison jouée
+- Nouveau classement de la saison, ouvert en premier dans les Classements : XP gagnée pendant la saison, puis niveaux d'hiver réussis (avec le filtre Amis)
+
+### Passe de saison
+- Une récompense à chaque niveau de saison, à récupérer d'un clic : crédits, coffres, XP du compte, tickets de loterie, tours de roue en plus
+- 10 objets d'hiver introuvables en boutique : fonds, motif, couleur, effet de victoire, dés, bille et jetons
+- 2 000 crédits en plus au niveau 100
+- Une récompense oubliée t'est donnée le lendemain de la fin de la saison
+
+### Niveaux d'hiver
+- 200 niveaux : 10 mondes de 20, avec un niveau de chacun des 19 jeux puis un boss
+- Les mêmes grilles pour tout le monde, de plus en plus corsées d'un monde à l'autre
+- Le boss rapporte double gain et un coffre de 100 crédits, et ouvre le monde suivant
+- Un jeu que tu ne connais pas ? Son tutoriel est à un clic, sur la carte
+
+### Niveau de compte
+- Il monte maintenant plus lentement, pour durer bien plus longtemps : de quoi viser le niveau 100 sur plusieurs années
+- Ton niveau a été recalculé à partir de toute ton XP : il a peut-être baissé, mais tu n'as perdu aucune XP
+- Il ne repart jamais à zéro et donne toujours le contour de ton icône
+
+### Décors des niveaux
+- Chaque monde de la carte des niveaux et des niveaux d'hiver a de vraies photos en fond
+- Les flèches à côté du crédit du photographe, en bas à gauche, font changer de photo : ton choix est retenu pour chaque monde
+
+### Et aussi
+- Les notifications arrivent en direct, sans recharger la page
+- Pendant une partie, le header se cache pour laisser toute la place à la grille
+- Chaque loterie démarre avec une cagnotte : 2 000 crédits par jour, 15 000 par semaine, 60 000 par mois
+
+### Corrections
+- Le filtre « Défi du jour » de l'accueil reste actif au rechargement et au retour d'un défi
+- Mots à caser : les petites grilles gardent une taille normale
+- La pub récompensée attend que Google soit prêt avant d'être demandée
+
 ## 5.1.0 — 6 décembre 2026
 
 C'est Noël sur JokR : le calendrier de l'avent est ouvert ! Une case par jour jusqu'au 24 décembre.
