@@ -1,3 +1,5 @@
+import {VISIT_SOURCE_HEADER, visitSource} from "../Services/visitSource.ts";
+
 export interface ApiResponse<T> {
     status: "ok" | "error" | string;
     data: T;
@@ -57,6 +59,12 @@ export const AUTH_EXPIRED_EVENT = "auth:expired";
 // Événement émis après chaque action réussie (requête autre que GET) : les popups de succès regardent s'il y a du neuf
 export const API_WRITE_EVENT = "api:write";
 
+// Origine de la visite (ex. arrivé par itch.io), pour les statistiques du serveur
+function sourceHeader(): Record<string, string> {
+    const source = visitSource();
+    return source ? {[VISIT_SOURCE_HEADER]: source} : {};
+}
+
 // Le token JWT est stocké au login (voir auth.service.ts)
 function authHeader(): Record<string, string> {
     const token = localStorage.getItem("auth_token");
@@ -76,6 +84,7 @@ export async function api<T>(
             headers: {
                 Accept: "application/json",
                 ...auth,
+                ...sourceHeader(),
                 ...(options.headers ?? {}),
             },
             signal,

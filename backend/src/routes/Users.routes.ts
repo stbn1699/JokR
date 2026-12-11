@@ -16,6 +16,9 @@ import {GameResultsRepository} from '../repository/GameResults.repository.js';
  * - POST /oauth/:provider/start : adresse de connexion chez le fournisseur
  * - POST /oauth/:provider/callback : retour du fournisseur (connexion, inscription ou liaison)
  * - POST /oauth/complete : fin d'inscription avec Google / Discord (choix du pseudo)
+ * - POST /device/start : connexion par code (jeu dans un lanceur) : le jeu demande un code
+ * - POST /device/poll : le jeu redemande avec son secret, et reçoit la session une fois le code validé
+ * - POST /device/approve : le joueur connecté dans son navigateur valide le code (JWT requis)
  * - DELETE /me/identities/:provider : retire un compte lié (JWT requis)
  * - GET /me : profil du joueur connecté (JWT requis)
  * - GET /me/results : ses parties gagnées, par pages (JWT requis)
@@ -52,12 +55,24 @@ const usernameLimiter = rateLimit({windowMs: 60 * 60 * 1000, limit: 10, standard
 const oauthLimiter = rateLimit({windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false,
     message: {status: 'error', message: 'Trop de tentatives, réessaie dans quelques minutes'}});
 
+// Connexion par code : un code demandé par connexion, le jeu redemande toutes les 3 s pendant 10 min au plus,
+// et la validation est limitée pour qu'on ne puisse pas essayer des codes au hasard
+const deviceStartLimiter = rateLimit({windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false,
+    message: {status: 'error', message: 'Trop de tentatives, réessaie dans quelques minutes'}});
+const devicePollLimiter = rateLimit({windowMs: 15 * 60 * 1000, limit: 600, standardHeaders: 'draft-7', legacyHeaders: false,
+    message: {status: 'error', message: 'Trop de tentatives, réessaie dans quelques minutes'}});
+const deviceApproveLimiter = rateLimit({windowMs: 15 * 60 * 1000, limit: 15, standardHeaders: 'draft-7', legacyHeaders: false,
+    message: {status: 'error', message: 'Trop de tentatives, réessaie dans quelques minutes'}});
+
 UsersRoutes.post('/register', registerLimiter, controller.register);
 UsersRoutes.post('/login', loginLimiter, controller.login);
 UsersRoutes.get('/oauth/providers', controller.oauthProviders);
 UsersRoutes.post('/oauth/complete', registerLimiter, controller.oauthComplete);
 UsersRoutes.post('/oauth/:provider/start', oauthLimiter, optionalAuth, controller.oauthStart);
 UsersRoutes.post('/oauth/:provider/callback', oauthLimiter, optionalAuth, controller.oauthCallback);
+UsersRoutes.post('/device/start', deviceStartLimiter, controller.deviceStart);
+UsersRoutes.post('/device/poll', devicePollLimiter, controller.devicePoll);
+UsersRoutes.post('/device/approve', deviceApproveLimiter, requireAuth, controller.deviceApprove);
 // /me doit être déclarée avant /:userId
 UsersRoutes.get('/me', requireAuth, controller.me);
 UsersRoutes.get('/me/results', requireAuth, controller.myResults);

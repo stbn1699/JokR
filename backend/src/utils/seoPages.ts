@@ -101,6 +101,7 @@ const STATIC_PAGES: Record<string, PageMeta> = {
     },
     "/login": {title: "Connexion – JokR", description: HOME.description, index: false},
     "/register": {title: "Créer un compte – JokR", description: HOME.description, index: false},
+    "/lier": {title: "Connecter le jeu – JokR", description: "Valide le code affiché par JokR dans ton lanceur (itch.io…) pour t'y connecter.", index: false},
 };
 
 function decodeSegment(segment: string): string {

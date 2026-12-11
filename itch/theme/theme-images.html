@@ -1,0 +1,93 @@
+<!doctype html>
+<!--
+  Images du thème de la page itch.io, faites avec Chrome sans fenêtre (depuis la racine du projet) :
+  bannière (logo, fond transparent)   ?v=banner  960×300
+  couverture (vignette du jeu)        ?v=cover   630×500
+  fond de page (dégradé du site)      ?v=bg      1920×1080
+  logo (promo, fond transparent)      ?v=logo    1200×440
+  wide cover (promo, 21:9, sans titre) ?v=wide   2520×1080
+  "C:/Program Files/Google/Chrome/Application/chrome.exe" --headless --hide-scrollbars --allow-file-access-from-files
+    --default-background-color=00000000 --window-size=960,300 --screenshot=itch/theme/banner.png
+    "file:///C:/Users/ebasson/Documents/dev/JokR/itch/theme/theme-images.html?v=banner"
+-->
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<style>
+	@font-face { font-family: 'Josefin Slab'; font-weight: 500; src: url('../../public/JosefinSlab.woff2') format('woff2'); }
+	html, body { margin: 0; overflow: hidden; background: transparent; }
+	body { font-family: 'Josefin Slab', serif; color: #f9fafb; }
+	.gradient {
+		background:
+			radial-gradient(circle at 20% 30%, rgba(124,45,18,.75) 0%, rgba(2,6,23,0) 55%),
+			radial-gradient(circle at 85% 20%, rgba(11,60,93,.65) 0%, rgba(2,6,23,0) 60%),
+			radial-gradient(circle at 25% 90%, rgba(6,78,59,.6) 0%, rgba(2,6,23,0) 60%),
+			radial-gradient(circle at 80% 85%, rgba(30,27,75,.7) 0%, rgba(2,6,23,0) 65%),
+			#020617;
+	}
+	section { display: none !important; }
+	section.on { display: flex !important; }
+	.banner { width: 960px; height: 300px; display: flex; align-items: center; justify-content: center; }
+	.banner img { height: 250px; filter: drop-shadow(0 8px 20px rgba(0,0,0,.5)); }
+	.bg { width: 1920px; height: 1080px; }
+	.cover { width: 630px; height: 500px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; }
+	.cover .logo { width: 470px; filter: drop-shadow(0 8px 22px rgba(0,0,0,.5)); }
+	.cover p { margin: 0; font-size: 32px; text-align: center; line-height: 1.15; }
+	.cover .icons { display: grid; grid-template-columns: repeat(5, 70px); gap: 14px; }
+	.cover .icons img { width: 70px; height: 70px; border-radius: 12px; box-shadow: 0 5px 14px rgba(0,0,0,.45); }
+	.logo-promo { width: 1200px; height: 440px; display: flex; align-items: center; justify-content: center; }
+	.logo-promo img { width: 1140px; }
+	.wide { width: 2520px; height: 1080px; position: relative; overflow: hidden; }
+	.wide .wall {
+		position: absolute; left: 50%; top: 50%; width: 3600px;
+		display: grid; grid-template-columns: repeat(14, 230px); gap: 34px;
+		transform: translate(-50%, -50%) rotate(-12deg);
+	}
+	.wide .wall img { width: 230px; height: 230px; border-radius: 34px; box-shadow: 0 14px 34px rgba(0,0,0,.55); }
+	/* voile sombre au centre : itch.io pose le logo par-dessus */
+	.wide .veil {
+		position: absolute; inset: 0;
+		background:
+			radial-gradient(ellipse 48% 62% at 50% 50%, rgba(2,6,23,.88) 0%, rgba(2,6,23,.55) 55%, rgba(2,6,23,.15) 100%),
+			linear-gradient(90deg, rgba(124,45,18,.35), rgba(2,6,23,0) 40%, rgba(2,6,23,0) 60%, rgba(11,60,93,.4));
+	}
+</style>
+</head>
+<body>
+	<section class="banner" id="banner">
+		<img src="../../public/JokR_Logo_Full.svg" alt="">
+	</section>
+	<section class="bg gradient" id="bg"></section>
+	<section class="cover gradient" id="cover">
+		<img class="logo" src="../../public/JokR_Logo_Full.svg" alt="">
+		<p>Sudoku, logique, mots et quiz</p>
+		<div class="icons">
+			<img src="../../public/gameIcons/SUDOKU.svg" alt="">
+			<img src="../../public/gameIcons/QUEENS.svg" alt="">
+			<img src="../../public/gameIcons/MOTSMELES.svg" alt="">
+			<img src="../../public/gameIcons/TUYAUX.svg" alt="">
+			<img src="../../public/gameIcons/DEMINEUR.svg" alt="">
+		</div>
+	</section>
+	<section class="logo-promo" id="logo">
+		<img src="../../public/JokR_Logo_Full.svg" alt="">
+	</section>
+	<section class="wide gradient" id="wide">
+		<div class="wall" id="wall"></div>
+		<div class="veil"></div>
+	</section>
+	<script>
+		// mur d'icônes de la wide cover : les 19 jeux, mélangés et répétés
+		const games = ["SUDOKU","QUEENS","MOTSMELES","TUYAUX","DEMINEUR","GALAXIES","DEVIMOT","COLORIA","BINERO","TRACE",
+			"RIKUDO","PATURAGES","ECHELLE","SHIKAKU","LIENS","BOUCHON","TECTONIC","BOUCLE","MOTSACASER"];
+		const wall = document.getElementById("wall");
+		for (let i = 0; i < 14 * 7; i++) {
+			const img = document.createElement("img");
+			img.src = `../../public/gameIcons/${games[(i * 7 + Math.floor(i / 14) * 3) % games.length]}.svg`;
+			wall.appendChild(img);
+		}
+		const view = new URLSearchParams(location.search).get("v") || "cover";
+		document.getElementById(view).classList.add("on");
+	</script>
+</body>
+</html>

@@ -9,6 +9,8 @@ import {
 } from '../services/Users.service.js';
 import jwt from 'jsonwebtoken';
 import {asyncHandler} from "../AsyncRouteHandlerMiddleware.js";
+import {tracker} from "../services/tracker.js";
+import {deviceLogins} from "../services/deviceLogin.js";
 import {config} from "../config.js";
 import {isUuid, routeParam} from "../utils/validation.js";
 import type {AuthLocals} from "../middleware/auth.js";
@@ -105,6 +107,7 @@ export function createUsersController(service: UsersService, results: GameResult
 
             try {
                 const user = await service.register({username, email, password, avatar});
+                tracker.signedUp(req, user.id);
                 res.status(201).json({status: 'ok', data: user});
             } catch (err) {
                 if (err instanceof UserAlreadyExistsError) {
@@ -128,6 +131,33 @@ export function createUsersController(service: UsersService, results: GameResult
 
             res.status(200).json({status: 'ok', data: sessionFor(user)});
         }),
+
+        // Connexion par code (jeu ouvert dans un lanceur, voir services/deviceLogin.ts) : le jeu demande un code
+        deviceStart: (_req: Request, res: Response) => {
+            const started = deviceLogins.start();
+            if (!started) return res.status(503).json({status: 'error', message: 'Trop de connexions en cours, réessaie dans quelques minutes'});
+            res.status(200).json({status: 'ok', data: started});
+        },
+
+        // Le jeu redemande avec son secret : { status: "pending" | "expired" } ou la session une fois le code validé
+        devicePoll: asyncHandler(async (req: Request, res: Response) => {
+            const {deviceCode} = req.body ?? {};
+            if (!isNonEmptyString(deviceCode, 100)) return res.status(400).json({status: 'error', message: 'Code invalide'});
+            const result = deviceLogins.poll(deviceCode);
+            if (result.status !== 'approved') return res.status(200).json({status: 'ok', data: {status: result.status}});
+            const user = await service.findByUuid(result.userId);
+            if (!user) return res.status(200).json({status: 'ok', data: {status: 'expired'}});
+            res.status(200).json({status: 'ok', data: {status: 'logged_in', ...sessionFor(user)}});
+        }),
+
+        // Le joueur, connecté dans son navigateur, valide le code affiché dans le jeu : { userCode }
+        deviceApprove: (req: Request, res: Response<unknown, AuthLocals>) => {
+            const {userCode} = req.body ?? {};
+            if (!isNonEmptyString(userCode, 20) || !deviceLogins.approve(userCode, res.locals.userId!)) {
+                return res.status(404).json({status: 'error', message: 'Code inconnu ou expiré : demande un nouveau code dans le jeu'});
+            }
+            res.status(200).json({status: 'ok', data: null});
+        },
 
         // Fournisseurs de connexion configurés (le front n'affiche que ces boutons)
         oauthProviders: (_req: Request, res: Response) => {
@@ -213,6 +243,7 @@ export function createUsersController(service: UsersService, results: GameResult
             }
             try {
                 const user = await service.registerWithProfile(username, profile, avatar);
+                tracker.signedUp(req, user.id);
                 res.status(201).json({status: 'ok', data: sessionFor(user)});
             } catch (err) {
                 if (err instanceof UserAlreadyExistsError) {

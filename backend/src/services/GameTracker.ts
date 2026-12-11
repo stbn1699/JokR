@@ -6,6 +6,7 @@ import type {DB, GameMode} from "../db/schema.js";
 import {peekUserId} from "../middleware/auth.js";
 import {isGhost} from "./adminMode.js";
 import {deviceFromUserAgent} from "../utils/device.js";
+import {visitSource} from "../utils/visitSource.js";
 
 // Dernière activité d'un joueur : écrite au plus une fois toutes les 5 minutes
 const LAST_SEEN_THROTTLE_MS = 5 * 60 * 1000;
@@ -45,6 +46,7 @@ export class GameTracker {
             grid_size: game.gridSize,
             empty_cells: game.emptyCells,
             device: deviceFromUserAgent(req.headers["user-agent"]),
+            source: visitSource(req),
         }).execute();
         const done = insert.catch(() => undefined).finally(() => this.pending.delete(game.gameId));
         this.pending.set(game.gameId, done);
@@ -76,6 +78,13 @@ export class GameTracker {
                 if (session) await achievements.track(userId, ctx => puzzleSession(ctx, {gameCode: session.game_code, mode: session.mode, failed: session.failed_attempts}));
             }));
         }
+    }
+
+    // Compte créé : note l'origine de la visite (ex. arrivé par itch.io), s'il y en a une
+    signedUp(req: Request, userId: string): void {
+        const source = visitSource(req);
+        if (!source) return;
+        this.run("signedUp", this.db.updateTable("users").set({signup_source: source}).where("id", "=", userId).execute());
     }
 
     // Middleware : note la dernière activité des joueurs connectés (sans jamais bloquer la requête)

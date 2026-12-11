@@ -1,0 +1,123 @@
+// Connexion par code (lanceurs) : bouton et code dans le jeu, page /lier dans le navigateur
+$muted : rgba(249, 250, 251, 0.65);
+$line  : rgba(249, 250, 251, 0.25);
+$green : #10b981;
+
+.auth-provider.device {
+	background   : #f4e5cb;
+	color        : #2c241f;
+	border-color : #2c241f;
+
+	.auth-provider-icon {
+		gap : 0.3rem;
+	}
+
+	.discord-icon {
+		color : #5865f2;
+	}
+
+	.device-external {
+		font-size : 0.95rem;
+		opacity   : 0.6;
+	}
+}
+
+.device-note {
+	margin     : 0;
+	color      : $muted;
+	font-size  : 1.05rem;
+	text-align : center;
+}
+
+.device-login {
+	display        : flex;
+	flex-direction : column;
+	align-items    : center;
+	gap            : 0.8rem;
+	padding        : 1.1rem 1rem;
+	border         : 1px solid $line;
+	border-radius  : 14px;
+	background     : rgba(2, 6, 23, 0.4);
+	text-align     : center;
+
+	p {
+		margin    : 0;
+		font-size : 1.15rem;
+	}
+
+	.device-open {
+		display     : inline-flex;
+		align-items : center;
+		gap         : 0.4rem;
+		color       : #fbbf24;
+		font-size   : 1.1rem;
+
+		svg {
+			font-size : 0.85rem;
+		}
+	}
+
+	.device-wait {
+		color     : $muted;
+		font-size : 1.05rem;
+	}
+
+	.device-wait {
+		animation : device-pulse 1.6s ease-in-out infinite;
+	}
+
+	.device-cancel {
+		background      : none;
+		border          : none;
+		color           : $muted;
+		font-size       : 1.05rem;
+		text-decoration : underline;
+		cursor          : pointer;
+	}
+}
+
+// Code à recopier : gros, espacé, sans ambiguïté
+.device-code {
+	padding        : 0.5rem 1.2rem;
+	border-radius  : 12px;
+	background     : #f4e5cb;
+	color          : #2c241f;
+	font-family    : ui-monospace, "Cascadia Mono", Consolas, monospace;
+	font-size      : 2.4rem;
+	font-weight    : 700;
+	letter-spacing : 0.2em;
+	user-select    : all;
+}
+
+// Page /lier : champ du code
+.device-code-input {
+	text-align     : center;
+	font-family    : ui-monospace, "Cascadia Mono", Consolas, monospace;
+	font-size      : 1.8rem !important;
+	letter-spacing : 0.2em;
+	text-transform : uppercase;
+}
+
+.device-warning {
+	margin        : 0;
+	padding       : 0.6rem 0.8rem;
+	border-radius : 10px;
+	background    : rgba(251, 191, 36, 0.12);
+	border        : 1px solid rgba(251, 191, 36, 0.4);
+	color         : #fde68a;
+	font-size     : 1.05rem;
+	text-align    : left;
+}
+
+.device-done {
+	margin     : 0;
+	color      : $green;
+	font-size  : 1.4rem;
+	text-align : center;
+}
+
+@keyframes device-pulse {
+	50% {
+		opacity : 0.45;
+	}
+}

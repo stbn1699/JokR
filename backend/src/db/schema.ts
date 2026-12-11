@@ -30,6 +30,8 @@ export type UsersTable = {
     created_at: Generated<Date>;
     // Dernière activité (requête authentifiée), null si jamais vu depuis l'ajout de la colonne
     last_seen_at: Date | null;
+    // Origine de la visite pendant laquelle le compte a été créé (ex. "itch"), null : venu directement
+    signup_source: string | null;
     // Administrateur (page Statistiques) : modifié directement en base, sans redémarrage
     is_admin: Generated<boolean>;
     // Icône de profil : graine texte (a-z0-9), dessinée par le site
@@ -134,6 +136,8 @@ export type GameSessionsTable = {
     grid_size: number;
     empty_cells: number;
     device: Device | null;
+    // Origine de la visite (ex. "itch", voir utils/visitSource.ts), null : venu directement
+    source: string | null;
     started_at: Generated<Date>;
     finished_at: Date | null;
     duration_ms: number | null;

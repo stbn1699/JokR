@@ -7,6 +7,7 @@
  * - /login : Page de connexion
  * - /register : Page d'inscription
  * - /auth/callback/:provider : Retour de Google / Discord (connexion, choix du pseudo, liaison)
+ * - /lier : valide dans le navigateur le code affiché par JokR dans un lanceur (itch.io…), voir DeviceLoginPanel
  * - /profile : Profil du joueur connecté
  * - /hasard : Onglet des jeux de hasard (à venir)
  * - /nouveautes : Nouveautés (CHANGELOG.md) ; le numéro de version est en bas à droite
@@ -41,6 +42,8 @@ import LevelPlay from "./Components/Levels/LevelPlay.tsx";
 import Login from "./Components/UserSection/Login/Login.tsx";
 import Register from "./Components/UserSection/Register/Register.tsx";
 import OAuthCallback from "./Components/UserSection/OAuthCallback/OAuthCallback.tsx";
+import LinkDevicePage from "./Components/UserSection/DeviceLogin/LinkDevicePage.tsx";
+import {LINK_PATH} from "./Services/deviceLogin.service.ts";
 import Header from "./Components/Header/Header.tsx";
 import GameExitBar from "./Components/GameExit/GameExitBar.tsx";
 import Profile from "./Components/UserSection/Profile/Profile.tsx";
@@ -125,8 +128,10 @@ function App() {
         document.querySelector('meta[name="description"]')?.setAttribute("content", meta.description);
     }, [pathname]);
 
-    // Téléphone, tablette ou fenêtre trop étroite : écran dédié, ou page d'installation quand l'app est disponible
-    const access = screenAccess(smallScreen, isTouchOnly(), isInstalledApp());
+    // Téléphone, tablette ou fenêtre trop étroite : écran dédié, ou page d'installation quand l'app est disponible.
+    // Sauf pour valider le code d'un lanceur (/lier), qui peut se faire depuis un téléphone, et la connexion qui y mène.
+    const linkFlow = loginPage || pathname === "/register" || pathname === LINK_PATH;
+    const access = linkFlow ? "site" : screenAccess(smallScreen, isTouchOnly(), isInstalledApp());
     if (access === "install") return <InstallApp/>;
     if (access === "small") return <SmallScreen/>;
     if (updateScreen) return <MaintenanceScreen/>;
@@ -152,6 +157,7 @@ function App() {
                 <Route path="/login" element={<Login/>}/>
                 <Route path="/register" element={<Register/>}/>
                 <Route path="/auth/callback/:provider" element={<OAuthCallback/>}/>
+                <Route path={LINK_PATH} element={<LinkDevicePage/>}/>
                 <Route path="/profile" element={<Profile/>}/>
                 <Route path="/classements" element={<Leaderboard/>}/>
                 <Route path="/nouveautes" element={<Changelog/>}/>

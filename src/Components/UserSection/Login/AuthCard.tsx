@@ -2,10 +2,14 @@ import {type ReactNode, useEffect, useState} from "react";
 import {FcGoogle} from "react-icons/fc";
 import {FaDiscord} from "react-icons/fa";
 import {oauthService, type Provider, PROVIDER_NAMES} from "../../../Services/oauth.service.ts";
+import {isEmbedded} from "../../../Services/deviceLogin.service.ts";
+import DeviceLoginPanel from "../DeviceLogin/DeviceLoginPanel.tsx";
 
 /*
  * Carte commune à la connexion et à l'inscription :
  * titre, boutons Google / Discord (seulement ceux configurés sur le serveur), puis le formulaire email.
+ * Dans un lanceur (page ou appli itch.io…), Google et Discord refusent de s'ouvrir : ils sont remplacés par la
+ * connexion par code dans le navigateur (DeviceLoginPanel).
  */
 
 const ICONS: Record<Provider, ReactNode> = {google: <FcGoogle/>, discord: <FaDiscord/>};
@@ -23,6 +27,7 @@ export default function AuthCard({title, subtitle, from, children, footer}: Auth
     const [providers, setProviders] = useState<Provider[]>([]);
     const [pending, setPending] = useState<Provider | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [embedded] = useState(isEmbedded);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -53,7 +58,14 @@ export default function AuthCard({title, subtitle, from, children, footer}: Auth
                     <p>{subtitle}</p>
                 </header>
 
-                {providers.length > 0 && (
+                {providers.length > 0 && embedded && (
+                    <>
+                        <DeviceLoginPanel from={from}/>
+                        <div className="auth-divider"><span>ou avec ton email</span></div>
+                    </>
+                )}
+
+                {providers.length > 0 && !embedded && (
                     <>
                         <div className="auth-providers">
                             {providers.map(p => (

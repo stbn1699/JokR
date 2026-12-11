@@ -14,6 +14,7 @@ import {BrowserRouter} from "react-router-dom";
 import App from "./App.tsx";
 import {AuthProvider} from "./Context/AuthProvider.tsx";
 import "./index.css";
+import {captureVisitSource} from "./Services/visitSource.ts";
 
 // Page « Mise à jour en cours » gardée par le navigateur (voir public/sw.js) ; pas en développement
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
@@ -21,6 +22,9 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
         navigator.serviceWorker.register("/sw.js").catch(() => undefined);
     });
 }
+
+// Arrivé depuis une page qui intègre JokR (ex. itch.io, ?source=itch) : gardé pour la visite, retiré de l'adresse
+captureVisitSource();
 
 // Récupère l'élément HTML racine où React va s'injecter
 const container = document.getElementById("root")!;
