@@ -1,0 +1,85 @@
+// Décors en photo (PhotoBackdrop.tsx)
+
+// la photo couvre son calque, centrée, et apparaît en fondu une fois chargée
+.photo-layer {
+	position        : absolute;
+	inset           : 0;
+	width           : 100%;
+	height          : 100%;
+	object-fit      : cover;
+	object-position : 50% 50%;
+	animation       : photo-in 0.6s ease both;
+}
+
+@keyframes photo-in {
+	from {
+		opacity : 0;
+	}
+}
+
+// voile léger, un peu plus sombre en bas, pour la lisibilité de ce qui est posé dessus
+.photo-veil {
+	position   : absolute;
+	inset      : 0;
+	background : linear-gradient(rgba(2, 6, 23, 0.05), rgba(2, 6, 23, 0.3));
+}
+
+// crédit du photographe, en bas à gauche, dans le même style que le lien de version en bas à droite,
+// encadré des flèches qui changent de photo
+.photo-credit {
+	position      : fixed;
+	left          : 1rem;
+	bottom        : 0.75rem;
+	z-index       : 50;
+	display       : flex;
+	align-items   : center;
+	gap           : 0.2rem;
+	padding       : 0.2rem 0.35rem;
+	border-radius : 999px;
+	background    : rgba(2, 6, 23, 0.55);
+	color         : rgba(249, 250, 251, 0.6);
+	font-size     : 1.2rem;
+
+	p {
+		margin  : 0;
+		padding : 0 0.5rem;
+	}
+
+	a {
+		color           : rgba(249, 250, 251, 0.85);
+		text-decoration : none;
+
+		&:hover {
+			color : #fbbf24;
+		}
+	}
+
+	button {
+		width         : 2.2rem;
+		height        : 2.2rem;
+		padding       : 0;
+		border        : none;
+		border-radius : 50%;
+		background    : rgba(255, 255, 255, 0.08);
+		color         : rgba(249, 250, 251, 0.85);
+		font-size     : 1.6rem;
+		line-height   : 1;
+		cursor        : pointer;
+		transition    : background 0.15s ease, color 0.15s ease;
+
+		&:hover {
+			background : rgba(251, 191, 36, 0.2);
+			color      : #fbbf24;
+		}
+	}
+}
+
+.photo-count {
+	color : rgba(249, 250, 251, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.photo-layer {
+		animation : none;
+	}
+}

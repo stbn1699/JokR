@@ -523,35 +523,12 @@
 	z-index        : -1;
 	overflow       : hidden;
 	pointer-events : none;
-
-	svg.world-sky,
-	svg.world-ground {
-		position : absolute;
-		left     : 0;
-		width    : 100%;
-	}
-
-	// hauteurs proportionnelles à la largeur (boîtes de 1600 × 600 et 1600 × 500) : tout le dessin reste visible,
-	// rien n'est coupé sur les côtés
-	svg.world-sky {
-		top    : 0;
-		height : 37.5vw;
-	}
-
-	svg.world-ground {
-		bottom : 0;
-		height : 31.25vw;
-	}
 }
 
-// Décor dans un cadre (fête du nouveau monde, survol des jeux sur l'accueil) au lieu de tout l'écran :
-// le cadre doit être en `container-type: inline-size`, les hauteurs suivent sa largeur
+// Décor dans un cadre (fête du nouveau monde, survol des jeux sur l'accueil) au lieu de tout l'écran
 .world-backdrop.framed {
 	position : absolute;
 	z-index  : 0;
-
-	svg.world-sky { height : 37.5cqw; }
-	svg.world-ground { height : 31.25cqw; }
 }
 
 // particules : chaque monde a les siennes (feuilles, pétales, éclats, flocons, bulles, braises…)

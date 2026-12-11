@@ -112,7 +112,7 @@ function LevelsStatsPanel({levels}: { levels: LevelsSummary }) {
     const worldLevels = Math.min(WORLD_SIZE, levels.count - index * WORLD_SIZE);
     return (
         <div className="game-stats world" style={{"--w-accent": world.accent, "--w-ink": world.ink} as CSSProperties}>
-            <WorldBackdrop index={index} world={world} framed/>
+            <WorldBackdrop world={world} framed/>
             <div className="game-stats-row" style={{"--k": 0} as CSSProperties}>
                 <span className="game-stats-value world-number">Monde {index + 1}</span>
                 <span className="game-stats-world-name">{world.name}</span>

@@ -1,14 +1,16 @@
 /**
- * Décor d'un monde, derrière la carte des niveaux : le ciel en dégradé, avec en haut ses éléments (soleil, nuages,
- * aurores, planètes…) et en bas le sol détaillé du monde (voir worldScenes.tsx), puis les particules qui passent devant
- * (feuilles, pétales, éclats de lumière, flocons, bulles, braises…).
+ * Décor d'un monde, derrière la carte des niveaux : la photo choisie par le joueur parmi celles du monde (photos.ts),
+ * qui couvre l'écran, avec son crédit et ses flèches en bas à gauche, puis les particules qui passent devant (feuilles,
+ * pétales, éclats de lumière, flocons, bulles, braises…). Le dégradé du ciel en CSS reste dessous, le temps que la
+ * photo arrive.
  * Calque fixé à l'écran, sous le contenu ; il recouvre le fond choisi en boutique sur cette page seulement.
  * Les particules et les petits mouvements s'arrêtent si l'utilisateur préfère réduire les animations.
  */
 
 import "./LevelsMap.scss";
 import type {CSSProperties, ReactNode} from "react";
-import {WorldScene} from "./worldScenes.tsx";
+import {PhotoCredit, PhotoLayer} from "./PhotoBackdrop.tsx";
+import {usePhoto} from "./usePhoto.ts";
 import type {ParticleKind, World} from "./worlds.ts";
 
 // formes des particules dessinées (les autres sont des points en CSS)
@@ -39,12 +41,14 @@ function particleStyle(i: number, kind: ParticleKind): CSSProperties {
 }
 
 // framed : dans un cadre (fenêtre de la fête du nouveau monde) au lieu de tout l'écran
-export default function WorldBackdrop({index, world, framed}: { index: number; world: World; framed?: boolean }) {
-    return (
+export default function WorldBackdrop({world, framed}: { world: World; framed?: boolean }) {
+    const choice = usePhoto(world.art);
+    // le crédit d'une photo (et ses flèches) s'affiche en bas à gauche de l'écran, pas dans les petits cadres
+    return <>
+        {choice && !framed && <PhotoCredit choice={choice}/>}
         <div className={`world-backdrop ${framed ? "framed" : ""}`} aria-hidden
              style={{background: `linear-gradient(${world.sky[0]}, ${world.sky[1]} 70%)`}}>
-            <WorldScene index={index} world={world} part="sky"/>
-            <WorldScene index={index} world={world} part="ground"/>
+            {choice && <PhotoLayer photo={choice.photo}/>}
             {world.particles.map(({kind, colors}) => (
                 <div key={kind} className={`world-particles ${kind}`}>
                     {Array.from({length: COUNT[kind]}, (_, i) => {
@@ -59,5 +63,5 @@ export default function WorldBackdrop({index, world, framed}: { index: number; w
                 </div>
             ))}
         </div>
-    );
+    </>;
 }

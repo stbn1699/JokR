@@ -130,7 +130,7 @@ function RowWorld({index}: { index: number }) {
     const world = worldAt(index);
     return (
         <span className="leaderboard-world" aria-hidden>
-            <WorldBackdrop index={index} world={world} framed/>
+            <WorldBackdrop world={world} framed/>
         </span>
     );
 }

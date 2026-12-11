@@ -52,8 +52,8 @@ export default function WorldUnlockPopup({world, count, onClose}: Props) {
                 <p className="world-unlock-kicker">Monde {world} terminé · {from.name}</p>
 
                 <div className="world-unlock-window" aria-hidden>
-                    <div className="world-unlock-old"><WorldBackdrop index={world - 1} world={from} framed/></div>
-                    <div className="world-unlock-new"><WorldBackdrop index={world} world={to} framed/></div>
+                    <div className="world-unlock-old"><WorldBackdrop world={from} framed/></div>
+                    <div className="world-unlock-new"><WorldBackdrop world={to} framed/></div>
                     <span className="world-unlock-flash"/>
                     <span className="world-unlock-wave"/>
                     <span className="world-unlock-lock">
