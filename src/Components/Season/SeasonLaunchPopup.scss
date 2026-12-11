@@ -1,0 +1,236 @@
+// Popup de lancement des saisons (SeasonLaunchPopup.tsx) : nuit d'hiver, neige derrière le texte, pages qui glissent
+.modal.success-modal.season-launch {
+	position   : relative;
+	overflow   : hidden;
+	width      : min(32rem, calc(100vw - 2rem));
+	background : radial-gradient(ellipse at 50% 0%, rgba(125, 211, 252, 0.22), transparent 60%),
+	linear-gradient(#071433, #102a5c 65%, #1b3f78);
+	border     : 2px solid #bae6fd;
+	box-shadow : 0 0 2.5rem rgba(186, 230, 253, 0.25);
+	animation  : launch-in 0.45s cubic-bezier(.2, .9, .3, 1.3);
+
+	.launch-snow {
+		position       : absolute;
+		inset          : 0;
+		z-index        : 0;
+		width          : 100%;
+		height         : 100%;
+		pointer-events : none;
+	}
+
+	.launch-content {
+		position : relative;
+		z-index  : 1;
+	}
+
+	.launch-tag {
+		width          : fit-content;
+		margin         : 0 auto 0.8rem;
+		padding        : 0.2rem 0.8rem;
+		border-radius  : 999px;
+		background     : rgba(186, 230, 253, 0.16);
+		color          : #e0f2fe;
+		font-size      : 0.9rem;
+		font-weight    : 700;
+		letter-spacing : 0.04em;
+		text-transform : uppercase;
+	}
+
+	// les pages se superposent : la plus grande donne la hauteur, seule la page en cours se voit
+	.launch-pages {
+		display : grid;
+	}
+
+	.launch-page {
+		grid-area  : 1 / 1;
+		visibility : hidden;
+
+		&.active {
+			visibility : visible;
+			animation  : launch-page-in 0.35s ease-out;
+		}
+	}
+
+	.launch-icon {
+		display         : inline-flex;
+		align-items     : center;
+		justify-content : center;
+		width           : 3.8rem;
+		height          : 3.8rem;
+		border-radius   : 50%;
+		background      : linear-gradient(135deg, #38bdf8, #6366f1);
+		color           : #fff;
+		font-size       : 1.8rem;
+		box-shadow      : 0 0 0 4px #e0f2fe, 0 0 1.5rem rgba(125, 211, 252, 0.6);
+		animation       : launch-float 3s ease-in-out infinite;
+	}
+
+	h2 {
+		margin : 0.9rem 0 0.7rem;
+		color  : #f0f9ff;
+	}
+
+	h3 {
+		margin    : 0 0 0.3rem;
+		color     : #bae6fd;
+		font-size : 1.05rem;
+	}
+
+	p {
+		margin      : 0 0 0.6rem;
+		font-size   : 1.05rem;
+		line-height : 1.45;
+	}
+
+	strong {
+		color : #fde68a;
+	}
+
+	.launch-card {
+		margin        : 0 0 0.6rem;
+		padding       : 0.7rem 0.9rem;
+		border-radius : 12px;
+		background    : rgba(255, 255, 255, 0.07);
+		border        : 1px solid rgba(186, 230, 253, 0.18);
+		text-align    : left;
+
+		p {
+			margin    : 0;
+			font-size : 0.98rem;
+		}
+	}
+
+	// les teintes de la pastille, du niveau 1 au 100
+	.launch-badges {
+		display         : flex;
+		flex-wrap       : wrap;
+		justify-content : center;
+		gap             : 0.3rem;
+		margin-top      : 0.6rem;
+	}
+
+	.launch-badge {
+		display         : inline-flex;
+		align-items     : center;
+		justify-content : center;
+		min-width       : 1.9rem;
+		height          : 1.9rem;
+		padding         : 0 0.3rem;
+		border-radius   : 999px;
+		font-size       : 0.8rem;
+		font-weight     : 800;
+		box-shadow      : 0 1px 3px rgba(0, 0, 0, 0.4);
+
+		&.top {
+			background : linear-gradient(120deg, #e0f2fe, #c4b5fd, #f0abfc, #bae6fd) !important;
+			color      : #1e1b4b !important;
+		}
+	}
+
+	.launch-list {
+		margin     : 0 0 0.7rem;
+		padding    : 0;
+		list-style : none;
+		text-align : left;
+
+		li {
+			display       : flex;
+			align-items   : center;
+			gap           : 0.6rem;
+			margin-bottom : 0.35rem;
+			padding       : 0.45rem 0.8rem;
+			border-radius : 10px;
+			background    : rgba(255, 255, 255, 0.07);
+			font-size     : 1rem;
+
+			svg {
+				flex-shrink : 0;
+				color       : #7dd3fc;
+			}
+		}
+	}
+
+	.launch-small {
+		font-size : 0.92rem;
+		opacity   : 0.8;
+	}
+
+	// pagination : flèches et points
+	.launch-nav {
+		display         : flex;
+		align-items     : center;
+		justify-content : center;
+		gap             : 0.8rem;
+		margin          : 0.4rem 0 1rem;
+	}
+
+	.launch-arrow {
+		display         : inline-flex;
+		align-items     : center;
+		justify-content : center;
+		width           : 2.2rem;
+		height          : 2.2rem;
+		border          : none;
+		border-radius   : 50%;
+		background      : rgba(255, 255, 255, 0.1);
+		color           : #e0f2fe;
+		cursor          : pointer;
+
+		&:disabled {
+			opacity : 0.3;
+			cursor  : default;
+		}
+
+		&:not(:disabled):hover {
+			background : rgba(186, 230, 253, 0.25);
+		}
+	}
+
+	.launch-dots {
+		display : flex;
+		gap     : 0.45rem;
+
+		button {
+			width         : 0.6rem;
+			height        : 0.6rem;
+			padding       : 0;
+			border        : none;
+			border-radius : 999px;
+			background    : rgba(255, 255, 255, 0.3);
+			cursor        : pointer;
+			transition    : width 0.25s ease, background 0.25s ease;
+
+			&.active {
+				width      : 1.5rem;
+				background : #bae6fd;
+			}
+		}
+	}
+
+	.modal-button svg {
+		margin-right   : 0.35rem;
+		vertical-align : -0.1em;
+	}
+}
+
+@keyframes launch-in {
+	from { opacity : 0; transform : scale(0.75) translateY(1rem); }
+	to { opacity : 1; transform : none; }
+}
+
+@keyframes launch-page-in {
+	from { opacity : 0; transform : translateX(1.2rem); }
+}
+
+@keyframes launch-float {
+	0%, 100% { transform : translateY(0) rotate(0); }
+	50% { transform : translateY(-0.3rem) rotate(8deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.modal.success-modal.season-launch,
+	.modal.success-modal.season-launch .launch-page.active,
+	.modal.success-modal.season-launch .launch-icon {
+		animation : none;
+	}
+}

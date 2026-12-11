@@ -22,8 +22,12 @@ import {isNewSince} from "../../Services/version.ts";
 import {useWhatsNew} from "./useWhatsNew.ts";
 import WhatsNewPopup from "./WhatsNewPopup.tsx";
 import AdventPopup from "../Advent/AdventPopup.tsx";
+import SeasonLaunchPopup from "../Season/SeasonLaunchPopup.tsx";
 import {useAdventAnnouncement} from "../Advent/useAdventAnnouncement.ts";
 import {GAME_TYPE_ORDER, GAME_TYPES, gameType, type GameType, groupGamesByType} from "../../Services/gameTypes.ts";
+
+// Version qui a apporté les saisons : sa popup remplace « Quoi de neuf ? » à la première visite depuis
+const SEASON_LAUNCH_VERSION = "6.0.0";
 
 // Pastille du type de jeu (chiffres, grille, mots), en haut à droite de la carte
 function GameTypeBadge({code}: { code: string }) {
@@ -191,6 +195,9 @@ export default function GameList() {
     const whatsNew = useWhatsNew(isLoggedIn);
     // Du 1er au 25 décembre 2026 : l'annonce du calendrier de l'avent remplace la popup des nouveautés
     const advent = useAdventAnnouncement();
+    // Première visite en version 6 : la popup des saisons passe avant tout (avent compris, qui attend la visite suivante)
+    const seasonLaunch = whatsNew.versions.some(v => v.version === SEASON_LAUNCH_VERSION);
+    const [seasonLaunchShown, setSeasonLaunchShown] = useState(false);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -326,8 +333,12 @@ export default function GameList() {
 
     return (
         <>
-            {advent.show && <AdventPopup onClose={advent.close}/>}
-            {!advent.replacesWhatsNew && whatsNew.versions.length > 0 && <WhatsNewPopup versions={whatsNew.versions} onClose={whatsNew.closePopup}/>}
+            {seasonLaunch && <SeasonLaunchPopup onClose={() => {
+                setSeasonLaunchShown(true);
+                whatsNew.closePopup();
+            }}/>}
+            {!seasonLaunch && !seasonLaunchShown && advent.show && <AdventPopup onClose={advent.close}/>}
+            {!seasonLaunch && !advent.replacesWhatsNew && whatsNew.versions.length > 0 && <WhatsNewPopup versions={whatsNew.versions} onClose={whatsNew.closePopup}/>}
 
             {/* overlay covering the whole viewport when a game is selected */}
             <div className={`click-overlay ${overlayVisible ? 'visible' : ''}`}/>

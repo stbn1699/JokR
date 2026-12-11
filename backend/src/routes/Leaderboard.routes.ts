@@ -12,6 +12,8 @@ const router = Router();
 const db = createDb(pool);
 const controller = createLeaderboardController(new LeaderboardRepository(db), new GamesService(new GamesRepository(db)), new FriendsRepository(db));
 
+// GET /leaderboard/season : classement de la saison en cours (XP de la saison, puis niveaux d'hiver)
+router.get("/season", optionalAuth, controller.season);
 // GET /leaderboard/xp : classement par XP globale
 router.get("/xp", optionalAuth, controller.xp);
 // GET /leaderboard/credits : classement par crédits

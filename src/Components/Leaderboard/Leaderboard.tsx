@@ -18,7 +18,8 @@ import "./Leaderboard.scss";
 import {Fragment, type ReactNode, useEffect, useMemo, useRef, useState} from "react";
 import {Link, useSearchParams} from "react-router-dom";
 import type {IconType} from "react-icons";
-import {FaCalendarDay, FaCoins, FaFire, FaMedal, FaPuzzlePiece, FaQuestionCircle, FaStar, FaUserFriends} from "react-icons/fa";
+import {FaCalendarDay, FaCoins, FaFire, FaMedal, FaPuzzlePiece, FaQuestionCircle, FaSnowflake, FaStar, FaUserFriends} from "react-icons/fa";
+import {currentSeason} from "../../Services/seasons.ts";
 import {DAILY_GAME_NAMES} from "../../Services/dailyGames.ts";
 import {GAME_TYPE_ORDER, GAME_TYPES, gameType, type GameType} from "../../Services/gameTypes.ts";
 import {useAuth} from "../../Context/authContext.ts";
@@ -39,7 +40,11 @@ import {currentLevel, levelInWorld, levelName, worldAt} from "../Levels/worlds.t
 import WorldBackdrop from "../Levels/WorldBackdrop.tsx";
 import StreakFlame from "../Streak/StreakFlame.tsx";
 // `short` : libellé sur téléphone ; `group` : joueurs ou jeux (séparés dans la barre) ; `hint` : comment on est classé
+// La saison en cours ouvre les classements ; entre deux saisons, son onglet disparaît et c'est l'XP globale.
+const SEASON = currentSeason();
 const TABS: { id: string; label: string; short: string; group: "joueurs" | "jeux"; icon: IconType; hint: string }[] = [
+    ...SEASON ? [{id: "saison", label: `Saison ${SEASON.name}`, short: "Saison", group: "joueurs" as const, icon: FaSnowflake,
+        hint: "XP gagnée pendant la saison, puis niveaux d'hiver réussis"}] : [],
     {id: "xp", label: "XP globale", short: "XP", group: "joueurs", icon: FaStar, hint: "Niveau global, puis XP"},
     {id: "credits", label: "Crédits", short: "Crédits", group: "joueurs", icon: FaCoins, hint: "Crédits en poche"},
     {id: "flamme", label: "Flamme", short: "Flamme", group: "joueurs", icon: FaFire, hint: "Jours de suite avec au moins une partie"},
@@ -47,7 +52,7 @@ const TABS: { id: string; label: string; short: string; group: "joueurs" | "jeux
     {id: "defi", label: "Défi du jour", short: "Défi", group: "jeux", icon: FaCalendarDay, hint: "Meilleur temps sur la grille du jour"},
     {id: "quizz", label: "Quizz", short: "Quizz", group: "jeux", icon: FaQuestionCircle, hint: "Points cumulés, solo et duels"},
 ];
-type Tab = "xp" | "credits" | "flamme" | "jeu" | "defi" | "quizz";
+type Tab = "saison" | "xp" | "credits" | "flamme" | "jeu" | "defi" | "quizz";
 
 // Jeux du sélecteur (onglets « Par jeu » et « Défi du jour ») : tous les jeux du défi, rangés par famille
 type GameId = string;
@@ -145,7 +150,7 @@ export default function Leaderboard() {
     const tabParam = params.get("onglet");
     // ancienne adresse : ?onglet=sudoku (un onglet par jeu) → « Par jeu » sur ce jeu
     const legacyGame = isGameId(tabParam) ? tabParam : null;
-    const tab: Tab = legacyGame ? "jeu" : TABS.some(t => t.id === tabParam) ? tabParam as Tab : "xp";
+    const tab: Tab = legacyGame ? "jeu" : TABS.some(t => t.id === tabParam) ? tabParam as Tab : TABS[0]!.id as Tab;
     const tabInfo = TABS.find(t => t.id === tab)!;
     const jeuParam = params.get("jeu");
     const game: GameId = legacyGame ?? (isGameId(jeuParam) ? jeuParam : "sudoku");
@@ -195,7 +200,8 @@ export default function Leaderboard() {
                 setDaily(d);
                 setBoard(null);
             })
-            : (tab === "xp" ? leaderboardService.xp(controller.signal, friendsOnly)
+            : (tab === "saison" ? leaderboardService.season(controller.signal, friendsOnly)
+                : tab === "xp" ? leaderboardService.xp(controller.signal, friendsOnly)
                 : tab === "credits" ? leaderboardService.credits(controller.signal, friendsOnly)
                     : tab === "flamme" ? leaderboardService.streak(controller.signal, friendsOnly)
                     : tab === "quizz" ? leaderboardService.quizz(controller.signal, friendsOnly)
@@ -234,7 +240,13 @@ export default function Leaderboard() {
     const friendBadge = (name: string) => friendNames.has(name) && <span className="friend-badge">Ami·e</span>;
 
     // Lignes à afficher, quel que soit l'onglet
-    const rows: Row[] | null = board && tab === "quizz"
+    const rows: Row[] | null = board && tab === "saison"
+        ? board.entries.map(e => ({
+            rank: e.rank, username: e.username, avatar: e.avatar, userLevel: e.userLevel, seasonLevel: e.seasonLevel, streak: e.streak,
+            main: <>Niveau {e.level}</>,
+            detail: <>{e.xp.toLocaleString("fr-FR")} XP · {plural(e.levels ?? 0, "niveau d'hiver", "niveaux d'hiver")}</>,
+        }))
+        : board && tab === "quizz"
         ? board.entries.map(e => ({
             rank: e.rank, username: e.username, avatar: e.avatar, userLevel: e.userLevel, seasonLevel: e.seasonLevel, streak: e.streak,
             main: <span className="leaderboard-points">{(e.points ?? 0).toLocaleString("fr-FR")} <small>pts</small></span>,
@@ -270,7 +282,9 @@ export default function Leaderboard() {
             ? daily.entries.map(e => ({rank: e.rank, username: e.username, avatar: e.avatar, userLevel: e.userLevel, seasonLevel: e.seasonLevel, streak: e.streak, main: formatDuration(e.durationMs)}))
             : null;
     const podium = rows?.slice(0, 3) ?? [];
-    const me = board?.me && tab === "quizz"
+    const me = board?.me && tab === "saison"
+        ? <>Ta place : <strong>{ordinal(board.me.rank)}</strong> sur {board.me.total} · niveau de saison {board.me.level}</>
+        : board?.me && tab === "quizz"
         ? <>Ta place : <strong>{ordinal(board.me.rank)}</strong> sur {board.me.total} · {(board.me.points ?? 0).toLocaleString("fr-FR")} points</>
         : board?.me && tab === "flamme"
         ? <>Ta place : <strong>{ordinal(board.me.rank)}</strong> sur {board.me.total} · {board.me.streak} jour{(board.me.streak ?? 0) > 1 ? "s" : ""} de suite</>
@@ -355,6 +369,8 @@ export default function Leaderboard() {
                     <p className="leaderboard-status">
                         {friendsOnly
                             ? daily ? "Ni toi ni tes ami·e·s n'avez réussi ce défi." : "Ni toi ni tes ami·e·s n'êtes encore classé·e·s ici."
+                            : tab === "saison"
+                            ? "Personne n'a encore gagné d'XP cette saison. À toi de jouer !"
                             : tab === "quizz"
                             ? "Personne n'a encore fini de partie de Quizz."
                             : tab === "flamme"

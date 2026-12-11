@@ -14,6 +14,7 @@ const TOP = 20;
  * - xp : niveau / XP globale
  * - credits : crédits du joueur (ceux qu'il a, pas ceux gagnés au total)
  * - game : niveaux réussis sur un jeu (mode Niveaux), puis victoires
+ * - season : XP de la saison en cours (niveau de saison), puis niveaux d'hiver réussis
  * - quizz : points cumulés sur les parties de Quizz finies (avec parties jouées et duels gagnés)
  * ?amis=1 (joueur connecté) : seulement lui et ses amis, chacun avec sa place dans le classement complet
  */
@@ -56,6 +57,16 @@ export function createLeaderboardController(repo: LeaderboardRepository, games: 
             const [entries, me] = await Promise.all([
                 repo.topStreak(TOP, members),
                 userId ? repo.streakRankOf(userId) : Promise.resolve(null),
+            ]);
+            res.status(200).json({status: "ok", data: {entries: withRank(entries), me}});
+        }),
+
+        season: asyncHandler(async (req: Request, res: Response<unknown, AuthLocals>) => {
+            const userId = res.locals.userId;
+            const members = await membersOf(req, userId);
+            const [entries, me] = await Promise.all([
+                repo.topSeason(TOP, members),
+                userId ? repo.seasonRankOf(userId) : Promise.resolve(null),
             ]);
             res.status(200).json({status: "ok", data: {entries: withRank(entries), me}});
         }),

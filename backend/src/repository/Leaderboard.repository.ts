@@ -2,6 +2,8 @@ import {sql, type Kysely} from "kysely";
 import type {DB} from "../db/schema.js";
 import {ACTIVE_STREAK} from "./Streak.repository.js";
 import {seasonLevelOf} from "./Seasons.repository.js";
+import {dailyDate} from "../utils/dailyDate.js";
+import {SEASON_LEVEL_XP, SEASON_MAX_LEVEL, seasonAt} from "../utils/seasons.js";
 
 export type Ranking = { rank: number; total: number };
 
@@ -36,6 +38,26 @@ const quizzBoard = () => sql`(select users.id, users.username, users.avatar, use
                      from quizz_duels where finished_at is not null) d
                where winner is not null group by winner) w on w.user_id = g.user_id)`;
 
+/*
+ * Saison en cours : XP gagnée pendant la saison (elle donne le niveau de saison), puis niveaux d'hiver réussis.
+ * Une ligne par joueur qui a gagné de l'XP cette saison ; rank : place, ex aequo compris.
+ */
+const seasonBoard = (seasonId: string) => sql`(select users.id, users.username, users.avatar, users.user_level as "userLevel",
+        least(${SEASON_MAX_LEVEL}, 1 + sp.xp / ${SEASON_LEVEL_XP})::int as "seasonLevel",
+        least(${SEASON_MAX_LEVEL}, 1 + sp.xp / ${SEASON_LEVEL_XP})::int as level,
+        sp.xp, ${ACTIVE_STREAK} as streak, coalesce(l.done, 0)::int as levels,
+        rank() over (order by sp.xp desc, coalesce(l.done, 0) desc)::int as rank
+    from season_progress sp
+    join users on users.id = sp.user_id
+    left join (select user_id, count(*)::int as done from season_level_progress
+               where season_id = ${seasonId} group by user_id) l on l.user_id = sp.user_id
+    where sp.season_id = ${seasonId} and sp.xp > 0)`;
+
+type SeasonRow = {
+    id: string; username: string; avatar: string; userLevel: number; seasonLevel: number; level: number; xp: number; streak: number;
+    levels: number; rank: number;
+};
+
 type QuizzRow = {
     id: string; username: string; avatar: string; userLevel: number; seasonLevel: number | null; level: number; xp: number; streak: number;
     points: number; games: number; duelsWon: number; rank: number;
@@ -43,6 +65,26 @@ type QuizzRow = {
 
 export class LeaderboardRepository {
     constructor(private db: Kysely<DB>) {
+    }
+
+    // Classement de la saison en cours (vide entre deux saisons)
+    async topSeason(limit: number, members?: string[], today: string = dailyDate()) {
+        const season = seasonAt(today);
+        if (!season) return [];
+        const filter = members ? sql`where s.id in (${sql.join(members)})` : sql``;
+        const {rows} = await sql<SeasonRow>`select * from ${seasonBoard(season.id)} s ${filter}
+            order by s.rank, s.username limit ${members ? MEMBERS_LIMIT : limit}`.execute(this.db);
+        return rows;
+    }
+
+    // Place d'un joueur au classement de la saison (null entre deux saisons, ou sans XP cette saison)
+    async seasonRankOf(userId: string, today: string = dailyDate()): Promise<(Ranking & { level: number; xp: number; levels: number }) | null> {
+        const season = seasonAt(today);
+        if (!season) return null;
+        const {rows} = await sql<SeasonRow & { total: number }>`select * from
+            (select *, (count(*) over ())::int as total from ${seasonBoard(season.id)} s) t where t.id = ${userId}`.execute(this.db);
+        const me = rows[0];
+        return me ? {rank: me.rank, total: me.total, level: me.level, xp: me.xp, levels: me.levels} : null;
     }
 
     async topQuizz(limit: number, members?: string[]) {

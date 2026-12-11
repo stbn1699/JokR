@@ -12,7 +12,8 @@ export interface LeaderboardEntry {
     // niveau sur ce classement : global (XP) ou sur le jeu
     level: number;
     xp: number;
-    // Seulement pour le classement d'un jeu : victoires et niveaux réussis (le classement suit les niveaux)
+    // Seulement pour le classement d'un jeu : victoires et niveaux réussis (le classement suit les niveaux) ;
+    // pour celui de la saison, `levels` : niveaux d'hiver réussis (et `level` / `xp` : niveau et XP de la saison)
     gamesWon?: number;
     levels?: number;
     // Seulement pour le classement des crédits
@@ -35,6 +36,11 @@ export interface Leaderboard {
 }
 
 export const leaderboardService = {
+    // Classement de la saison en cours (XP de la saison, puis niveaux d'hiver réussis)
+    season(signal?: AbortSignal, friendsOnly = false): Promise<Leaderboard> {
+        return api<Leaderboard>(`/leaderboard/season${friendsOnly ? "?amis=1" : ""}`, {method: "GET"}, signal);
+    },
+
     // Classement par XP globale
     // friendsOnly : seulement le joueur connecté et ses amis, avec leur place dans le classement complet
     xp(signal?: AbortSignal, friendsOnly = false): Promise<Leaderboard> {
