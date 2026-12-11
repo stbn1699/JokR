@@ -4,6 +4,20 @@ Ce fichier est affiché sur le site (page « Nouveautés »). Pour une nouvelle 
 en haut et mettre le même numéro dans le champ `version` de `package.json`.
 Pour remercier un joueur (idée ou bug remonté), écrire son pseudo précédé de @ : il devient un lien vers son profil.
 
+## 6.0.1 — 11 décembre 2026
+
+JokR arrive sur itch.io, et tes liens partagés ont maintenant un bel aperçu.
+
+### Partage
+- Un lien JokR collé sur Discord, WhatsApp ou ailleurs affiche un aperçu avec le nom de la page et une image
+- Un résultat partagé s'affiche dans l'aperçu : « Alice a fait 2:31 au Queens du jour : feras-tu mieux ? »
+- Nouveau bouton Partager après un niveau réussi
+- Le message partagé accorde le nom du jeu : « aux Tuyaux », « à la Boucle », « à l'Échelle »…
+
+### itch.io
+- JokR est jouable sur itch.io, dans la page du jeu ou dans l'appli itch.io
+- Là-bas, Google et Discord refusent de s'ouvrir : le bouton « Google ou Discord » affiche un code, à valider sur jokr.ebasson.fr/lier depuis ton navigateur ou ton téléphone, et le jeu se connecte tout seul
+
 ## 6.0.0 — 11 décembre 2026
 
 Les saisons arrivent sur JokR ! La saison Hiver est lancée jusqu'au 28 février, avec son niveau, son passe et 200 niveaux à jouer.
