@@ -134,6 +134,19 @@
 		}
 	}
 
+	// Récompenses à récupérer dans le passe : pastille orange en haut à droite du bouton
+	.header-season-dot {
+		position      : absolute;
+		top           : 0.35rem;
+		right         : 0.9rem;
+		width         : 0.65rem;
+		height        : 0.65rem;
+		border-radius : 50%;
+		background    : #f59e0b;
+		box-shadow    : 0 0 0 2px #f0f7ff;
+		animation     : header-season-dot-pulse 1.8s ease-in-out infinite;
+	}
+
 	.header-season-flake {
 		flex      : none;
 		font-size : 2.1rem;
@@ -792,6 +805,11 @@ body:has([aria-modal="true"]) .header.scrolled-away {
 	display : none !important;
 }
 
+@keyframes header-season-dot-pulse {
+	0%, 100% { transform : scale(1); }
+	50% { transform : scale(1.25); }
+}
+
 @keyframes header-season-spin {
 	to {
 		transform : rotate(360deg);
@@ -806,6 +824,7 @@ body:has([aria-modal="true"]) .header.scrolled-away {
 
 @media (prefers-reduced-motion: reduce) {
 	.header .header-season-flake,
+	.header .header-season-dot,
 	.header .header-season-snow i {
 		animation : none;
 	}
@@ -826,6 +845,11 @@ body:has([aria-modal="true"]) .header.scrolled-away {
 
 		.header-season-flake {
 			font-size : 1.4rem;
+		}
+
+		.header-season-dot {
+			top   : 0.15rem;
+			right : 0.45rem;
 		}
 
 		.header-season-text b {

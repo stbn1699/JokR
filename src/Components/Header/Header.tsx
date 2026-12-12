@@ -6,6 +6,7 @@
  * - Au centre, les catégories de jeux seulement : Puzzle (accueil, défis du jour compris), Hasard, Quizz, Multijoueur et Social.
  *   Un point orange sur Puzzle tant que le joueur n'a pas fini les défis du jour, et sur Hasard tant qu'il n'a pas
  *   lancé la roue du jour. Sur Social, tant qu'un message d'ami·e n'est pas lu.
+ * - Pendant une saison, le bouton du passe de saison (pastille tant qu'une récompense attend d'être récupérée).
  * - Connecté : niveau (étoile bleue + petite barre d'XP), crédits (vers la boutique ; au survol, « Obtenir plus de
  *   crédits » contre une pub), Calendrier de l'avent (du 1er au 25 décembre 2026), Classement et Boutique en
  *   icônes (et Administration pour les administrateurs), cloche des notifications, puis l'icône de profil (contour selon le niveau) qui ouvre le menu du
@@ -24,7 +25,8 @@
 
 import "./Header.scss"
 import {FaChartBar, FaCoins, FaGift, FaShoppingBag, FaSnowflake, FaStar, FaTrophy, FaUser} from "react-icons/fa";
-import {SEASON_PATH} from "../../Services/season.service.ts";
+import {SEASON_CLAIMED_EVENT, SEASON_PATH, seasonService} from "../../Services/season.service.ts";
+import {pendingLevels} from "../../../backend/src/utils/seasons.ts";
 import {currentSeason} from "../../Services/seasons.ts";
 import NotificationBell from "../Notifications/NotificationBell.tsx";
 import {Link, useLocation, useNavigate} from "react-router-dom";
@@ -116,6 +118,27 @@ function useSocialUnread(enabled: boolean, pathname: string): boolean {
     return enabled && unread > 0;
 }
 
+// Récompenses du passe de saison atteintes mais pas encore récupérées (pastille sur le bouton de saison) ;
+// relu à chaque changement de page, à chaque niveau de saison gagné et après chaque récompense récupérée
+function useSeasonRewardsPending(enabled: boolean, pathname: string, level: number | undefined): boolean {
+    const [pending, setPending] = useState(false);
+    const [claims, setClaims] = useState(0);
+    useEffect(() => {
+        const onClaimed = () => setClaims(n => n + 1);
+        window.addEventListener(SEASON_CLAIMED_EVENT, onClaimed);
+        return () => window.removeEventListener(SEASON_CLAIMED_EVENT, onClaimed);
+    }, []);
+    useEffect(() => {
+        if (!enabled) return;
+        const controller = new AbortController();
+        seasonService.current(controller.signal)
+            .then(p => setPending(p.season !== null && pendingLevels(p.level, p.claimed).length > 0))
+            .catch(() => undefined);
+        return () => controller.abort();
+    }, [enabled, pathname, level, claims]);
+    return enabled && pending;
+}
+
 // Calendrier de l'avent 2026 : montré du 1er au 25 décembre, puis il disparaît tout seul (la page reste ouverte) ;
 // les administrateurs le voient aussi avant décembre, pour tester. Un point tant que la case du jour (ou une case
 // oubliée) n'est pas ouverte ; relu à chaque changement de page et après chaque case ouverte
@@ -147,6 +170,7 @@ export default function Header() {
     const wheelPending = useWheelPending(isLoggedIn, pathname);
     const socialUnread = useSocialUnread(isLoggedIn, pathname);
     const advent = useAdvent(isLoggedIn, pathname);
+    const seasonPending = useSeasonRewardsPending(isLoggedIn && currentSeason() !== undefined, pathname, auth.season?.level);
     // Hors des deux pages d'accueil (Puzzle et Hasard) : caché quand on descend, de retour dès qu'on remonte
     // la console d'administration garde le header en place (sa barre latérale et ses en-têtes se calent dessous)
     const autoHide = pathname !== "/" && pathname !== "/hasard" && !pathname.startsWith("/admin");
@@ -204,13 +228,14 @@ export default function Header() {
                 avec le niveau de saison du joueur (connecté) */}
             {season && (
                 <Link to={SEASON_PATH} className={`header-season ${pathname.startsWith(SEASON_PATH) ? "active" : ""}`}
-                      aria-label={`Saison ${season.name}${isLoggedIn ? ` : niveau ${auth.season?.level ?? 1}` : ""}, ouvrir le passe de saison`}>
+                      aria-label={`Saison ${season.name}${isLoggedIn ? ` : niveau ${auth.season?.level ?? 1}` : ""}, ouvrir le passe de saison${seasonPending ? " (récompenses à récupérer)" : ""}`}>
                     <FaSnowflake aria-hidden className="header-season-flake"/>
                     <span className="header-season-text" aria-hidden>
                         <b>Saison {season.name}</b>
                         {isLoggedIn && <small>Niveau {auth.season?.level ?? 1}</small>}
                     </span>
                     <span className="header-season-snow" aria-hidden><i/><i/><i/><i/><i/></span>
+                    {seasonPending && <span className="header-season-dot" title="Récompenses à récupérer" aria-hidden/>}
                 </Link>
             )}
 

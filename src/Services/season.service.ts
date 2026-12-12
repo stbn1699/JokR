@@ -4,6 +4,9 @@ import type {SeasonItemId} from "../../backend/src/utils/seasons.ts";
 // Adresse de la page du passe de saison
 export const SEASON_PATH = "/saison";
 
+// Lancé après une récompense récupérée : le header relit la pastille du bouton de saison
+export const SEASON_CLAIMED_EVENT = "jokr:season-claimed";
+
 /*
  * Passe de saison (voir backend/src/utils/seasons.ts et backend/src/routes/Seasons.routes.ts).
  */

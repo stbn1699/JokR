@@ -15,7 +15,7 @@ import {Link} from "react-router-dom";
 import {FaCheck, FaChevronLeft, FaChevronRight, FaCoins, FaGift, FaLock, FaMountain, FaSnowflake, FaStar, FaSyncAlt, FaTicketAlt} from "react-icons/fa";
 import {useAuth} from "../../Context/authContext.ts";
 import {ApiError} from "../../api/api.ts";
-import {type GrantedSeasonReward, SEASON_PATH, type SeasonLevels, type SeasonPage as SeasonData, seasonService} from "../../Services/season.service.ts";
+import {type GrantedSeasonReward, SEASON_CLAIMED_EVENT, SEASON_PATH, type SeasonLevels, type SeasonPage as SeasonData, seasonService} from "../../Services/season.service.ts";
 import {confetti} from "../Confetti/Confetti.tsx";
 import {currentSeason, seasonBadge} from "../../Services/seasons.ts";
 import {
@@ -199,6 +199,7 @@ export default function SeasonPage() {
             const result = await seasonService.claim(level);
             setData(result);
             setGranted(result.rewards);
+            window.dispatchEvent(new Event(SEASON_CLAIMED_EVENT));
             if (result.credits !== null) auth.setCredits(result.credits);
             // XP du compte gagnée dans le passe : le header relit le niveau
             if (result.rewards.some(r => r.xp > 0)) void auth.refresh();
