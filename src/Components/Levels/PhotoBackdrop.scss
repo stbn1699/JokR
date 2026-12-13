@@ -78,6 +78,26 @@
 	color : rgba(249, 250, 251, 0.45);
 }
 
+// Téléphone et tablette (sous 1000 px, l'ordinateur affiche l'écran « fenêtre trop petite ») : juste les deux
+// flèches, sans le crédit qui prenait toute la largeur et cachait les boutons du bas. Sur ordinateur, le crédit reste.
+@media (max-width: 999px) {
+	.photo-credit {
+		left    : 0.5rem;
+		bottom  : 0.5rem;
+		gap     : 0.3rem;
+		padding : 0.25rem;
+
+		p {
+			display : none;
+		}
+
+		button {
+			width  : 2.8rem;
+			height : 2.8rem;
+		}
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.photo-layer {
 		animation : none;
