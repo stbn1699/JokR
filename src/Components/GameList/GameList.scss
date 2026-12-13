@@ -2,7 +2,9 @@
 	display         : flex;
 	flex-wrap       : wrap;
 	gap             : 1rem;
-	align-items     : center;
+	// cartes alignées en haut : celles qui ont une ligne dessous (progression des niveaux) ne décalent pas
+	// les autres de la rangée (la carte des niveaux d'hiver descendait de la moitié de la différence)
+	align-items     : flex-start;
 	justify-content : center;
 	padding         : 1rem;
 
@@ -830,6 +832,14 @@
 		margin-top : 0.25rem;
 		font-size  : 0.9rem;
 		color      : #bae6fd;
+	}
+
+	// Téléphone : le titre passe sur deux lignes, l'image rapetisse pour que le sous-titre ne soit pas coupé
+	@media (max-width: 640px) {
+		img {
+			width  : 6.5rem;
+			height : 6.5rem;
+		}
 	}
 }
 
