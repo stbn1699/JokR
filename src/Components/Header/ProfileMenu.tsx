@@ -4,13 +4,16 @@
  * - Mon profil, Succès, Personnaliser (page /personnaliser : fond, bille, jetons, effet de victoire), Nouveautés, Un bug ? Une idée ?
  * - Code cadeau : ouvre la fenêtre où taper un code cadeau ou promo (voir Components/GiftCode)
  * - Administrateurs : mode admin (Stats a son icône dans le header)
+ * - Téléphone (mobileLinks) : en plus, Calendrier de l'avent (pendant l'événement, avec un point sur la photo tant
+ *   qu'une case attend), Boutique et Administration, qui n'ont plus d'icône dans le header
  * Se ferme au clic dehors, avec Échap, et en choisissant une entrée.
  */
 
 import {useEffect, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 import {Link, useLocation} from "react-router-dom";
-import {FaCommentDots, FaGift, FaMedal, FaPalette, FaRegNewspaper, FaUser, FaUserShield} from "react-icons/fa";
+import {FaChartBar, FaCommentDots, FaGift, FaMedal, FaPalette, FaRegCalendarAlt, FaRegNewspaper, FaShoppingBag, FaUser, FaUserShield} from "react-icons/fa";
+import {ADVENT_PATH} from "../../Services/advent.service.ts";
 import Avatar from "../Avatar/Avatar.tsx";
 import {useAuth} from "../../Context/authContext.ts";
 import {api} from "../../api/api.ts";
@@ -20,9 +23,11 @@ type ProfileMenuProps = {
     level: number;
     xp: number;
     xpNextLevel: number;
+    // téléphone : liens qui n'ont plus d'icône dans le header (calendrier de l'avent : montré, et case à ouvrir)
+    mobileLinks?: { advent: { shown: boolean; pending: boolean } };
 };
 
-export default function ProfileMenu({level, xp, xpNextLevel}: ProfileMenuProps) {
+export default function ProfileMenu({level, xp, xpNextLevel, mobileLinks}: ProfileMenuProps) {
     const auth = useAuth();
     const {pathname, search} = useLocation();
     const [open, setOpen] = useState(false);
@@ -65,6 +70,7 @@ export default function ProfileMenu({level, xp, xpNextLevel}: ProfileMenuProps) 
                     title="Mon compte" onClick={() => setOpen(o => !o)}>
                 <Avatar seed={auth.avatar} fallback={auth.username ?? auth.userId ?? undefined} size={2.5}
                         level={level} title="Mon compte"/>
+                {mobileLinks?.advent.pending && <span className="header-icon-dot" aria-label="(une case du calendrier à ouvrir)"/>}
             </button>
 
             {open && (
@@ -77,9 +83,16 @@ export default function ProfileMenu({level, xp, xpNextLevel}: ProfileMenuProps) 
                         </span>
                     </div>
 
+                    {mobileLinks?.advent.shown && (
+                        <Link to={ADVENT_PATH} role="menuitem" onClick={close} className="profile-menu-advent">
+                            <FaRegCalendarAlt aria-hidden/> Calendrier de l'avent
+                            {mobileLinks.advent.pending && <span className="profile-menu-dot" aria-label="(une case à ouvrir)"/>}
+                        </Link>
+                    )}
                     <Link to="/profile" role="menuitem" onClick={close}><FaUser aria-hidden/> Mon profil</Link>
                     <Link to="/succes" role="menuitem" onClick={close}><FaMedal aria-hidden/> Succès</Link>
                     <Link to="/personnaliser" role="menuitem" onClick={close}><FaPalette aria-hidden/> Personnaliser</Link>
+                    {mobileLinks && <Link to="/boutique" role="menuitem" onClick={close}><FaShoppingBag aria-hidden/> Boutique</Link>}
                     <Link to="/nouveautes" role="menuitem" onClick={close}><FaRegNewspaper aria-hidden/> Nouveautés</Link>
                     <Link to="/retour" state={{from: pathname + search}} role="menuitem" onClick={close}>
                         <FaCommentDots aria-hidden/> Un bug ? Une idée ?
@@ -92,6 +105,7 @@ export default function ProfileMenu({level, xp, xpNextLevel}: ProfileMenuProps) 
                     {auth.isAdmin && (
                         <>
                             <hr/>
+                            {mobileLinks && <Link to="/admin" role="menuitem" onClick={close}><FaChartBar aria-hidden/> Administration</Link>}
                             <button type="button" role="menuitemcheckbox" aria-checked={auth.adminMode} disabled={switching}
                                     className={`profile-menu-admin ${auth.adminMode ? "on" : ""}`} onClick={() => void toggleAdminMode()}>
                                 <FaUserShield aria-hidden/> {auth.adminMode ? "Quitter le mode admin" : "Mode admin"}

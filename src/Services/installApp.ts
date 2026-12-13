@@ -13,10 +13,26 @@ export function screenAccess(small: boolean, touch: boolean, installed: boolean)
     return installed ? "site" : "install";
 }
 
+// Test sur ordinateur (serveur de dev seulement) : ?app dans l'adresse fait comme si JokR tournait dans l'appli
+// installée, pour l'essayer avec l'émulation de téléphone de Chrome (F12, puis Ctrl+Maj+M) au lieu de la page
+// d'installation. Retenu pour l'onglet (sessionStorage) ; ?app=0 l'enlève.
+const DEV_APP_KEY = "jokr-dev-app";
+
+function devAppMode(): boolean {
+    if (!import.meta.env.DEV) return false;
+    const param = new URLSearchParams(window.location.search).get("app");
+    if (param !== null) {
+        if (param === "0") sessionStorage.removeItem(DEV_APP_KEY);
+        else sessionStorage.setItem(DEV_APP_KEY, "1");
+    }
+    return sessionStorage.getItem(DEV_APP_KEY) === "1";
+}
+
 /** Lancé depuis l'icône de l'app (Android, ordinateur) ou depuis l'écran d'accueil (iPhone, iPad) */
 export function isInstalledApp(): boolean {
     return window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches
-        || (navigator as Navigator & {standalone?: boolean}).standalone === true;
+        || (navigator as Navigator & {standalone?: boolean}).standalone === true
+        || devAppMode();
 }
 
 export type InstallTarget = "android" | "ios" | "in-app";

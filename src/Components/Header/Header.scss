@@ -900,3 +900,53 @@ body:has([aria-modal="true"]) .header.scrolled-away {
 		display : none;
 	}
 }
+
+// ---------- Téléphone (Header.tsx : classe « mobile », voir useMobileLayout) ----------
+// Une seule ligne : logo à gauche, zone joueur à droite ; les catégories et la saison sont dans la barre du bas
+// (BottomNav), le calendrier, la boutique et l'administration dans le menu du profil
+.header.mobile {
+	flex-wrap  : nowrap;
+	height     : 3.4rem;
+	min-height : 0;
+	padding    : 0 0.75rem;
+
+	.header-start {
+		flex      : none;
+		min-width : 0;
+	}
+
+	.logo {
+		height : 2rem;
+	}
+
+	.usersection {
+		flex            : 1 1 auto;
+		min-width       : 0;
+		justify-content : flex-end;
+
+		.user-section {
+			flex            : none;
+			justify-content : flex-end;
+			gap             : 0.45rem;
+		}
+	}
+
+	// point du calendrier de l'avent, sur la photo de profil
+	.header-avatar {
+		position : relative;
+
+		.header-icon-dot {
+			top   : -0.15rem;
+			right : -0.15rem;
+		}
+	}
+}
+
+// Menu du profil : point orange du calendrier de l'avent (téléphone)
+.profile-menu-dot {
+	width         : 0.55rem;
+	height        : 0.55rem;
+	margin-left   : auto;
+	border-radius : 50%;
+	background    : #f59e0b;
+}

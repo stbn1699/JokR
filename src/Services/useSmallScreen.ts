@@ -21,3 +21,21 @@ export const useSmallScreen = () =>
 
 /** Appareil tactile sans souris : téléphone ou tablette (sinon, un ordinateur dont la fenêtre est trop petite) */
 export const isTouchOnly = () => window.matchMedia(TOUCH_ONLY).matches;
+
+// ---------- mise en page téléphone ----------
+
+const MOBILE = `${NARROW} and ${TOUCH_ONLY}`;
+
+const subscribeMobile = (onChange: () => void) => {
+    const query = window.matchMedia(MOBILE);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+};
+
+/**
+ * Mise en page téléphone (appli installée, ou pages ouvertes sur téléphone comme la connexion) : écran étroit et
+ * tactile. Barre des catégories en bas de l'écran, header sur une ligne (voir Header et BottomNav).
+ * Un ordinateur garde toujours la mise en page du site, même dans une fenêtre étroite.
+ */
+export const useMobileLayout = () =>
+    useSyncExternalStore(subscribeMobile, () => window.matchMedia(MOBILE).matches, () => false);

@@ -1,0 +1,135 @@
+// Barre des catégories en bas de l'écran, sur téléphone (BottomNav.tsx) : mêmes couleurs que le header,
+// la saison au milieu dans un disque givré qui dépasse de la barre
+
+// Place gardée en bas de la page et au-dessus des boutons flottants (posée sur <html> par le Header)
+html.has-bottom-nav {
+	--nav-space : calc(4.6rem + env(safe-area-inset-bottom));
+
+	#root {
+		padding-bottom : var(--nav-space);
+	}
+
+	// ce qui flotte en bas de l'écran passe au-dessus de la barre
+	.feedback-button {
+		bottom : calc(var(--nav-space) + 0.6rem);
+	}
+
+	.photo-credit {
+		bottom : calc(var(--nav-space) + 0.5rem);
+	}
+
+	.quizz-match {
+		bottom : var(--nav-space);
+	}
+}
+
+.bottom-nav {
+	position      : fixed;
+	left          : 0.5rem;
+	right         : 0.5rem;
+	bottom        : calc(0.5rem + env(safe-area-inset-bottom));
+	z-index       : 45;
+	display       : flex;
+	align-items   : stretch;
+	height        : 3.6rem;
+	padding       : 0 0.25rem;
+	box-sizing    : border-box;
+	border        : 1px solid #E4D8C6;
+	border-radius : 1rem;
+	background    : #F4E5CB;
+	box-shadow    : 0 -0.2rem 1.2rem rgba(0, 0, 0, 0.35);
+}
+
+.bottom-nav-item,
+.bottom-nav-season {
+	flex                        : 1 1 0;
+	min-width                   : 0;
+	display                     : flex;
+	flex-direction              : column;
+	align-items                 : center;
+	justify-content             : center;
+	gap                         : 0.15rem;
+	color                       : #374151;
+	text-decoration             : none;
+	-webkit-tap-highlight-color : transparent;
+}
+
+.bottom-nav-icon {
+	position        : relative;
+	display         : grid;
+	place-items     : center;
+	width           : 2.6rem;
+	height          : 1.8rem;
+	border-radius   : 999px;
+	font-size       : 1.15rem;
+	transition      : background 0.15s ease, color 0.15s ease;
+}
+
+.bottom-nav-label {
+	max-width     : 100%;
+	overflow      : hidden;
+	font-size     : 0.8rem;
+	font-weight   : 700;
+	line-height   : 1;
+	white-space   : nowrap;
+	text-overflow : ellipsis;
+}
+
+// catégorie affichée : l'icône dans une pilule sombre, comme l'onglet actif du header
+.bottom-nav-item.active .bottom-nav-icon {
+	background : #374151;
+	color      : #F4E5CB;
+}
+
+// même point orange que sur les onglets du header
+.bottom-nav-dot {
+	position      : absolute;
+	top           : 0;
+	right         : 0.3rem;
+	width         : 0.55rem;
+	height        : 0.55rem;
+	border-radius : 50%;
+	background    : #f59e0b;
+	box-shadow    : 0 0 0 2px #F4E5CB;
+}
+
+// Saison : disque givré aux couleurs du bouton de saison de l'ordinateur, qui dépasse au-dessus de la barre
+.bottom-nav-season {
+	justify-content : flex-end;
+	padding-bottom  : 0.35rem;
+}
+
+.bottom-nav-season-disc {
+	position        : relative;
+	display         : flex;
+	flex-direction  : column;
+	align-items     : center;
+	justify-content : center;
+	width           : 3.4rem;
+	height          : 3.4rem;
+	margin-top      : -1.6rem;
+	border          : 2px solid #bfdbfe;
+	border-radius   : 50%;
+	background      : linear-gradient(135deg, #16204a 0%, #1d4ed8 55%, #93c5fd 100%);
+	color           : #f0f7ff;
+	box-shadow      : 0 0 0 3px #F4E5CB, 0 0.3rem 0.9rem rgba(29, 78, 216, 0.45);
+	font-size       : 1.2rem;
+	line-height     : 1;
+	transition      : transform 0.15s ease;
+
+	b {
+		margin-top : 0.1rem;
+		font-size  : 0.85rem;
+	}
+
+	.bottom-nav-dot {
+		top        : 0.1rem;
+		right      : 0.1rem;
+		box-shadow : 0 0 0 2px #1d4ed8;
+	}
+}
+
+.bottom-nav-season.active .bottom-nav-season-disc {
+	transform  : translateY(-2px);
+	box-shadow : 0 0 0 3px #F4E5CB, 0 0 0 5px #374151, 0 0.4rem 1.2rem rgba(59, 130, 246, 0.65);
+}
