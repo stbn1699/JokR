@@ -214,6 +214,44 @@
 	}
 }
 
+// Téléphone : les 10 onglets sur une ligne débordaient de l'écran (et faisaient glisser toute la page) ;
+// ils passent sur deux lignes de 5 en haut, les flèches encadrent le nom du monde en dessous
+@media (max-width: 640px) {
+	.wt-worlds {
+		display               : grid;
+		grid-template-columns : auto minmax(0, 1fr) auto;
+		grid-template-areas   : "tabs tabs tabs" "prev info next";
+		gap                   : 0.6rem 0.6rem;
+		padding               : 0.7rem 0.8rem;
+
+		ol {
+			grid-area             : tabs;
+			display               : grid;
+			grid-template-columns : repeat(5, minmax(0, 1fr));
+			gap                   : 0.35rem;
+		}
+
+		> .wt-arrow:first-child {
+			grid-area : prev;
+		}
+
+		> .wt-arrow:nth-of-type(2) {
+			grid-area : next;
+		}
+	}
+
+	.wt-world-tab {
+		width     : 100%;
+		min-width : 0;
+	}
+
+	.wt-world-info {
+		grid-area  : info;
+		min-width  : 0;
+		text-align : center;
+	}
+}
+
 // ---------- Chemin du monde
 .wt-map {
 	position   : relative;
