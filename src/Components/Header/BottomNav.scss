@@ -21,6 +21,14 @@ html.has-bottom-nav {
 	.quizz-match {
 		bottom : var(--nav-space);
 	}
+
+	// version et confidentialité : en bas de la page, comme sur téléphone, plutôt que derrière la barre
+	// (tablettes de plus de 700px de large)
+	.app-footer {
+		position        : static;
+		justify-content : center;
+		margin          : 0.75rem 0;
+	}
 }
 
 .bottom-nav {
