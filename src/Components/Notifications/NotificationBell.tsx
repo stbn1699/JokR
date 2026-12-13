@@ -14,6 +14,7 @@
 
 import "./Notifications.scss";
 import {useEffect, useRef, useState} from "react";
+import {createPortal} from "react-dom";
 import {Link} from "react-router-dom";
 import {FaBell, FaCheckCircle, FaFire, FaFlagCheckered, FaGift, FaMedal, FaSnowflake, FaTicketAlt, FaTimes, FaUserFriends} from "react-icons/fa";
 import {type AppNotification, type ChallengeNotification, type DailyResultsNotification, type FriendNotification, isDailyResults, isFriendNotification, isLotteryWin, type LotteryWinNotification, lotteryName, isWelcome, isStreakReminder, streakReminderText, isQuizzApproved, isQuizzTheme, quizzThemeText, isQuizzReport, quizzReportText, isSeasonRewards, seasonRewardsText} from "../../Services/notification.service.ts";
@@ -151,22 +152,26 @@ export default function NotificationBell({enabled}: { enabled: boolean }) {
                 </div>
             )}
 
+            {/* Popups et toast au niveau de la page, jamais enfermés dans le header : quand il se cache en
+                descendant (transform), ils se calaient sur lui au lieu de l'écran (décalés, et la page défilait) */}
             {/* nouveau compte : le cadeau de bienvenue passe avant tout le reste */}
-            {welcome && !welcomeClosed && profileLoaded && !whatsNewOpen && (
+            {welcome && !welcomeClosed && profileLoaded && !whatsNewOpen && createPortal(
                 <WelcomePopup credits={welcome.data.credits} onClose={() => {
                     setWelcomeClosed(true);
                     markRead([welcome.id]);
-                }}/>
+                }}/>,
+                document.body,
             )}
 
-            {(!welcome || welcomeClosed) && rewards.length > 0 && !rewardsClosed && profileLoaded && !whatsNewOpen && (
+            {(!welcome || welcomeClosed) && rewards.length > 0 && !rewardsClosed && profileLoaded && !whatsNewOpen && createPortal(
                 <DailyRewardPopup rewards={rewards} onClose={() => {
                     setRewardsClosed(true);
                     markRead(rewards.map(r => r.id));
-                }}/>
+                }}/>,
+                document.body,
             )}
 
-            {toast && !open && (
+            {toast && !open && createPortal(
                 <div className="notif-toast" role="status">
                     {isSeasonRewards(toast) ? <FaSnowflake aria-hidden className="notif-toast-icon lottery"/>
                         : isLotteryWin(toast) ? <FaTicketAlt aria-hidden className="notif-toast-icon lottery"/>
@@ -237,7 +242,8 @@ export default function NotificationBell({enabled}: { enabled: boolean }) {
                     <button type="button" className="notif-close" aria-label="Fermer" onClick={closeToast}>
                         <FaTimes aria-hidden/>
                     </button>
-                </div>
+                </div>,
+                document.body,
             )}
         </div>
     );

@@ -81,6 +81,13 @@ html{
 	}
 }
 
+html, body {
+	/* Rien ne dépasse sur le côté : sur téléphone, un élément trop large élargissait toute la page (elle défilait
+	   à droite) et les popups se centraient dans cette largeur, à moitié hors de l'écran. « clip » et pas
+	   « hidden » : la page reste le seul ascenseur, et le header collé (sticky) continue de suivre */
+	overflow-x: clip;
+}
+
 body {
 	margin: 0;
 	/* Pas de zoom au double appui sur téléphone (on tape vite dans les grilles) */
