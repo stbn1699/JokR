@@ -42,6 +42,7 @@ import achievementsRoutes from "./routes/Achievements.routes.js";
 import multiRoutes from "./routes/Multi.routes.js";
 import adventRoutes from "./routes/Advent.routes.js";
 import seasonsRoutes from "./routes/Seasons.routes.js";
+import giftCodesRoutes from "./routes/GiftCodes.routes.js";
 import {achievements} from "./services/achievements/index.js";
 import {peekUserId} from "./middleware/auth.js";
 import {tracker} from "./services/tracker.js";
@@ -163,6 +164,7 @@ api.use("/achievements", achievementsRoutes);
 api.use("/multi", multiRoutes);
 api.use("/advent", adventRoutes);
 api.use("/seasons", seasonsRoutes);
+api.use("/gift-codes", giftCodesRoutes);
 
 if (config.apiPrefix) {
 	// Route d'API inconnue : réponse JSON plutôt que la page du front

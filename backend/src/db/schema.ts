@@ -1,6 +1,7 @@
 import type { ColumnType, Generated } from "kysely";
 import type {BlackjackState} from "../utils/blackjack.js";
 import type {PokerState} from "../utils/poker.js";
+import type {GiftPopupFormat, GiftRewards, GrantedGift} from "../utils/giftCodes.js";
 
 /*
  * Déclarations de type représentant le schéma de la base de données pour Kysely.
@@ -461,6 +462,33 @@ export type LotteryBonusTicketsTable = {
     created_at: Generated<Date>;
 };
 
+// Codes cadeaux (voir utils/giftCodes.ts) : code normalisé (jamais modifié), le reste se modifie
+export type GiftCodesTable = {
+    id: Generated<number>;
+    code: string;
+    label: string;
+    note: Generated<string>;
+    max_uses: number | null;
+    expires_at: Date | null;
+    active: Generated<boolean>;
+    // GiftRewards, lu tel quel (JSON déjà décodé), écrit sous forme de texte JSON
+    rewards: ColumnType<GiftRewards, string, string>;
+    popup_title: Generated<string>;
+    popup_body: Generated<string>;
+    popup_format: Generated<GiftPopupFormat>;
+    popup_css: Generated<string>;
+    created_at: Generated<Date>;
+    updated_at: Generated<Date>;
+};
+
+// Utilisations des codes cadeaux : une par compte et par code (rewards : GrantedGift, ce qui a vraiment été donné)
+export type GiftCodeUsesTable = {
+    code_id: number;
+    user_id: string;
+    rewards: ColumnType<GrantedGift, string, string>;
+    used_at: Generated<Date>;
+};
+
 // Blackjack en solo : main de chaque joueur, gardée par le serveur (state : BlackjackState, voir utils/blackjack.ts)
 export type BlackjackHandsTable = {
     id: Generated<string>;
@@ -546,5 +574,7 @@ export type DB = {
     puzzle_level_progress: PuzzleLevelProgressTable;
     user_achievements: UserAchievementsTable;
     user_achievement_stats: UserAchievementStatsTable;
+    gift_codes: GiftCodesTable;
+    gift_code_uses: GiftCodeUsesTable;
 };
 

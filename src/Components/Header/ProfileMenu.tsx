@@ -2,16 +2,19 @@
  * Menu de la photo de profil (header) : tout ce qui n'est pas un jeu, rangé derrière l'icône du joueur.
  * - Niveau et XP (le header ne les montre plus sur téléphone)
  * - Mon profil, Succès, Personnaliser (page /personnaliser : fond, bille, jetons, effet de victoire), Nouveautés, Un bug ? Une idée ?
+ * - Code cadeau : ouvre la fenêtre où taper un code cadeau ou promo (voir Components/GiftCode)
  * - Administrateurs : mode admin (Stats a son icône dans le header)
  * Se ferme au clic dehors, avec Échap, et en choisissant une entrée.
  */
 
 import {useEffect, useRef, useState} from "react";
+import {createPortal} from "react-dom";
 import {Link, useLocation} from "react-router-dom";
-import {FaCommentDots, FaMedal, FaPalette, FaRegNewspaper, FaUser, FaUserShield} from "react-icons/fa";
+import {FaCommentDots, FaGift, FaMedal, FaPalette, FaRegNewspaper, FaUser, FaUserShield} from "react-icons/fa";
 import Avatar from "../Avatar/Avatar.tsx";
 import {useAuth} from "../../Context/authContext.ts";
 import {api} from "../../api/api.ts";
+import GiftCodeDialog from "../GiftCode/GiftCodePopup.tsx";
 
 type ProfileMenuProps = {
     level: number;
@@ -24,6 +27,7 @@ export default function ProfileMenu({level, xp, xpNextLevel}: ProfileMenuProps) 
     const {pathname, search} = useLocation();
     const [open, setOpen] = useState(false);
     const [switching, setSwitching] = useState(false);
+    const [giftOpen, setGiftOpen] = useState(false);
     const rootRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -80,6 +84,10 @@ export default function ProfileMenu({level, xp, xpNextLevel}: ProfileMenuProps) 
                     <Link to="/retour" state={{from: pathname + search}} role="menuitem" onClick={close}>
                         <FaCommentDots aria-hidden/> Un bug ? Une idée ?
                     </Link>
+                    <button type="button" role="menuitem" onClick={() => {
+                        close();
+                        setGiftOpen(true);
+                    }}><FaGift aria-hidden/> Code cadeau</button>
 
                     {auth.isAdmin && (
                         <>
@@ -92,6 +100,8 @@ export default function ProfileMenu({level, xp, xpNextLevel}: ProfileMenuProps) 
                     )}
                 </div>
             )}
+
+            {giftOpen && createPortal(<GiftCodeDialog onClose={() => setGiftOpen(false)}/>, document.body)}
         </div>
     );
 }

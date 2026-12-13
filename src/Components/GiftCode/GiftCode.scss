@@ -1,0 +1,219 @@
+// Codes cadeaux : fenêtre de saisie et popup du cadeau (voir GiftCodePopup.tsx)
+
+.modal.success-modal.gift-popup,
+.modal.success-modal.gift-code-dialog {
+	width      : min(28rem, calc(100vw - 1rem));
+	padding    : 1.75rem 1.5rem 1.25rem;
+	text-align : center;
+	animation  : gift-popup-in 0.45s cubic-bezier(.2, .9, .3, 1.3);
+
+	h2 {
+		margin    : 0.3rem 0 0.8rem;
+		font-size : 1.9rem;
+	}
+
+	.gift-popup-icon {
+		display         : inline-flex;
+		align-items     : center;
+		justify-content : center;
+		width           : 3.6rem;
+		height          : 3.6rem;
+		border-radius   : 50%;
+		background      : linear-gradient(135deg, #f59e0b, #ef4444);
+		color           : #fff;
+		font-size       : 1.7rem;
+		box-shadow      : 0 0.4rem 1.2rem rgba(239, 68, 68, 0.35);
+		animation       : gift-popup-wiggle 1.6s ease-in-out 0.5s 2;
+	}
+}
+
+.modal.success-modal.gift-popup {
+	.gift-popup-tag {
+		display        : block;
+		margin-top     : 0.6rem;
+		font-size      : 0.85rem;
+		font-weight    : 700;
+		letter-spacing : 0.08em;
+		text-transform : uppercase;
+		opacity        : 0.65;
+	}
+
+	.gift-popup-note {
+		margin    : 0 0 0.8rem;
+		font-size : 1rem;
+		opacity   : 0.8;
+	}
+
+	// Message personnalisé (Markdown ou HTML de l'administrateur) : des styles de base, que son CSS peut changer
+	.gift-popup-message {
+		margin      : 0 0 1.1rem;
+		font-size   : 1.15rem;
+		line-height : 1.5;
+		overflow-wrap: anywhere;
+
+		p {
+			margin    : 0 0 0.7rem;
+			font-size : inherit;
+		}
+
+		h1, h2, h3, h4 {
+			margin    : 0.6rem 0 0.4rem;
+			font-size : 1.3em;
+		}
+
+		ul, ol {
+			margin     : 0 auto 0.7rem;
+			padding    : 0 0 0 1.4rem;
+			text-align : left;
+			width      : fit-content;
+		}
+
+		a {
+			color : #60a5fa;
+		}
+
+		img {
+			max-width     : 100%;
+			height        : auto;
+			border-radius : 8px;
+		}
+
+		blockquote {
+			margin      : 0 0 0.7rem;
+			padding     : 0.3rem 0.8rem;
+			border-left : 3px solid rgba(255, 255, 255, 0.25);
+			text-align  : left;
+			font-style  : italic;
+		}
+
+		> :last-child {
+			margin-bottom : 0;
+		}
+	}
+
+	.gift-popup-rewards {
+		display        : flex;
+		flex-direction : column;
+		align-items    : center;
+		gap            : 0.5rem;
+		margin-bottom  : 1.2rem;
+	}
+
+	.gift-popup-line {
+		display     : inline-flex;
+		align-items : center;
+		gap         : 0.4rem;
+		font-size   : 1.4rem;
+		font-weight : 800;
+
+		&.credits svg { color : #f59e0b; }
+		&.xp svg { color : #3b82f6; }
+		&.spins svg { color : #10b981; }
+		&.tickets svg { color : #a855f7; }
+	}
+
+	.gift-popup-items {
+		display         : flex;
+		flex-wrap       : wrap;
+		justify-content : center;
+		gap             : 0.4rem;
+		margin          : 0.2rem 0 0;
+		padding         : 0;
+		list-style      : none;
+
+		li {
+			padding       : 0.35rem 0.7rem;
+			border-radius : 999px;
+			background    : rgba(255, 255, 255, 0.08);
+			border        : 1px solid rgba(255, 255, 255, 0.12);
+			font-weight   : 600;
+		}
+
+		.stats-item {
+			display     : inline-flex;
+			align-items : center;
+			gap         : 0.45rem;
+		}
+
+		.stats-swatch {
+			display       : inline-block;
+			width         : 1.4rem;
+			height        : 1.1rem;
+			border        : 1px solid rgba(249, 250, 251, 0.3);
+			border-radius : 4px;
+		}
+
+		.stats-ball {
+			width  : 1.2rem;
+			height : 1.2rem;
+		}
+	}
+}
+
+.modal.success-modal.gift-code-dialog {
+	p {
+		font-size : 1.15rem;
+		margin    : 0 0 1rem;
+	}
+
+	input {
+		display        : block;
+		width          : 100%;
+		box-sizing     : border-box;
+		margin         : 0 0 0.8rem;
+		padding        : 0.75rem 1rem;
+		border-radius  : 10px;
+		border         : 2px solid rgba(255, 255, 255, 0.15);
+		background     : rgba(255, 255, 255, 0.06);
+		color          : inherit;
+		font-size      : 1.5rem;
+		font-weight    : 700;
+		letter-spacing : 0.12em;
+		text-align     : center;
+		text-transform : uppercase;
+
+		&:focus {
+			outline      : none;
+			border-color : #f59e0b;
+		}
+
+		&::placeholder {
+			opacity        : 0.35;
+			letter-spacing : 0.12em;
+		}
+	}
+
+	.gift-code-error {
+		margin    : -0.2rem 0 0.9rem;
+		color     : #fca5a5;
+		font-size : 1rem;
+	}
+
+	.modal-button:disabled {
+		opacity : 0.55;
+		cursor  : default;
+		transform : none;
+		box-shadow: none;
+	}
+}
+
+@keyframes gift-popup-in {
+	from { opacity : 0; transform : scale(0.7); }
+	to { opacity : 1; transform : none; }
+}
+
+@keyframes gift-popup-wiggle {
+	0%, 100% { transform : rotate(0); }
+	20% { transform : rotate(-12deg); }
+	40% { transform : rotate(10deg); }
+	60% { transform : rotate(-6deg); }
+	80% { transform : rotate(4deg); }
+}
+
+@media (prefers-reduced-motion : reduce) {
+	.modal.success-modal.gift-popup,
+	.modal.success-modal.gift-code-dialog,
+	.modal.success-modal .gift-popup-icon {
+		animation : none;
+	}
+}

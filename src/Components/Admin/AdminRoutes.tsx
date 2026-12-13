@@ -5,6 +5,7 @@ import {PuzzleActivity, PuzzleDaily, PuzzleGames, PuzzlePlayers} from "../Stats/
 import {CasinoBlackjack, CasinoKeno, CasinoOverview, CasinoPlayers, CasinoPlinko, CasinoPoker, CasinoRoulette, CasinoSlots} from "../Stats/CasinoStats.tsx";
 import {QuizzActivity, QuizzBank} from "../Stats/QuizzStats.tsx";
 import ShopStats from "../Stats/ShopStats.tsx";
+import GiftCodesAdmin from "../GiftCode/GiftCodesAdmin.tsx";
 import StatsLive from "../Stats/StatsLive.tsx";
 import FeedbackAdmin from "../Feedback/FeedbackAdmin.tsx";
 import {RoomAdmin, RoomsAdmin} from "../Multi/MultiAdmin.tsx";
@@ -33,6 +34,7 @@ export default function AdminRoutes() {
                 <Route path="multijoueur" element={<RoomsAdmin/>}/>
                 <Route path="multijoueur/:code" element={<RoomAdmin/>}/>
                 <Route path="boutique" element={<ShopStats/>}/>
+                <Route path="codes" element={<GiftCodesAdmin/>}/>
                 <Route path="retours" element={<FeedbackAdmin/>}/>
                 <Route path="quizz" element={<Navigate to="activite" replace/>}/>
                 <Route path="quizz/activite" element={<QuizzActivity/>}/>
