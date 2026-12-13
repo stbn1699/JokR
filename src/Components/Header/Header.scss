@@ -634,15 +634,32 @@ body:has([aria-modal="true"]) .header.scrolled-away {
 }
 
 // Petit téléphone : le niveau est dans le menu de la photo de profil (et sur son contour)
+// La zone joueur a sa propre ligne : elle la remplit d'un bord à l'autre (icônes un peu plus petites,
+// espaces répartis) au lieu de se coller à droite et de couper la photo de profil quand tout est affiché
+// (flamme, gros solde, calendrier, stats d'admin, cloche)
 @media (max-width: 440px) {
 	.header .usersection {
+		flex      : 1 0 100%;
+		min-width : 0;
+
 		.level-badge,
 		.user-divider {
 			display : none;
 		}
 
 		.user-section {
-			gap : 0.45rem;
+			flex            : 1;
+			justify-content : space-between;
+			gap             : 0.25rem;
+		}
+
+		.header-icon {
+			width  : 1.8rem;
+			height : 1.8rem;
+		}
+
+		.profile-menu {
+			margin-left : 0;
 		}
 	}
 }
