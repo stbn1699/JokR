@@ -1,3 +1,5 @@
+@use "sass:list";
+
 // Passe de saison (SeasonPage.tsx), façon passe de combat, sur un fond d'hiver :
 // décor (ciel, aurore, montagnes, flocons), vitrine, piste de cartes par rareté, bandeau des niveaux d'hiver
 
@@ -353,7 +355,7 @@ $rarities: (
 
 @each $name, $c in $rarities {
 	.bp-page-dot.#{$name} {
-		--edge : #{nth($c, 3)};
+		--edge : #{list.nth($c, 3)};
 	}
 }
 
@@ -430,9 +432,9 @@ $rarities: (
 
 @each $name, $c in $rarities {
 	.bp-card.#{$name} {
-		--top    : #{nth($c, 1)};
-		--bottom : #{nth($c, 2)};
-		--glow   : #{nth($c, 3)};
+		--top    : #{list.nth($c, 1)};
+		--bottom : #{list.nth($c, 2)};
+		--glow   : #{list.nth($c, 3)};
 	}
 }
 
