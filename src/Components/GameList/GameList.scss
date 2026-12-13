@@ -757,20 +757,32 @@
 			width : calc(50% - 0.375rem);
 		}
 
+		// image toujours à la même hauteur, le titre centré dans la place qui reste dessous : les noms sur deux
+		// lignes (Mots à caser, Niveaux d'hiver) ne remontent plus leur image par rapport aux autres cartes
 		.game {
-			width        : 100%;
-			height       : auto;
-			aspect-ratio : 5 / 6;
-			box-sizing   : border-box;
-			padding      : 0.6rem 0 0.4rem;
-			display      : flex;
-			flex-direction : column;
-			align-items  : center;
-			border-radius : 1.25rem;
+			width           : 100%;
+			height          : auto;
+			aspect-ratio    : 5 / 6;
+			box-sizing      : border-box;
+			padding         : 0.6rem 0 0.4rem;
+			display         : flex;
+			flex-direction  : column;
+			align-items     : center;
+			justify-content : flex-start;
+			min-height      : 0;
+			border-radius   : 1.25rem;
+
+			h1 {
+				flex            : 1;
+				display         : flex;
+				align-items     : center;
+				justify-content : center;
+			}
 		}
 
+		// assez petite pour qu'un titre sur deux lignes tienne aussi dans la carte (toutes la même hauteur)
 		img {
-			width  : 78%;
+			width  : 72%;
 			height : auto;
 			margin : 0 0 0.3rem;
 		}
@@ -844,11 +856,32 @@
 		color      : #bae6fd;
 	}
 
-	// Téléphone : le titre passe sur deux lignes, l'image rapetisse pour que le sous-titre ne soit pas coupé
-	@media (max-width: 640px) {
+	// sous la carte, sur téléphone seulement (voir plus bas)
+	.season-card-line {
+		display : none;
+	}
+
+	// Téléphone : cadrée comme les cartes de jeu (même image, titre au même endroit) ; le sous-titre passe sous
+	// la carte, à la place de la ligne « Monde · Niveau » des jeux
+	@media (max-width: 760px) {
 		img {
-			width  : 6.5rem;
-			height : 6.5rem;
+			width  : 72%;
+			height : auto;
+			margin : 0 0 0.3rem;
+		}
+
+		.season-card-sub {
+			display : none;
+		}
+
+		// même taille et même place que « Pas encore joué » sous les cartes de jeu
+		.season-card-line {
+			display     : block;
+			margin      : 0.5rem 0 0;
+			font-size   : 1.05rem;
+			color       : #bae6fd;
+			text-align  : center;
+			white-space : nowrap;
 		}
 	}
 }

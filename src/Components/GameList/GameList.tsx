@@ -389,6 +389,8 @@ export default function GameList() {
                                 <span className="season-card-sub">{SEASON_LEVEL_COUNT} niveaux · tous les jeux</span>
                             </Link>
                         </div>
+                        {/* téléphone : le sous-titre sous la carte, comme la ligne de progression des jeux */}
+                        <p className="season-card-line" aria-hidden>{SEASON_LEVEL_COUNT} niveaux à jouer</p>
                     </div>
                 )}
                 {visibleGames.map((game, i) => renderGameCard(game, !dailyMode && season ? i + 1 : i))}
