@@ -38,11 +38,21 @@
 		display: block;
 	}
 
-	// Catégories de jeux (Puzzle, Hasard), centrées dans l'espace entre le logo et la zone joueur :
-	// un sélecteur en pilule, la catégorie affichée en sombre
-	// (jamais par-dessus : il passe sur une 2e ligne quand la place manque)
+	// Côté gauche (logo, saison) et zone joueur : même largeur de part et d'autre (flex 1 1 0), les onglets
+	// restent ainsi au centre du header ; si un côté manque de place, il s'élargit et les onglets se décalent
+	// plutôt que de passer par-dessus
+	.header-start {
+		display     : flex;
+		flex        : 1 1 0;
+		align-items : center;
+		height      : 100%;
+		min-width   : max-content;
+	}
+
+	// Catégories de jeux (Puzzle, Hasard), au centre du header : un sélecteur en pilule, la catégorie affichée
+	// en sombre (jamais par-dessus : il passe sur une 2e ligne quand la place manque)
 	.header-tabs {
-		flex            : 1;
+		flex            : none;
 		display         : flex;
 		justify-content : center;
 		margin          : 0 1rem;
@@ -233,7 +243,10 @@
 	}
 
 	.usersection {
-		display     : flex;
+		display         : flex;
+		flex            : 1 1 0;
+		justify-content : flex-end;
+		min-width       : max-content;
 		gap         : 1rem;
 		align-items : center;
 		font-size   : 1.6rem; /* réduit un peu pour s'adapter */

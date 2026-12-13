@@ -217,6 +217,9 @@ export default function Header() {
         {adminMode && createPortal(<div className="admin-mode-frame" aria-hidden><span>Mode admin</span></div>, document.body)}
         <div ref={headerRef} className={`header ${isGameRoute(pathname) || isCasinoGameRoute(pathname) ? "in-game" : ""} ${autoHide ? "auto-hide" : ""} ${autoHidden ? "scrolled-away" : ""} ${gameHidden ? "game-hidden" : ""}`}
              aria-hidden={gameHidden || undefined}>
+            {/* Côté gauche (logo, saison) et côté droit (zone joueur) prennent la même largeur : les onglets restent
+                au centre exact du header, connecté ou non (voir .header-start et .usersection) */}
+            <div className="header-start">
             <img
                 src="/JokR_Logo_Full.svg"
                 alt="logo"
@@ -238,6 +241,7 @@ export default function Header() {
                     {seasonPending && <span className="header-season-dot" title="Récompenses à récupérer" aria-hidden/>}
                 </Link>
             )}
+            </div>
 
             <nav className="header-tabs" aria-label="Catégories de jeux">
                 <div className="header-tabs-track">
