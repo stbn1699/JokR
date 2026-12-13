@@ -1,15 +1,20 @@
-import {readFileSync} from "node:fs";
+import {readdirSync, readFileSync} from "node:fs";
 import {join} from "node:path";
 import {describe, expect, it} from "vitest";
 import {QUIZZ_TOPIC_IDS, questionProblem} from "./quizz.js";
 import {ROUNDS} from "./quizzDuel.js";
 
 /*
- * Questions du site, versées en base par la migration V1_0_80 (quizz_questions) : chaque ligne
+ * Questions du site, versées en base par des migrations (quizz_questions) : V1_0_80 pour les premiers thèmes, puis une
+ * migration par lot de thèmes ajoutés (V1_0_92, V1_0_93…). Chaque ligne
  *   ('<thème>', <numéro>, '<question>', array['<bonne>', '<mauvaise>', '<mauvaise>', '<mauvaise>'])
  * est relue ici et vérifiée comme une question proposée par un joueur.
  */
-const SQL = readFileSync(join(import.meta.dirname, "../../../database/migrations/V1.0/V1_0_80__quizz_site_questions.sql"), "utf8");
+const MIGRATIONS = join(import.meta.dirname, "../../../database/migrations/V1.0");
+const SQL = readdirSync(MIGRATIONS)
+    .map(f => readFileSync(join(MIGRATIONS, f), "utf8"))
+    .filter(sql => sql.includes("insert into quizz_questions (topic_id, number,"))
+    .join("\n");
 const LIT = String.raw`'((?:[^']|'')*)'`;
 const ROW = new RegExp(String.raw`^    \(${LIT}, (\d+), ${LIT}, array\[${LIT}, ${LIT}, ${LIT}, ${LIT}\]\),?$`, "gm");
 const unquote = (s: string) => s.replaceAll("''", "'");
@@ -19,7 +24,7 @@ const rows = [...SQL.matchAll(ROW)].map(m => ({
 }));
 const byTopic = Map.groupBy(rows, r => r.topic);
 
-describe("questions du site (migration V1_0_80)", () => {
+describe("questions du site (migrations)", () => {
     it("sont toutes relues", () => {
         const values = SQL.split("\n").filter(l => l.startsWith("    ('")).length;
         expect(rows.length).toBe(values);

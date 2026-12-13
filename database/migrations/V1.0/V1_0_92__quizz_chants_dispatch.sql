@@ -1,0 +1,91 @@
+-- Deux nouveaux thèmes de jeux vidéo pour le Quizz : Chants of Sennaar et Dispatch (fiches dans
+-- src/Components/Quizz/topics). Questions du site, même format que V1_0_80__quizz_site_questions.sql : la bonne
+-- réponse en premier, numéros 1 à 999.
+
+-- Chants of Sennaar
+insert into quizz_questions (topic_id, number, question, answers, status)
+select topic_id, number, question, answers, 'approved'
+from (values
+    ('chants-of-sennaar', 1, 'Quel studio a développé Chants of Sennaar ?', array['Rundisc', 'Shiro Games', 'Dontnod', 'Motion Twin']),
+    ('chants-of-sennaar', 2, 'Dans quelle ville est installé le studio de Chants of Sennaar ?', array['Toulouse', 'Bordeaux', 'Lyon', 'Montpellier']),
+    ('chants-of-sennaar', 3, 'Quel éditeur a publié Chants of Sennaar ?', array['Focus Entertainment', 'Devolver Digital', 'Annapurna Interactive', 'Microids']),
+    ('chants-of-sennaar', 4, 'En quelle année est sorti Chants of Sennaar ?', array['2023', '2021', '2022', '2024']),
+    ('chants-of-sennaar', 5, 'De quel mythe Chants of Sennaar s''inspire-t-il ?', array['La tour de Babel', 'Le labyrinthe du Minotaure', 'L''arche de Noé', 'Le jardin d''Éden']),
+    ('chants-of-sennaar', 6, 'Que désigne le nom « Sennaar » dans la Bible ?', array['Une région de Mésopotamie', 'Une montagne de Grèce', 'Un fleuve d''Égypte', 'Une ville de Perse']),
+    ('chants-of-sennaar', 7, 'Combien de peuples vivent dans la tour de Chants of Sennaar ?', array['Cinq', 'Trois', 'Quatre', 'Sept']),
+    ('chants-of-sennaar', 8, 'Quel peuple le voyageur rencontre-t-il en premier dans Chants of Sennaar ?', array['Les Dévots', 'Les Guerriers', 'Les Bardes', 'Les Alchimistes']),
+    ('chants-of-sennaar', 9, 'Dans Chants of Sennaar, où vivent les Dévots ?', array['Dans l''Abbaye', 'Dans la Forteresse', 'Dans les Jardins', 'En Exil']),
+    ('chants-of-sennaar', 10, 'Dans Chants of Sennaar, quel peuple garde la Forteresse ?', array['Les Guerriers', 'Les Dévots', 'Les Bardes', 'Les Anachorètes']),
+    ('chants-of-sennaar', 11, 'Dans Chants of Sennaar, quel peuple vit dans les Jardins ?', array['Les Bardes', 'Les Alchimistes', 'Les Guerriers', 'Les Dévots']),
+    ('chants-of-sennaar', 12, 'Dans Chants of Sennaar, quel peuple vit tout en haut de la tour ?', array['Les Anachorètes', 'Les Alchimistes', 'Les Bardes', 'Les Guerriers']),
+    ('chants-of-sennaar', 13, 'Dans Chants of Sennaar, quel peuple a bâti la tour ?', array['Les Anachorètes', 'Les Dévots', 'Les Alchimistes', 'Les Guerriers']),
+    ('chants-of-sennaar', 14, 'Dans Chants of Sennaar, que portent les Anachorètes sur la tête ?', array['Des casques de réalité virtuelle', 'Des masques d''oiseau', 'Des couronnes de fleurs', 'Des capuches de moine']),
+    ('chants-of-sennaar', 15, 'Dans Chants of Sennaar, quelle valeur les Bardes célèbrent-ils ?', array['La beauté', 'Le devoir', 'La foi', 'La science']),
+    ('chants-of-sennaar', 16, 'Dans Chants of Sennaar, quelle valeur guide les Guerriers ?', array['Le devoir', 'La beauté', 'Le savoir', 'La richesse']),
+    ('chants-of-sennaar', 17, 'Dans Chants of Sennaar, comment les Guerriers appellent-ils les Dévots ?', array['Les impurs', 'Les élus', 'Les savants', 'Les frères']),
+    ('chants-of-sennaar', 18, 'Dans Chants of Sennaar, comment les Guerriers appellent-ils les Bardes ?', array['Les élus', 'Les impurs', 'Les traîtres', 'Les fous']),
+    ('chants-of-sennaar', 19, 'Dans Chants of Sennaar, que cherchent à ouvrir les Alchimistes ?', array['Une porte géante', 'Un tombeau royal', 'Un coffre sacré', 'Un puits sans fond']),
+    ('chants-of-sennaar', 20, 'Qui incarne-t-on dans Chants of Sennaar ?', array['Un voyageur muet', 'Un moine bavard', 'Une reine en exil', 'Un chevalier amnésique']),
+    ('chants-of-sennaar', 21, 'Où se réveille le voyageur au début de Chants of Sennaar ?', array['Dans un sarcophage', 'Dans une cellule', 'Sur une barque', 'Au sommet de la tour']),
+    ('chants-of-sennaar', 22, 'Dans Chants of Sennaar, où note-t-on le sens supposé des glyphes ?', array['Dans un carnet', 'Sur une carte', 'Sur un mur', 'Sur une tablette d''argile']),
+    ('chants-of-sennaar', 23, 'Dans Chants of Sennaar, comment confirme-t-on le sens des glyphes ?', array['En les associant à des dessins', 'En les chantant', 'En les recopiant', 'En répondant à un sage']),
+    ('chants-of-sennaar', 24, 'Dans Chants of Sennaar, quelle langue est la seule à s''écrire à la verticale ?', array['Celle des Guerriers', 'Celle des Dévots', 'Celle des Bardes', 'Celle des Anachorètes']),
+    ('chants-of-sennaar', 25, 'Dans Chants of Sennaar, quel peuple est le seul à avoir des chiffres ?', array['Les Alchimistes', 'Les Guerriers', 'Les Dévots', 'Les Bardes']),
+    ('chants-of-sennaar', 26, 'Dans la langue des Dévots, comment marque-t-on le pluriel ?', array['En répétant le mot', 'Avec un point', 'Avec un trait au-dessus', 'Il n''existe pas']),
+    ('chants-of-sennaar', 27, 'Dans Chants of Sennaar, que se passe-t-il si un garde repère le voyageur ?', array['Il revient à l''entrée de la zone', 'La partie est perdue', 'Il perd ses glyphes', 'Il est jeté de la tour']),
+    ('chants-of-sennaar', 28, 'Quelles séquences de Chants of Sennaar la presse a-t-elle le plus critiquées ?', array['Les phases d''infiltration', 'Les combats de boss', 'Les courses', 'Les phases de plateforme']),
+    ('chants-of-sennaar', 29, 'Quel auteur de bande dessinée, créateur d''Arzach, a inspiré Chants of Sennaar ?', array['Moebius', 'Hergé', 'Enki Bilal', 'Jacques Tardi']),
+    ('chants-of-sennaar', 30, 'Quel jeu de 1988 aux langages en pictogrammes a inspiré Chants of Sennaar ?', array['Captain Blood', 'Another World', 'Prince of Persia', 'Dune']),
+    ('chants-of-sennaar', 31, 'Quel jeu d''enquête, connu pour son carnet, a inspiré Chants of Sennaar ?', array['Return of the Obra Dinn', 'Papers, Please', 'Firewatch', 'Inside']),
+    ('chants-of-sennaar', 32, 'Quel prix français Chants of Sennaar a-t-il remporté comme meilleur jeu de 2023 ?', array['Un Pégase', 'Un César', 'Un Molière', 'Une Victoire']),
+    ('chants-of-sennaar', 33, 'Dans quelle catégorie Chants of Sennaar était-il nommé aux Game Awards 2023 ?', array['Games for Impact', 'Meilleur jeu indépendant', 'Meilleure direction artistique', 'Meilleure narration']),
+    ('chants-of-sennaar', 34, 'Avec quel moteur Chants of Sennaar a-t-il été développé ?', array['Unity', 'Unreal Engine', 'Godot', 'GameMaker']),
+    ('chants-of-sennaar', 35, 'Quel est le premier jeu du studio de Chants of Sennaar, un jeu de combat de chars ?', array['Varion', 'Furi', 'Evoland', 'Dead Cells']),
+    ('chants-of-sennaar', 36, 'Quel monument toulousain a inspiré l''Abbaye de Chants of Sennaar ?', array['La cathédrale Saint-Étienne', 'Le Capitole', 'La basilique Saint-Sernin', 'Le couvent des Jacobins'])
+) as q (topic_id, number, question, answers);
+
+-- Dispatch
+insert into quizz_questions (topic_id, number, question, answers, status)
+select topic_id, number, question, answers, 'approved'
+from (values
+    ('dispatch', 1, 'Quel studio a développé Dispatch ?', array['AdHoc Studio', 'Telltale Games', 'Supermassive Games', 'Dontnod']),
+    ('dispatch', 2, 'De quel studio viennent plusieurs fondateurs du créateur de Dispatch ?', array['Telltale Games', 'Naughty Dog', 'BioWare', 'Quantic Dream']),
+    ('dispatch', 3, 'En combien d''épisodes est découpé Dispatch ?', array['8', '5', '6', '10']),
+    ('dispatch', 4, 'En quelle année sont sortis les premiers épisodes de Dispatch ?', array['2025', '2023', '2024', '2026']),
+    ('dispatch', 5, 'À quel rythme sont sortis les épisodes de Dispatch ?', array['Deux par semaine', 'Un par mois', 'Tous le même jour', 'Un par jour']),
+    ('dispatch', 6, 'Dans quelle ville se déroule Dispatch ?', array['Los Angeles', 'New York', 'Chicago', 'San Francisco']),
+    ('dispatch', 7, 'Quel est le vrai nom du héros de Dispatch ?', array['Robert Robertson', 'Robert Richardson', 'Rob Roberts', 'Bobby Robinson']),
+    ('dispatch', 8, 'Quel est le nom de super-héros du héros de Dispatch ?', array['Mecha Man', 'Iron Knight', 'Steel Guard', 'Robo Ranger']),
+    ('dispatch', 9, 'Quel acteur double le héros de Dispatch ?', array['Aaron Paul', 'Bryan Cranston', 'Troy Baker', 'Nolan North']),
+    ('dispatch', 10, 'Dans Dispatch, qui a construit l''armure de Mecha Man ?', array['Son grand-père', 'Son père', 'Chase', 'Lui-même']),
+    ('dispatch', 11, 'Dans Dispatch, quel super-pouvoir a Robert Robertson ?', array['Aucun', 'Le vol', 'La super-force', 'La télépathie']),
+    ('dispatch', 12, 'Dans Dispatch, quel métier Robert accepte-t-il après avoir perdu son armure ?', array['Répartiteur', 'Mécanicien', 'Journaliste', 'Garde du corps']),
+    ('dispatch', 13, 'Dans Dispatch, que signifie le « D » de SDN ?', array['Dispatch', 'Defense', 'Division', 'Delta']),
+    ('dispatch', 14, 'Dans Dispatch, qui forme la Z-Team ?', array['D''anciens super-vilains', 'Des recrues sans pouvoirs', 'Des héros à la retraite', 'Des robots']),
+    ('dispatch', 15, 'Dans Dispatch, comment s''appelle le programme qui donne une seconde chance aux anciens vilains ?', array['Le programme Phoenix', 'Le programme Lazarus', 'Le programme Genesis', 'Le programme Redemption']),
+    ('dispatch', 16, 'Dans Dispatch, quelle héroïne propose à Robert de travailler au SDN ?', array['Blonde Blazer', 'Invisigal', 'Coupé', 'Prism']),
+    ('dispatch', 17, 'Dans Dispatch, d''où Blonde Blazer tire-t-elle ses pouvoirs ?', array['D''une amulette', 'D''un sérum', 'D''une armure', 'D''un anneau']),
+    ('dispatch', 18, 'Dans Dispatch, comment Invisigal devient-elle invisible ?', array['En retenant son souffle', 'En fermant les yeux', 'En claquant des doigts', 'En restant immobile']),
+    ('dispatch', 19, 'Quelle actrice double Invisigal dans Dispatch ?', array['Laura Bailey', 'Ashley Johnson', 'Alanah Pearce', 'Erin Yvette']),
+    ('dispatch', 20, 'Dans Dispatch, quel était le nom de héros de Chase, le mentor de Robert ?', array['Track Star', 'Speed Demon', 'Flash Point', 'Bolt Runner']),
+    ('dispatch', 21, 'Dans Dispatch, quel prix Chase a-t-il payé pour sa super-vitesse ?', array['Il a vieilli plus vite', 'Il a perdu la mémoire', 'Il est devenu aveugle', 'Il ne peut plus dormir']),
+    ('dispatch', 22, 'Quel acteur double Chase dans Dispatch ?', array['Jeffrey Wright', 'Giancarlo Esposito', 'Keith David', 'Lance Reddick']),
+    ('dispatch', 23, 'Qui est le grand méchant de Dispatch ?', array['Shroud', 'Toxic', 'Armstrong', 'Lightningstruck']),
+    ('dispatch', 24, 'Quel acteur double Shroud dans Dispatch ?', array['Matthew Mercer', 'Travis Willingham', 'Liam O''Brien', 'Sam Riegel']),
+    ('dispatch', 25, 'Dans Dispatch, quel proche de Robert Shroud a-t-il tué ?', array['Son père', 'Son frère', 'Sa mère', 'Son grand-père']),
+    ('dispatch', 26, 'Dans Dispatch, comment s''appelle le gang de Shroud ?', array['Le Red Ring', 'La Black Hand', 'Le Iron Fist', 'Le Crimson Crew']),
+    ('dispatch', 27, 'Dans Dispatch, quel élément Flambae maîtrise-t-il ?', array['Le feu', 'La glace', 'La foudre', 'L''eau']),
+    ('dispatch', 28, 'Dans Dispatch, en quel animal Sonar peut-il se transformer ?', array['Une chauve-souris géante', 'Un loup', 'Un dauphin', 'Un ours']),
+    ('dispatch', 29, 'Quel youtubeur irlandais double Punch Up dans Dispatch ?', array['Jacksepticeye', 'PewDiePie', 'Markiplier', 'MoistCr1TiKaL']),
+    ('dispatch', 30, 'Dans Dispatch, quel pouvoir a Prism ?', array['Contrôler la lumière', 'Contrôler les ombres', 'Contrôler le son', 'Contrôler les plantes']),
+    ('dispatch', 31, 'Dans Dispatch, de quelle matière est fait Golem ?', array['D''argile', 'De pierre', 'De métal', 'De bois']),
+    ('dispatch', 32, 'Dans Dispatch, quel membre de la Z-Team est à moitié démone ?', array['Malevola', 'Coupé', 'Prism', 'Invisigal']),
+    ('dispatch', 33, 'Dans Dispatch, qu''était Coupé en plus d''être une ancienne tueuse ?', array['Danseuse classique', 'Chanteuse', 'Pilote de course', 'Chirurgienne']),
+    ('dispatch', 34, 'Dans Dispatch, d''où vient Phenomaman ?', array['D''une autre planète', 'De l''Olympe', 'D''un laboratoire', 'Du futur']),
+    ('dispatch', 35, 'Dans Dispatch, comment s''appelle le chien de Robert ?', array['Beef', 'Bacon', 'Burger', 'Steak']),
+    ('dispatch', 36, 'Dans Dispatch, quel mini-jeu Robert pratique-t-il sur son ordinateur ?', array['Du piratage', 'De la pêche', 'De la cuisine', 'Des échecs']),
+    ('dispatch', 37, 'Combien d''exemplaires de Dispatch se sont vendus en une dizaine de jours ?', array['Un million', '100 000', '5 millions', '10 millions']),
+    ('dispatch', 38, 'Quelle troupe de rôlistes a aidé à financer la fin du développement de Dispatch ?', array['Critical Role', 'Dimension 20', 'Rooster Teeth', 'Dropout']),
+    ('dispatch', 39, 'Lors de quelle cérémonie Dispatch a-t-il été révélé au monde ?', array['Les Game Awards 2024', 'L''E3 2021', 'La Gamescom 2025', 'Le Summer Game Fest 2023']),
+    ('dispatch', 40, 'Sous quelle forme Dispatch était-il prévu à l''origine ?', array['En prises de vues réelles', 'En bande dessinée', 'En série radio', 'En jeu de société'])
+) as q (topic_id, number, question, answers);

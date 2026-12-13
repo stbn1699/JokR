@@ -28,8 +28,10 @@ import {the100} from "./the100.ts";
 import {theOffice} from "./theOffice.ts";
 import {theWitcher} from "./theWitcher.ts";
 import {assassinsCreed} from "./assassinsCreed.ts";
+import {chantsOfSennaar} from "./chantsOfSennaar.ts";
 import {cyberpunk} from "./cyberpunk.ts";
 import {souls} from "./souls.ts";
+import {dispatch} from "./dispatch.ts";
 import {finalFantasy} from "./finalFantasy.ts";
 import {fortnite} from "./fortnite.ts";
 import {gta} from "./gta.ts";
@@ -82,6 +84,7 @@ import {youtubeurs} from "./youtubeurs.ts";
 import {animaux} from "./animaux.ts";
 import {capitales} from "./capitales.ts";
 import {chimie} from "./chimie.ts";
+import {morse} from "./morse.ts";
 import {corpsHumain} from "./corpsHumain.ts";
 import {cuisineFrancaise} from "./cuisineFrancaise.ts";
 import {dinosaures} from "./dinosaures.ts";
@@ -133,8 +136,10 @@ export const QUIZZ_TOPICS: QuizzTopic[] = [
     theOffice,
     theWitcher,
     assassinsCreed,
+    chantsOfSennaar,
     cyberpunk,
     souls,
+    dispatch,
     finalFantasy,
     fortnite,
     gta,
@@ -187,6 +192,7 @@ export const QUIZZ_TOPICS: QuizzTopic[] = [
     animaux,
     capitales,
     chimie,
+    morse,
     corpsHumain,
     cuisineFrancaise,
     dinosaures,
