@@ -4,6 +4,38 @@ Ce fichier est affiché sur le site (page « Nouveautés »). Pour une nouvelle 
 en haut et mettre le même numéro dans le champ `version` de `package.json`.
 Pour remercier un joueur (idée ou bug remonté), écrire son pseudo précédé de @ : il devient un lien vers son profil.
 
+## 6.1.0 — 13 décembre 2026
+
+Le Quizz fait peau neuve : course contre la montre en Solo et salons Multi pour jouer entre ami·e·s, sans limite de joueurs. Et sur téléphone, l'appli a maintenant sa barre de navigation en bas.
+
+### Quizz
+- Solo en contre-la-montre : 60 secondes pour enchaîner un maximum de bonnes réponses, chaque erreur coûte 3 secondes
+- Joue un thème, plusieurs, ou tous à la fois, et bats ton record
+- Multi : crée un salon, invite tes ami·e·s, sans limite de joueurs
+- Dans un salon, l'hôte choisit les thèmes et le nombre de questions ; les autres peuvent proposer d'ajouter ou de retirer un thème
+- Après chaque partie, tout le monde revient dans le salon pour la suivante
+- Nouveau choix des thèmes, avec recherche et catégories
+- Trois nouveaux thèmes : Chants of Sennaar, Dispatch et Code morse (toutes les lettres et tous les chiffres, dans les deux sens)
+- Les salons remplacent les duels : les duels déjà commencés restent jouables jusqu'au bout
+
+### Hasard
+- L'accueil du Hasard est refait : la roue du jour en bandeau, une loterie plus compacte et les jeux en tuiles
+- Les tables de jeu sont plus lisibles sur téléphone
+
+### Sur téléphone
+- Dans l'appli, une barre de navigation en bas de l'écran mène à chaque onglet, et le header tient sur une ligne
+- Plus rien ne déborde sur le côté, et les icônes du header tiennent toutes
+
+### Et aussi
+- Codes cadeaux : un code reçu se saisit dans « Code cadeau », depuis le menu de ton compte
+- Une pastille sur le bouton de la saison signale les récompenses qui t'attendent
+
+### Corrections
+- Les cartes de jeu de l'accueil sont toutes cadrées pareil sur téléphone, carte des niveaux d'hiver comprise
+- La photo du monde couvre toute la carte au survol
+- Les onglets du header sont bien centrés, connecté ou non
+- Les onglets des mondes de la saison passent sur deux lignes sur téléphone
+
 ## 6.0.1 — 11 décembre 2026
 
 JokR arrive sur itch.io, et tes liens partagés ont maintenant un bel aperçu.
