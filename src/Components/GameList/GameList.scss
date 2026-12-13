@@ -198,6 +198,16 @@
 	}
 
 	// Jeu avec un mode Niveaux : le décor du monde en cours en fond, opaque, bordure à sa couleur
+	// la photo du monde couvre tout le panneau : la règle des icônes de jeux (img 10rem, marge, ombre,
+	// zoom au survol) ne doit pas s'y appliquer, sinon elle se tasse en haut à gauche
+	.game-stats.world .photo-layer {
+		width     : 100%;
+		height    : 100%;
+		margin    : 0;
+		filter    : none;
+		transform : none;
+	}
+
 	.game-stats.world {
 		gap             : 0.6rem;
 		overflow        : hidden;
