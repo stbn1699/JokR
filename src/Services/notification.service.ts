@@ -63,8 +63,14 @@ export interface QuizzDuelResultNotification extends BaseNotification {
     data: { duelId: string; by: NotifPlayer; topicId: string; topicName: string; myScore: number; theirScore: number };
 }
 
+// Quizz : un·e ami·e t'invite dans son salon multi (members : joueurs dans le salon au moment de l'invitation)
+export interface QuizzRoomNotification extends BaseNotification {
+    kind: "quizz_room";
+    data: { code: string; from: NotifPlayer; members: number };
+}
+
 export type ChallengeNotification = FriendChallengeNotification | DailyChallengeNotification | ChallengeResultNotification
-    | QuizzDuelNotification | QuizzDuelResultNotification;
+    | QuizzDuelNotification | QuizzDuelResultNotification | QuizzRoomNotification;
 
 // Loterie du Hasard gagnée (jour, semaine ou mois) : la cagnotte est déjà ajoutée aux crédits
 export interface LotteryWinNotification extends BaseNotification {

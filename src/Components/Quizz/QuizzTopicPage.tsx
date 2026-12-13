@@ -1,22 +1,22 @@
 import "./Quizz.scss";
 import {type CSSProperties} from "react";
 import {Link, useParams, useSearchParams} from "react-router-dom";
-import {FaArrowLeft, FaExternalLinkAlt, FaUser} from "react-icons/fa";
+import {FaArrowLeft, FaBolt, FaExternalLinkAlt, FaUsers} from "react-icons/fa";
 import NotFound from "../NotFound/NotFound.tsx";
 import Loader from "../Loader/Loader.tsx";
 import {QUIZZ_CATEGORIES} from "./topics/index.ts";
-import {MAX_SCORE, ROUNDS} from "./quizzMatch.ts";
-import {useSoloBest} from "./quizzRecords.ts";
+import {attackPath, useAttackBest} from "./quizzRecords.ts";
 import {useAuth} from "../../Context/authContext.ts";
-import {quizzPath, usePlayableTopic} from "./quizzMixes.ts";
+import {usePlayableTopic} from "./quizzMixes.ts";
 import QuizzSubmitForm from "./QuizzSubmitForm.tsx";
-import QuizzDuelPanel from "./QuizzDuelPanel.tsx";
+import type {TopicChoice} from "../../Services/quizz.service.ts";
+import {ATTACK_MS} from "../../../backend/src/utils/quizzAttack.ts";
 import QuizzIcon from "./QuizzIcon.tsx";
 
 /**
  * Page d'un thème du Quizz (/quizz/<thème>), façon fiche d'encyclopédie : présentation en quelques paragraphes,
- * infobox (dates, auteurs…) et lien vers l'article Wikipédia. Sur le côté, les deux façons de jouer
- * (solo contre le chrono ; duel au hasard ou contre un·e ami·e, voir QuizzDuelPanel) avec les records du joueur.
+ * infobox (dates, auteurs…) et lien vers l'article Wikipédia. Sur le côté, jouer ce thème : en solo (time attack,
+ * avec le record du joueur) ou en multi (un salon créé avec ce thème).
  * Sous la fiche : le formulaire pour proposer des questions (QuizzSubmitForm).
  * Thème créé par un joueur : pas d'infobox (seulement l'icône de sa catégorie), son créateur, et le texte de
  * Wikipédia avec sa source et sa licence (CC BY-SA).
@@ -27,15 +27,18 @@ export default function QuizzTopicPage() {
     const topicId = useParams().topicId;
     const themes = useSearchParams()[0].get("themes")?.split(",").filter(Boolean);
     const topic = usePlayableTopic(topicId, themes);
-    const soloBest = useSoloBest(topicId ?? "", useAuth().isLoggedIn);
+    // un thème, ou les thèmes d'un mélange (tous les thèmes : « all »)
+    const choice: TopicChoice | null = !topic ? null : topic.mix?.kind === "all" ? "all"
+        : topic.mix ? topic.mix.topics.map(t => t.id) : [topic.id];
+    const best = useAttackBest(choice, useAuth().isLoggedIn);
     if (topic === null) return <Loader/>;
-    if (!topic) return <NotFound/>;
+    if (!topic || !choice) return <NotFound/>;
 
     const category = topic.mix ? "Mélange de thèmes" : QUIZZ_CATEGORIES.find(c => c.id === topic.category)!.label;
 
     return (
         <main className="quizz-topic-page" style={{"--topic": topic.color} as CSSProperties}>
-            <Link to="/quizz" className="quizz-back"><FaArrowLeft aria-hidden/> Tous les thèmes</Link>
+            <Link to="/quizz/solo" className="quizz-back"><FaArrowLeft aria-hidden/> Tous les thèmes</Link>
 
             <div className="quizz-topic-layout">
                 <article className="quizz-article">
@@ -50,8 +53,6 @@ export default function QuizzTopicPage() {
                             ))}
                         </ul>
                     ) : null}
-                    {topic.mix?.kind === "custom" && <Link to={`/quizz/custom${topic.mix.query}`} className="quizz-wiki-link">Modifier le mélange</Link>}
-                    {topic.mix?.kind === "category" && <Link to="/quizz/categorie" className="quizz-wiki-link">Changer de catégorie</Link>}
                     {!topic.mix && <a href={topic.wiki.url} target="_blank" rel="noreferrer" className="quizz-wiki-link">
                         Lire l'article complet sur Wikipédia <FaExternalLinkAlt aria-hidden/>
                     </a>}
@@ -73,13 +74,14 @@ export default function QuizzTopicPage() {
 
                     <div className="quizz-play">
                         <h2>Jouer</h2>
-                        <p>{topic.questions.length} questions · {ROUNDS} par partie, 10 secondes chacune.
-                            Plus tu réponds vite, plus tu marques ; la dernière compte double !</p>
-                        <Link to={quizzPath(topic, "solo")} className="quizz-mode">
-                            <FaUser aria-hidden/>
-                            <span><strong>Solo</strong><small>Toi contre le chrono · record {soloBest} / {MAX_SCORE}</small></span>
+                        <Link to={attackPath(choice)} className="quizz-mode">
+                            <FaBolt aria-hidden/>
+                            <span><strong>Solo</strong><small>Time attack, {ATTACK_MS / 1000} secondes · record {best}</small></span>
                         </Link>
-                        <QuizzDuelPanel topic={topic}/>
+                        <Link to={`/quizz/multi?themes=${choice === "all" ? "" : choice.join(",")}`} className="quizz-mode">
+                            <FaUsers aria-hidden/>
+                            <span><strong>Multi</strong><small>Un salon sur ce thème, avec tes ami·e·s</small></span>
+                        </Link>
                     </div>
                 </aside>
             </div>

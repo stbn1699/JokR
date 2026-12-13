@@ -21,7 +21,7 @@ export const THEME_MAX_QUESTIONS = 300;
 export const THEME_DRAFTS_MAX = 10;
 
 // Adresses de /quizz/… déjà prises par des pages
-const RESERVED_SLUGS = ["creer", "nouveau", "brouillons", "duel"];
+const RESERVED_SLUGS = ["creer", "nouveau", "brouillons", "duel", "solo", "multi", "salon"];
 
 export type ThemeQuestion = { question: string; answers: [string, string, string, string] };
 

@@ -1,0 +1,1084 @@
+// Quizz refait (préfixe qz-) : accueil Solo / Multi, choix des thèmes, time attack, salons multi.
+// Surfaces sombres et translucides sur le fond du site, coins arrondis, une seule couleur d'accent par écran :
+// --c, la couleur du thème en cours (tuiles, partie).
+
+$text   : #f9fafb;
+$muted  : rgba(249, 250, 251, 0.68);
+$line   : rgba(249, 250, 251, 0.14);
+$panel  : rgba(2, 6, 23, 0.62);
+$panel2 : rgba(255, 255, 255, 0.09);
+$accent : #fbbf24;
+$ok     : #34d399;
+$ko     : #f87171;
+
+.qz-page {
+	width          : min(64rem, 100%);
+	margin         : 0 auto;
+	padding        : 1.2rem 1rem 7rem;
+	box-sizing     : border-box;
+	color          : $text;
+
+	h1 {
+		margin      : 0.2rem 0 0.3rem;
+		font-size   : 2.3rem;
+		line-height : 1.1;
+	}
+}
+
+.qz-sub {
+	margin    : 0 0 1rem;
+	color     : $muted;
+	font-size : 1.05rem;
+
+	a { color : $accent; }
+}
+
+.qz-error {
+	margin : 0.4rem 0;
+	color  : $ko;
+}
+
+.qz-back {
+	display         : inline-flex;
+	align-items     : center;
+	gap             : 0.4rem;
+	padding         : 0.2rem 0;
+	border          : 0;
+	background      : none;
+	color           : $muted;
+	font            : inherit;
+	font-size       : 1rem;
+	text-decoration : none;
+	cursor          : pointer;
+
+	&:hover { color : $text; }
+}
+
+.qz-narrow {
+	max-width : 34rem;
+	margin    : 0 auto;
+}
+
+.qz-eyebrow {
+	display        : inline-flex;
+	align-items    : center;
+	gap            : 0.4rem;
+	color          : $muted;
+	font-size      : 0.9rem;
+	letter-spacing : 0.06em;
+	text-transform : uppercase;
+}
+
+// ---------- Boutons
+
+.qz-btn {
+	display         : inline-flex;
+	align-items     : center;
+	justify-content : center;
+	gap             : 0.45rem;
+	padding         : 0.65rem 1.15rem;
+	border          : 0;
+	border-radius   : 0.9rem;
+	font            : inherit;
+	font-size       : 1.05rem;
+	font-weight     : 700;
+	text-decoration : none;
+	white-space     : nowrap;
+	cursor          : pointer;
+	transition      : transform 0.12s, filter 0.12s;
+
+	&:active:not(:disabled) { transform : scale(0.97); }
+
+	&:disabled {
+		opacity : 0.45;
+		cursor  : default;
+	}
+
+	&.primary {
+		background : $accent;
+		color      : #111827;
+
+		&:hover:not(:disabled) { filter : brightness(1.08); }
+	}
+
+	&.ghost {
+		background : $panel2;
+		color      : $text;
+
+		&:hover:not(:disabled) { background : rgba(255, 255, 255, 0.16); }
+	}
+
+	&.small {
+		padding   : 0.4rem 0.8rem;
+		font-size : 0.95rem;
+	}
+
+	&.wide {
+		width   : 100%;
+		padding : 0.9rem;
+	}
+}
+
+.qz-link-btn {
+	display     : inline-flex;
+	align-items : center;
+	gap         : 0.45rem;
+	margin-top  : 0.4rem;
+	padding     : 0.4rem 0;
+	border      : 0;
+	background  : none;
+	color       : $accent;
+	font        : inherit;
+	cursor      : pointer;
+}
+
+// ---------- Accueil (/quizz)
+
+.qz-home {
+	display        : flex;
+	flex-direction : column;
+	gap            : 1.2rem;
+	padding-top    : 2rem;
+}
+
+.qz-home-head h1 { font-size : 2.8rem; }
+
+.qz-modes {
+	display               : grid;
+	grid-template-columns : 1fr 1fr;
+	gap                   : 1.2rem;
+
+	@media (max-width : 700px) { grid-template-columns : 1fr; }
+}
+
+.qz-mode {
+	--mode          : #{$accent};
+	position        : relative;
+	display         : flex;
+	flex-direction  : column;
+	gap             : 0.45rem;
+	min-height      : 15rem;
+	padding         : 1.8rem 1.6rem;
+	box-sizing      : border-box;
+	border          : 1px solid $line;
+	border-radius   : 1.5rem;
+	background      : linear-gradient(140deg, color-mix(in srgb, var(--mode) 22%, transparent), transparent 62%), $panel;
+	color           : $text;
+	text-decoration : none;
+	overflow        : hidden;
+	transition      : transform 0.15s, border-color 0.15s;
+
+	&.multi { --mode : #818cf8; }
+
+	&:hover {
+		transform    : translateY(-3px);
+		border-color : color-mix(in srgb, var(--mode) 70%, transparent);
+	}
+
+	strong {
+		font-size : 2rem;
+	}
+
+	> span:not(.qz-mode-icon) {
+		color     : $muted;
+		font-size : 1.1rem;
+	}
+
+	small {
+		margin-top : auto;
+		color      : $muted;
+		font-size  : 0.95rem;
+
+		&.hot { color : $accent; font-weight : 700; }
+	}
+
+	@media (max-width : 700px) {
+		min-height : 0;
+		padding    : 1.3rem 1.2rem;
+	}
+}
+
+.qz-mode-icon {
+	display         : grid;
+	place-items     : center;
+	width           : 3rem;
+	height          : 3rem;
+	margin-bottom   : 0.4rem;
+	border-radius   : 0.95rem;
+	background      : color-mix(in srgb, var(--mode) 25%, transparent);
+	color           : var(--mode);
+	font-size       : 1.35rem;
+}
+
+.qz-home-links {
+	display         : flex;
+	justify-content : center;
+	gap             : 1.5rem;
+
+	a {
+		color           : $muted;
+		text-decoration : none;
+		border-bottom   : 1px solid $line;
+
+		&:hover { color : $text; }
+	}
+}
+
+// ---------- Choix des thèmes
+
+.qz-picker-head {
+	position : relative;
+}
+
+.qz-search {
+	display       : flex;
+	align-items   : center;
+	gap           : 0.6rem;
+	padding       : 0.6rem 0.95rem;
+	border        : 1px solid $line;
+	border-radius : 0.9rem;
+	background    : $panel;
+	color         : $muted;
+
+	&:focus-within { border-color : $accent; }
+
+	input {
+		flex       : 1;
+		min-width  : 0;
+		border     : 0;
+		outline    : 0;
+		background : transparent;
+		color      : $text;
+		font       : inherit;
+		font-size  : 1.05rem;
+	}
+}
+
+.qz-filters {
+	display         : flex;
+	gap             : 0.4rem;
+	margin          : 0.75rem -1rem 1rem;
+	padding         : 0 1rem 0.2rem;
+	overflow-x      : auto;
+	scrollbar-width : none;
+
+	&::-webkit-scrollbar { display : none; }
+}
+
+.qz-filter {
+	flex          : none;
+	padding       : 0.35rem 0.85rem;
+	border        : 1px solid $line;
+	border-radius : 999px;
+	background    : $panel;
+	color         : $muted;
+	font          : inherit;
+	font-size     : 0.95rem;
+	cursor        : pointer;
+
+	&.on {
+		border-color : $text;
+		background   : $text;
+		color        : #111827;
+	}
+
+	&:disabled:not(.on) { opacity : 0.5; cursor : default; }
+}
+
+.qz-tiles {
+	display               : grid;
+	grid-template-columns : repeat(auto-fill, minmax(8.2rem, 1fr));
+	gap                   : 0.7rem;
+
+	@media (max-width : 560px) {
+		grid-template-columns : repeat(3, 1fr);
+		gap                   : 0.5rem;
+	}
+}
+
+.qz-tile {
+	position      : relative;
+	border        : 1px solid transparent;
+	border-radius : 1.05rem;
+	background    : $panel;
+	transition    : border-color 0.15s, background 0.15s;
+
+	&:hover { border-color : $line; }
+
+	&.on {
+		border-color : var(--c);
+		background   : color-mix(in srgb, var(--c) 22%, rgba(2, 6, 23, 0.7));
+	}
+}
+
+.qz-tile-main {
+	display        : flex;
+	flex-direction : column;
+	align-items    : center;
+	gap            : 0.5rem;
+	width          : 100%;
+	padding        : 0.95rem 0.4rem 0.75rem;
+	border         : 0;
+	background     : none;
+	color          : $text;
+	font           : inherit;
+	cursor         : pointer;
+}
+
+.qz-tile-icon {
+	display       : grid;
+	place-items   : center;
+	width         : 2.7rem;
+	height        : 2.7rem;
+	border-radius : 0.85rem;
+	background    : var(--c);
+	color         : #fff;
+	font-size     : 1.3rem;
+
+	.quizz-icon, svg {
+		width  : 1.35rem;
+		height : 1.35rem;
+	}
+}
+
+.qz-tile-name {
+	display            : -webkit-box;
+	min-height         : 2.3em;
+	font-size          : 0.98rem;
+	line-height        : 1.15;
+	text-align         : center;
+	overflow           : hidden;
+	-webkit-line-clamp : 2;
+	-webkit-box-orient : vertical;
+}
+
+.qz-tile-check {
+	position  : absolute;
+	top       : 0.55rem;
+	right     : 0.6rem;
+	color     : var(--c);
+	font-size : 0.8rem;
+	filter    : brightness(1.4);
+}
+
+.qz-tile-info {
+	position        : absolute;
+	top             : 0.4rem;
+	left            : 0.4rem;
+	display         : grid;
+	place-items     : center;
+	width           : 1.45rem;
+	height          : 1.45rem;
+	border-radius   : 50%;
+	color           : $muted;
+	font-size       : 0.62rem;
+	opacity         : 0.6;
+	text-decoration : none;
+
+	&:hover, &:focus-visible {
+		background : $panel2;
+		opacity    : 1;
+	}
+}
+
+.qz-empty {
+	color      : $muted;
+	text-align : center;
+}
+
+// Barre d'action flottante (au-dessus de la barre de navigation du téléphone)
+.qz-bar {
+	position      : fixed;
+	left          : 50%;
+	bottom        : calc(var(--nav-space, 0px) + 1rem);
+	z-index       : 30;
+	display       : flex;
+	align-items   : center;
+	gap           : 0.6rem;
+	width         : min(36rem, calc(100% - 1.5rem));
+	padding       : 0.6rem 0.6rem 0.6rem 1.1rem;
+	box-sizing    : border-box;
+	border        : 1px solid $line;
+	border-radius : 1.2rem;
+	background    : rgba(15, 23, 42, 0.94);
+	box-shadow    : 0 0.8rem 2rem rgba(0, 0, 0, 0.5);
+	transform     : translateX(-50%);
+	backdrop-filter : blur(8px);
+
+	.qz-btn { padding : 0.6rem 0.95rem; }
+}
+
+.qz-bar-text {
+	flex      : 1;
+	min-width : 0;
+	color     : $text;
+
+	strong, small {
+		display       : block;
+		overflow      : hidden;
+		text-overflow : ellipsis;
+		white-space   : nowrap;
+	}
+
+	small {
+		color     : $muted;
+		font-size : 0.88rem;
+	}
+}
+
+// ---------- Cartes, listes (multi)
+
+.qz-card {
+	margin-bottom : 0.9rem;
+	padding       : 1rem 1.1rem;
+	border        : 1px solid $line;
+	border-radius : 1.2rem;
+	background    : $panel;
+
+	h2 {
+		display     : flex;
+		align-items : baseline;
+		gap         : 0.5rem;
+		margin      : 0 0 0.7rem;
+		color       : $muted;
+		font-size   : 1.05rem;
+		font-weight : 600;
+
+		small {
+			padding       : 0 0.45rem;
+			border-radius : 999px;
+			background    : $panel2;
+			font-size     : 0.85rem;
+		}
+	}
+
+	.qz-sub:last-child { margin-bottom : 0; }
+}
+
+.qz-join {
+	display : flex;
+	gap     : 0.5rem;
+	margin  : 0.7rem 0 1.3rem;
+
+	input {
+		flex           : 1;
+		min-width      : 0;
+		padding        : 0.6rem;
+		border         : 1px solid $line;
+		border-radius  : 0.9rem;
+		background     : $panel;
+		color          : $text;
+		font           : inherit;
+		font-size      : 1.25rem;
+		letter-spacing : 0.4em;
+		text-align     : center;
+		text-transform : uppercase;
+
+		&:focus { outline : 0; border-color : $accent; }
+	}
+}
+
+.qz-list {
+	display        : flex;
+	flex-direction : column;
+	gap            : 0.2rem;
+	margin         : 0;
+	padding        : 0;
+	list-style     : none;
+
+	li {
+		display     : flex;
+		align-items : center;
+		gap         : 0.65rem;
+		padding     : 0.35rem 0;
+
+		&.away { opacity : 0.5; }
+	}
+
+	&.compact li { padding : 0.2rem 0; }
+}
+
+.qz-list-main {
+	flex      : 1;
+	min-width : 0;
+
+	strong {
+		display     : flex;
+		align-items : center;
+		gap         : 0.35rem;
+		font-weight : 600;
+	}
+
+	small {
+		display   : block;
+		color     : $muted;
+		font-size : 0.88rem;
+	}
+}
+
+.qz-crown { color : $accent; font-size : 0.85rem; }
+
+.qz-wins {
+	padding       : 0.1rem 0.55rem;
+	border-radius : 999px;
+	background    : rgba(251, 191, 36, 0.18);
+	color         : $accent;
+	font-size     : 0.85rem;
+	white-space   : nowrap;
+}
+
+.qz-kick {
+	display       : grid;
+	place-items   : center;
+	width         : 1.7rem;
+	height        : 1.7rem;
+	border        : 0;
+	border-radius : 0.5rem;
+	background    : transparent;
+	color         : $muted;
+	cursor        : pointer;
+
+	&:hover { background : rgba(248, 113, 113, 0.18); color : $ko; }
+}
+
+// ---------- Salon (hub)
+
+.qz-room {
+	margin-top : 0.4rem;
+}
+
+.qz-room-head {
+	display     : flex;
+	flex-wrap   : wrap;
+	align-items : center;
+	gap         : 0.5rem;
+	margin      : 0.2rem 0 0.9rem;
+
+	h1 {
+		flex   : 1;
+		margin : 0;
+	}
+}
+
+.qz-code {
+	padding        : 0.05rem 0.55rem;
+	border-radius  : 0.6rem;
+	background     : $panel2;
+	font-size      : 0.75em;
+	letter-spacing : 0.2em;
+	vertical-align : middle;
+}
+
+.qz-room-grid {
+	display               : grid;
+	grid-template-columns : 1.15fr 1fr;
+	gap                   : 0 1rem;
+	align-items           : start;
+
+	@media (max-width : 760px) { grid-template-columns : 1fr; }
+}
+
+.qz-chips {
+	display   : flex;
+	flex-wrap : wrap;
+	gap       : 0.4rem;
+
+	.qz-sub { width : 100%; margin : 0 0 0.2rem; }
+}
+
+.qz-chip {
+	display       : inline-flex;
+	align-items   : center;
+	gap           : 0.35rem;
+	padding       : 0.28rem 0.4rem 0.28rem 0.6rem;
+	border        : 1px solid color-mix(in srgb, var(--c, #64748b) 65%, transparent);
+	border-radius : 999px;
+	background    : color-mix(in srgb, var(--c, #64748b) 22%, transparent);
+	color         : $text;
+	font          : inherit;
+	font-size     : 0.92rem;
+
+	button {
+		display       : grid;
+		place-items   : center;
+		width         : 1.25rem;
+		height        : 1.25rem;
+		padding       : 0;
+		border        : 0;
+		border-radius : 50%;
+		background    : transparent;
+		color         : $muted;
+		font-size     : 0.65rem;
+		cursor        : pointer;
+
+		&:hover { background : rgba(0, 0, 0, 0.3); color : $text; }
+	}
+
+	&.add, &.more {
+		padding      : 0.28rem 0.75rem;
+		border-style : dashed;
+		border-color : $line;
+		background   : transparent;
+		color        : $muted;
+		cursor       : pointer;
+
+		&:hover { color : $text; border-color : $muted; }
+	}
+}
+
+.qz-chip-icon {
+	display : inline-flex;
+
+	.quizz-icon, svg { width : 0.95rem; height : 0.95rem; }
+}
+
+.qz-rounds {
+	display     : flex;
+	align-items : center;
+	gap         : 0.4rem;
+	margin-top  : 0.9rem;
+	color       : $muted;
+
+	span { margin-right : 0.3rem; }
+}
+
+.qz-proposals {
+	margin     : 0;
+	padding    : 0;
+	list-style : none;
+
+	li {
+		display     : flex;
+		align-items : center;
+		gap         : 0.45rem;
+		padding     : 0.45rem 0;
+		border-top  : 1px solid $line;
+
+		&:first-child { border-top : 0; }
+
+		span { flex : 1; }
+	}
+}
+
+.qz-yes, .qz-no {
+	display       : grid;
+	place-items   : center;
+	width         : 2rem;
+	height        : 2rem;
+	border        : 0;
+	border-radius : 0.6rem;
+	font-size     : 0.9rem;
+	cursor        : pointer;
+}
+
+.qz-yes { background : rgba(52, 211, 153, 0.18); color : $ok; }
+.qz-no { background : rgba(248, 113, 113, 0.18); color : $ko; }
+
+.qz-last {
+	margin    : 0 0 0.9rem;
+	color     : $muted;
+	font-size : 0.95rem;
+}
+
+.qz-launch {
+	margin-top : 0.3rem;
+	text-align : center;
+
+	// téléphone : le bouton reste en bas de l'écran, au-dessus de la barre de navigation
+	@media (max-width : 760px) {
+		position : sticky;
+		bottom   : calc(var(--nav-space, 0px) + 0.8rem);
+		z-index  : 5;
+
+		.qz-sub {
+			padding       : 0.6rem;
+			border-radius : 0.9rem;
+			background    : rgba(15, 23, 42, 0.94);
+		}
+	}
+}
+
+// ---------- Partie (time attack et salon)
+
+// en partie : ni header, ni barre du bas, ni pied de page, ni bouton de retour
+body.quizz-playing {
+	.bottom-nav, .app-footer, .feedback-button { display : none; }
+}
+
+.qz-play {
+	position   : fixed;
+	inset      : 0;
+	z-index    : 40;
+	display    : flex;
+	justify-content : center;
+	padding    : max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+	box-sizing : border-box;
+	color      : $text;
+	overflow-y : auto;
+	background : radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--c, #{$accent}) 16%, transparent), transparent 70%);
+}
+
+.qz-play-inner {
+	display        : flex;
+	flex-direction : column;
+	width          : min(52rem, 100%);
+	margin         : auto 0;
+	padding        : 2.6rem 0 1rem;
+}
+
+.qz-quit {
+	position        : fixed;
+	top             : max(0.8rem, env(safe-area-inset-top));
+	left            : 0.8rem;
+	z-index         : 41;
+	display         : grid;
+	place-items     : center;
+	width           : 2.4rem;
+	height          : 2.4rem;
+	border-radius   : 50%;
+	background      : $panel2;
+	color           : $text;
+	text-decoration : none;
+}
+
+.qz-countdown {
+	display        : flex;
+	flex-direction : column;
+	align-items    : center;
+	justify-content : center;
+	gap            : 0.8rem;
+	min-height     : 70vh;
+
+	> b {
+		font-size   : 7rem;
+		line-height : 1;
+		animation   : qz-pop 0.9s ease-out both;
+	}
+}
+
+@keyframes qz-pop {
+	from { opacity : 0; transform : scale(1.6); }
+	30% { opacity : 1; transform : scale(1); }
+}
+
+.qz-faces {
+	display         : flex;
+	flex-wrap       : wrap;
+	justify-content : center;
+	gap             : 0.4rem;
+	max-width       : 30rem;
+}
+
+.qz-attack-head, .qz-round-head {
+	display         : flex;
+	align-items     : center;
+	justify-content : space-between;
+	margin-bottom   : 0.6rem;
+}
+
+.qz-round-head {
+	color : $muted;
+}
+
+.qz-clock, .qz-seconds {
+	font-size            : 2.4rem;
+	font-weight          : 700;
+	font-variant-numeric : tabular-nums;
+
+	&.hurry { color : $ko; }
+}
+
+.qz-seconds { font-size : 1.6rem; min-width : 2ch; text-align : right; }
+
+.qz-attack-score {
+	text-align : right;
+
+	b {
+		display     : block;
+		font-size   : 2rem;
+		line-height : 1;
+	}
+
+	small { color : $muted; }
+}
+
+.qz-progress {
+	height        : 0.4rem;
+	margin-bottom : 1.4rem;
+	border-radius : 999px;
+	background    : $panel2;
+	overflow      : hidden;
+
+	i {
+		display       : block;
+		height        : 100%;
+		border-radius : inherit;
+		background    : var(--c, #{$accent});
+		transition    : width 0.1s linear;
+	}
+}
+
+.qz-penalty {
+	position    : fixed;
+	top         : 22%;
+	left        : 50%;
+	color       : $ko;
+	font-size   : 1.6rem;
+	font-weight : 800;
+	animation   : qz-penalty 0.7s ease-out forwards;
+	pointer-events : none;
+}
+
+@keyframes qz-penalty {
+	from { opacity : 1; transform : translate(-50%, 0); }
+	to { opacity : 0; transform : translate(-50%, -2.5rem); }
+}
+
+.qz-question {
+	animation : qz-in 0.18s ease-out;
+
+	h2 {
+		margin      : 0.5rem 0 1.4rem;
+		font-size   : clamp(1.7rem, 4vw, 2.6rem);
+		line-height : 1.25;
+	}
+}
+
+@keyframes qz-in {
+	from { opacity : 0; transform : translateY(6px); }
+}
+
+.qz-theme {
+	display        : inline-flex;
+	align-items    : center;
+	gap            : 0.4rem;
+	color          : $muted;
+	font-size      : 0.9rem;
+	letter-spacing : 0.05em;
+	text-transform : uppercase;
+}
+
+.qz-theme-icon {
+	display       : grid;
+	place-items   : center;
+	width         : 1.5rem;
+	height        : 1.5rem;
+	border-radius : 0.45rem;
+	background    : var(--c);
+	color         : #fff;
+
+	.quizz-icon, svg { width : 0.85rem; height : 0.85rem; }
+}
+
+.qz-answers {
+	display               : grid;
+	grid-template-columns : 1fr 1fr;
+	gap                   : 0.65rem;
+
+	@media (max-width : 640px) { grid-template-columns : 1fr; }
+
+	&.reading .qz-answer { visibility : hidden; }
+}
+
+.qz-answer {
+	position      : relative;
+	min-height    : 4.2rem;
+	padding       : 1rem 1.25rem;
+	border        : 1px solid $line;
+	border-radius : 1rem;
+	background    : $panel;
+	color         : $text;
+	font          : inherit;
+	font-size     : 1.35rem;
+	text-align    : left;
+	cursor        : pointer;
+	transition    : background 0.12s, border-color 0.12s, transform 0.1s;
+
+	&:hover:not(:disabled) { border-color : var(--c, #{$accent}); }
+	&:active:not(:disabled) { transform : scale(0.98); }
+	&:disabled { cursor : default; }
+
+	&.picked {
+		border-color : var(--c, #{$accent});
+		background   : color-mix(in srgb, var(--c, #{$accent}) 25%, rgba(2, 6, 23, 0.7));
+	}
+
+	&.correct {
+		border-color : $ok;
+		background   : rgba(52, 211, 153, 0.24);
+	}
+
+	&.wrong {
+		border-color : $ko;
+		background   : rgba(248, 113, 113, 0.22);
+	}
+}
+
+.qz-who {
+	position : absolute;
+	right    : 0.6rem;
+	bottom   : -0.55rem;
+	display  : flex;
+
+	.avatar { margin-left : -0.35rem; }
+}
+
+.qz-streak, .qz-status {
+	min-height : 1.5em;
+	margin     : 1rem 0 0;
+	color      : $muted;
+	text-align : center;
+}
+
+.qz-live {
+	display         : flex;
+	flex-wrap       : wrap;
+	justify-content : center;
+	gap             : 0.4rem;
+	margin          : 1rem 0 0;
+	padding         : 0;
+	list-style      : none;
+
+	li {
+		display       : flex;
+		align-items   : center;
+		gap           : 0.35rem;
+		padding       : 0.2rem 0.65rem 0.2rem 0.2rem;
+		border        : 1px solid transparent;
+		border-radius : 999px;
+		background    : $panel;
+		font-size     : 0.92rem;
+
+		&.done { border-color : $ok; }
+		&.me { background : $panel2; }
+
+		b { font-variant-numeric : tabular-nums; }
+		em { color : $ok; font-style : normal; font-weight : 700; }
+	}
+}
+
+// ---------- Fins de partie
+
+.qz-end {
+	display        : flex;
+	flex-direction : column;
+	align-items    : center;
+	gap            : 0.9rem;
+	padding-top    : 2rem;
+	text-align     : center;
+
+	h1.win { color : $accent; }
+}
+
+.qz-end-actions {
+	display         : flex;
+	flex-wrap       : wrap;
+	justify-content : center;
+	gap             : 0.6rem;
+}
+
+.qz-big-score {
+	margin    : 0;
+	font-size : 1.3rem;
+
+	b {
+		display     : block;
+		font-size   : 4.5rem;
+		line-height : 1;
+	}
+
+	small {
+		display    : block;
+		margin-top : 0.3rem;
+		color      : $muted;
+		font-size  : 1rem;
+	}
+}
+
+.qz-recap {
+	width      : min(40rem, 100%);
+	margin     : 0.6rem 0 0;
+	padding    : 0;
+	list-style : none;
+	text-align : left;
+
+	li {
+		display       : flex;
+		align-items   : flex-start;
+		flex-wrap     : wrap;
+		gap           : 0.6rem;
+		padding       : 0.6rem 0.2rem;
+		border-bottom : 1px solid $line;
+
+		> svg { flex : none; margin-top : 0.25rem; }
+		&.ok > svg { color : $ok; }
+		&.ko > svg { color : $ko; }
+
+		> span {
+			flex      : 1;
+			min-width : 12rem;
+
+			small { display : block; color : $muted; font-size : 0.8rem; text-transform : uppercase; }
+			b { display : block; color : $ok; font-weight : 600; }
+		}
+	}
+}
+
+.qz-podium {
+	display         : flex;
+	align-items     : flex-end;
+	justify-content : center;
+	gap             : 0.7rem;
+	margin          : 1rem 0 0.4rem;
+}
+
+.qz-pod {
+	display        : flex;
+	flex-direction : column;
+	align-items    : center;
+	gap            : 0.3rem;
+	width          : 6.5rem;
+
+	span {
+		max-width     : 100%;
+		overflow      : hidden;
+		text-overflow : ellipsis;
+		white-space   : nowrap;
+	}
+
+	b {
+		display       : grid;
+		place-items   : center;
+		width         : 100%;
+		border-radius : 0.9rem 0.9rem 0.3rem 0.3rem;
+		background    : $panel2;
+		font-size     : 1.3rem;
+	}
+
+	&.p1 b { height : 6.5rem; background : rgba(251, 191, 36, 0.3); }
+	&.p2 b { height : 4.6rem; }
+	&.p3 b { height : 3.4rem; }
+}
+
+.qz-rest {
+	width      : min(22rem, 100%);
+	margin     : 0;
+	padding    : 0;
+	list-style : none;
+	counter-reset : rest 3;
+
+	li {
+		display         : flex;
+		justify-content : space-between;
+		padding         : 0.35rem 0.6rem;
+		border-bottom   : 1px solid $line;
+		counter-increment : rest;
+
+		span::before { content : counter(rest) ". "; color : $muted; }
+	}
+}
+
+// Téléphone et tablette : la pastille « bug / idée » cacherait le bouton Jouer / Lancer de la barre du bas
+@media (max-width: 999px) {
+	body:has(.qz-bar, .qz-launch) .feedback-button { display : none; }
+}

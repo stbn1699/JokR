@@ -79,3 +79,20 @@ export function useQuizzTopic(id: string | undefined): QuizzTopic | undefined | 
     const found = (cache ?? []).find(t => t.id === id);
     return found ?? (loaded || cache ? undefined : null);
 }
+
+// minuscules sans accents : « Etoile » trouve « Étoile »
+export const normalize = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+// Nombre de questions validées par thème (lu une fois par visite)
+let countsCache: Record<string, number> | null = null;
+export function useQuestionCounts(): Record<string, number> | null {
+    const [counts, setCounts] = useState(countsCache);
+    useEffect(() => {
+        if (countsCache) return;
+        const controller = new AbortController();
+        quizzService.approvedCounts(controller.signal).then(c => setCounts(countsCache = c)).catch(() => undefined);
+        return () => controller.abort();
+    }, []);
+    return counts;
+}
+

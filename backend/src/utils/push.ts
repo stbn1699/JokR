@@ -135,6 +135,11 @@ export function pushMessage(n: { id: string; kind: string; data: unknown }): Pus
                     : `Duel sur ${data.topicName as string} : bats ses ${fr(data.score as number)} points !`,
                 url: `/quizz/duel/${encodeURIComponent(data.duelId as string)}`, tag};
         }
+        case "quizz_room": {
+            const from = data.from as Player;
+            return {title: `${from.username} t'invite au Quizz`, body: "Rejoins son salon multi pour jouer ensemble !",
+                url: `/quizz/salon/${encodeURIComponent(data.code as string)}`, tag};
+        }
         case "quizz_duel_result": {
             const by = data.by as Player;
             const mine = data.myScore as number, theirs = data.theirScore as number;

@@ -186,7 +186,7 @@ function DuelView({duel, topic, reload}: { duel: QuizzDuel; topic: PlayableTopic
                 })}
             </ol>}
             <div className="quizz-end-actions">
-                <Link to={quizzPath(topic, "duel")} className="quizz-button primary">Nouveau duel</Link>
+                <Link to="/quizz/multi" className="quizz-button primary">Jouer en multi</Link>
                 <Link to={quizzPath(topic)} className="quizz-button"><FaArrowLeft aria-hidden/> {topic.name}</Link>
             </div>
         </Screen>

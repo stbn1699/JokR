@@ -1,127 +1,6 @@
-// Onglet Quizz : liste des thèmes (.quizz) et partie (.quizz-match).
+// Quizz : fiche d'un thème, anciens duels (.quizz-match), proposer et créer des thèmes.
+// Les écrans refaits (accueil, solo, multi) sont dans QuizzHub.scss.
 // --topic : couleur du thème (carte, chrono, barres de score)
-
-.quizz {
-	display        : flex;
-	flex-direction : column;
-	align-items    : center;
-	gap            : 2rem;
-	padding        : 1.5rem 1rem 3rem;
-}
-
-// En-tête compact : titre, recherche et « Créer un thème » sur une ligne (aligné sur les catégories)
-.quizz-hero {
-	display     : flex;
-	flex-wrap   : wrap;
-	align-items : center;
-	gap         : 0.75rem 1.25rem;
-	width       : min(68rem, 100%);
-
-	h1 {
-		margin    : 0;
-		font-size : 2.4rem;
-	}
-}
-
-.quizz-search {
-	flex          : 1 1 14rem;
-	display       : flex;
-	align-items   : center;
-	gap           : 0.6rem;
-	max-width     : 26rem;
-	margin-left   : auto;
-	padding       : 0.45rem 1rem;
-	border        : 2px solid rgba(249, 250, 251, 0.5);
-	border-radius : 999px;
-	background    : #02061755;
-
-	&:focus-within { border-color : #fbbf24; }
-
-	input {
-		flex       : 1;
-		min-width  : 0;
-		border     : none;
-		outline    : none;
-		background : transparent;
-		color      : inherit;
-		font       : inherit;
-		font-size  : 1.2rem;
-	}
-}
-
-.quizz-category {
-	width : min(68rem, 100%);
-
-	h2 {
-		margin    : 0 0 0.9rem;
-		font-size : 1.9rem;
-	}
-}
-
-.quizz-topics {
-	display               : grid;
-	grid-template-columns : repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
-	gap                   : 1rem;
-}
-
-.quizz-topic {
-	display         : flex;
-	align-items     : center;
-	gap             : 1.1rem;
-	padding         : 1rem 1.2rem;
-	border          : 3px solid #f9fafb;
-	border-radius   : 12px;
-	background      : #02061735;
-	color           : #f9fafb;
-	text-decoration : none;
-	transition      : border-color 0.15s ease, transform 0.15s ease;
-
-	&:hover {
-		border-color : var(--topic);
-		transform    : translateY(-2px);
-	}
-}
-
-.quizz-topic-icon {
-	flex            : none;
-	display         : flex;
-	align-items     : center;
-	justify-content : center;
-	width           : 4.5rem;
-	height          : 4.5rem;
-	border-radius   : 12px;
-	background      : var(--topic);
-	color           : #020617;
-	font-size       : 2.6rem;
-}
-
-.quizz-topic-body {
-	display        : flex;
-	flex-direction : column;
-	align-items    : flex-start;
-	gap            : 0.2rem;
-	min-width      : 0;
-
-	strong { font-size : 1.6rem; }
-}
-
-.quizz-topic-text {
-	font-size : 1.05rem;
-	opacity   : 0.8;
-}
-
-.quizz-topic-tag {
-	margin-top    : 0.2rem;
-	padding       : 0.05rem 0.55rem;
-	border-radius : 999px;
-	background    : #1e293b;
-	font-size     : 0.9rem;
-}
-
-.quizz-empty {
-	font-size : 1.2rem;
-	opacity   : 0.8;
-}
 
 // ——— Page d'un thème (fiche façon encyclopédie) ———
 
@@ -188,6 +67,11 @@
 	display        : flex;
 	flex-direction : column;
 	gap            : 1.25rem;
+}
+
+@media (max-width: 860px) {
+	.quizz-topic-layout { grid-template-columns : 1fr; }
+	.quizz-side { order : -1; }
 }
 
 // Infobox : comme sur Wikipédia, un encadré à droite
@@ -295,41 +179,6 @@ button.quizz-mode {
 	&.open { border-color : var(--topic); }
 }
 
-.quizz-duel-locked a { color : inherit; }
-
-// Duel contre un·e ami·e : liste des amis, « En direct » ou « Chacun son tour »
-.quizz-friends {
-	padding       : 0.6rem 0.8rem;
-	border-radius : 12px;
-	background    : #02061735;
-
-	ul {
-		display        : flex;
-		flex-direction : column;
-		gap            : 0.5rem;
-		margin         : 0;
-		padding        : 0;
-		list-style     : none;
-	}
-
-	li {
-		display     : flex;
-		align-items : center;
-		flex-wrap   : wrap;
-		gap         : 0.5rem;
-	}
-
-	a { color : inherit; }
-}
-
-.quizz-friend-name {
-	flex          : 1;
-	min-width     : 5rem;
-	overflow      : hidden;
-	font-weight   : 600;
-	text-overflow : ellipsis;
-}
-
 .quizz-chip {
 	display         : inline-flex;
 	align-items     : center;
@@ -346,42 +195,6 @@ button.quizz-mode {
 
 	&:hover:not(:disabled) { border-color : var(--topic); }
 	&:disabled { opacity : 0.5; cursor : default; }
-}
-
-// Mes duels sur ce thème
-.quizz-my-duels {
-	h3 {
-		margin    : 0.6rem 0 0.3rem;
-		font-size : 1rem;
-		opacity   : 0.8;
-	}
-
-	ul {
-		display        : flex;
-		flex-direction : column;
-		gap            : 0.25rem;
-		margin         : 0;
-		padding        : 0;
-		list-style     : none;
-	}
-
-	a {
-		display         : flex;
-		align-items     : center;
-		gap             : 0.4rem;
-		color           : inherit;
-		text-decoration : none;
-
-		&:hover { text-decoration : underline; }
-	}
-
-	li.win a { color : #4ade80; }
-	li.lose a { color : #f87171; }
-}
-
-@media (max-width: 860px) {
-	.quizz-topic-layout { grid-template-columns : 1fr; }
-	.quizz-side { order : -1; }
 }
 
 // ——— Partie ———
@@ -1146,7 +959,6 @@ button.quizz-mode {
 
 // ——— Créer un thème (/quizz/creer) ———
 
-.quizz-create-link { flex : none; }
 
 .quizz-article-creator {
 	margin-top : -0.5rem;
@@ -1506,78 +1318,7 @@ button.quizz-mode {
 	font-size     : 0.8rem;
 }
 
-// ——— Mélanges de thèmes (page Quizz, page d'un mélange) ———
-
-button.quizz-topic {
-	width      : 100%;
-	font       : inherit;
-	text-align : left;
-	cursor     : pointer;
-
-	&.open { border-color : var(--topic); }
-}
-
-.quizz-mix-panel {
-	display       : flex;
-	flex-wrap     : wrap;
-	gap           : 0.6rem;
-	margin-top    : 1rem;
-	padding       : 1rem;
-	border-radius : 12px;
-	background    : #02061735;
-
-	.quizz-chip {
-		padding   : 0.45rem 0.9rem;
-		font-size : 1rem;
-
-		small {
-			margin-left : 0.3rem;
-			opacity     : 0.75;
-		}
-	}
-
-	&.custom {
-		flex-direction : column;
-		gap            : 0.8rem;
-	}
-
-	fieldset {
-		display   : flex;
-		flex-wrap : wrap;
-		gap       : 0.5rem;
-		margin    : 0;
-		padding   : 0;
-		border    : none;
-	}
-
-	legend {
-		margin-bottom : 0.4rem;
-		font-weight   : 700;
-		opacity       : 0.8;
-	}
-
-	label.quizz-chip {
-		input {
-			position : absolute;
-			opacity  : 0;
-			width    : 0;
-			height   : 0;
-		}
-
-		&:focus-within { outline : 2px solid var(--topic); }
-
-		&.chosen {
-			border-color : var(--topic);
-			background   : color-mix(in srgb, var(--topic) 25%, transparent);
-		}
-	}
-}
-
-.quizz-mix-actions {
-	display   : flex;
-	flex-wrap : wrap;
-	gap       : 0.6rem;
-}
+// ——— Page d'un mélange de thèmes : ses thèmes ———
 
 .quizz-mix-topics {
 	display    : flex;
@@ -1596,26 +1337,6 @@ button.quizz-topic {
 		text-decoration : none;
 
 		&:hover { background : color-mix(in srgb, var(--topic) 25%, transparent); }
-	}
-}
-
-// Pages de réglage des mélanges (/quizz/categorie, /quizz/custom)
-.quizz-setup {
-	h1 {
-		margin    : 0.6rem 0 0.3rem;
-		font-size : 2.4rem;
-	}
-
-	.quizz-setup-intro {
-		margin  : 0;
-		opacity : 0.8;
-	}
-
-	.quizz-mix-panel { margin-top : 0; }
-
-	label.quizz-chip small {
-		margin-left : 0.3rem;
-		opacity     : 0.7;
 	}
 }
 

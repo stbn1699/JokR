@@ -42,6 +42,15 @@ export class QuizzRepository {
         return out;
     }
 
+    // `limit` questions validées tirées au hasard dans ces thèmes (time attack, salons multi)
+    async draw(topicIds: string[], limit: number): Promise<(QuestionInput & { id: string; topic: string })[]> {
+        if (topicIds.length === 0) return [];
+        const rows = await this.db.selectFrom("quizz_questions").select(["id", "topic_id", "question", "answers"])
+            .where("topic_id", "in", topicIds).where("status", "=", "approved")
+            .orderBy(sql`random()`).limit(limit).execute();
+        return rows.map(r => ({id: r.id, topic: r.topic_id, question: r.question, answers: r.answers as QuestionInput["answers"]}));
+    }
+
     // Nombre de questions validées par thème (cartes de la page Quizz)
     async approvedCounts(): Promise<Record<string, number>> {
         const rows = await this.db.selectFrom("quizz_questions")

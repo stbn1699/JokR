@@ -11,9 +11,10 @@
  * - /profile : Profil du joueur connecté
  * - /hasard : Onglet des jeux de hasard (à venir)
  * - /nouveautes : Nouveautés (CHANGELOG.md) ; le numéro de version est en bas à droite
- * - /quizz : Quizz (thèmes façon QuizUp) ; /quizz/:topicId : page du thème ; /quizz/:topicId/solo|duel : une partie ;
- *   /quizz/creer : créer un thème (brouillons) ; /quizz/duel/:duelId : un duel (salon en direct, partie, résultat) ;
- *   /quizz/categorie, /quizz/custom : réglage des mélanges de thèmes (choix de la catégorie, des thèmes)
+ * - /quizz : Quizz, deux entrées : /quizz/solo (choix des thèmes) puis /quizz/solo/jouer?themes=… (time attack), et
+ *   /quizz/multi (salons entre amis) puis /quizz/salon/:code (un salon, le lien partagé) ;
+ *   /quizz/:topicId : fiche d'un thème ; /quizz/creer : créer un thème (brouillons) ; /quizz/duel/:duelId : un ancien
+ *   duel, jouable jusqu'à sa fin ; anciennes adresses (/quizz/:topicId/solo|duel, /quizz/categorie, /quizz/custom) redirigées
  * - /multijoueur : Multijoueur (jeux à plusieurs dans un salon à code) ; /multijoueur/:code : un salon (le lien partagé) ;
  *   en test : administrateurs seulement (BetaGate)
  * - /social : Social (amis, chat, défis) — maquette pour l'instant
@@ -24,7 +25,7 @@
 
 import "./App.css";
 import GameList from "./Components/GameList/GameList.tsx";
-import {Route, Routes, useLocation, useNavigationType} from "react-router-dom";
+import {Navigate, Route, Routes, useLocation, useNavigationType} from "react-router-dom";
 import {useEffect} from "react";
 import {pageMeta} from "../backend/src/utils/seoPages.ts";
 import MaintenanceScreen from "./Components/Maintenance/MaintenanceScreen.tsx";
@@ -58,11 +59,14 @@ import AppFooter from "./Components/AppFooter/AppFooter.tsx";
 import AdminRoutes, {LegacyStatsRedirect} from "./Components/Admin/AdminRoutes.tsx";
 import PlayerProfile from "./Components/PlayerProfile/PlayerProfile.tsx";
 import QuizzPage from "./Components/Quizz/QuizzPage.tsx";
-import QuizzMatch from "./Components/Quizz/QuizzMatch.tsx";
+import QuizzSolo from "./Components/Quizz/QuizzSolo.tsx";
+import QuizzAttack from "./Components/Quizz/QuizzAttack.tsx";
+import QuizzMulti from "./Components/Quizz/QuizzMulti.tsx";
+import QuizzRoom from "./Components/Quizz/QuizzRoom.tsx";
+import QuizzLegacy from "./Components/Quizz/QuizzLegacy.tsx";
 import QuizzTopicPage from "./Components/Quizz/QuizzTopicPage.tsx";
 import QuizzCreatePage from "./Components/Quizz/QuizzCreatePage.tsx";
 import QuizzDuelPage from "./Components/Quizz/QuizzDuelPage.tsx";
-import {QuizzCategoryPick, QuizzCustomPick} from "./Components/Quizz/QuizzMixSetup.tsx";
 import SocialPage from "./Components/Social/SocialPage.tsx";
 import MultiPage from "./Components/Multi/MultiPage.tsx";
 import RoomPage from "./Components/Multi/RoomPage.tsx";
@@ -180,10 +184,15 @@ function App() {
                 <Route path="/quizz/creer" element={<QuizzCreatePage/>}/>
                 <Route path="/quizz/creer/:themeId" element={<QuizzCreatePage/>}/>
                 <Route path="/quizz/duel/:duelId" element={<QuizzDuelPage/>}/>
-                <Route path="/quizz/categorie" element={<QuizzCategoryPick/>}/>
-                <Route path="/quizz/custom" element={<QuizzCustomPick/>}/>
+                <Route path="/quizz/solo" element={<QuizzSolo/>}/>
+                <Route path="/quizz/solo/jouer" element={<QuizzAttack/>}/>
+                <Route path="/quizz/multi" element={<QuizzMulti/>}/>
+                {/* key : passer d'un salon à l'autre remonte une page neuve */}
+                <Route path="/quizz/salon/:code" element={<QuizzRoomKeyed/>}/>
+                <Route path="/quizz/categorie" element={<Navigate to="/quizz/solo" replace/>}/>
+                <Route path="/quizz/custom" element={<Navigate to="/quizz/solo" replace/>}/>
                 <Route path="/quizz/:topicId" element={<QuizzTopicPage/>}/>
-                <Route path="/quizz/:topicId/:mode" element={<QuizzMatch/>}/>
+                <Route path="/quizz/:topicId/:mode" element={<QuizzLegacy/>}/>
                 <Route path="/multijoueur" element={<BetaGate><MultiPage/></BetaGate>}/>
                 {/* key : passer d'un salon à l'autre remonte une page neuve */}
                 <Route path="/multijoueur/:code" element={<BetaGate><RoomPageKeyed/></BetaGate>}/>
@@ -212,6 +221,11 @@ function App() {
 function RoomPageKeyed() {
     const {pathname} = useLocation();
     return <RoomPage key={pathname}/>;
+}
+
+function QuizzRoomKeyed() {
+    const {pathname} = useLocation();
+    return <QuizzRoom key={pathname}/>;
 }
 
 export default App;

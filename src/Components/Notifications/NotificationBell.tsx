@@ -449,12 +449,16 @@ function LotteryItem({notification: n, onNavigate}: { notification: LotteryWinNo
 
 // ---------- Défis entre amis
 const challengeTitle = (n: ChallengeNotification) =>
-    n.kind === "quizz_duel" ? `${n.data.from.username} te défie au Quizz`
+    n.kind === "quizz_room" ? `${n.data.from.username} t'invite au Quizz`
+    : n.kind === "quizz_duel" ? `${n.data.from.username} te défie au Quizz`
     : n.kind === "quizz_duel_result" ? `${n.data.by.username} a joué votre duel`
     : n.kind !== "challenge_result" ? `${n.data.from.username} te défie`
         : n.data.senderMs === null ? `${n.data.by.username} a joué votre duel` : `${n.data.by.username} a relevé ton défi`;
 
 function challengeText(n: ChallengeNotification) {
+    if (n.kind === "quizz_room") {
+        return <>Rejoins son salon multi ({n.data.members} joueur{n.data.members > 1 ? "s" : ""}) pour jouer ensemble !</>;
+    }
     if (n.kind === "quizz_duel") {
         return n.data.live ? <>Duel en direct sur {n.data.topicName} : il ou elle t'attend dans le salon !</>
             : <>Duel sur {n.data.topicName} : bats ses {n.data.score} points !</>;
@@ -477,6 +481,7 @@ function challengeText(n: ChallengeNotification) {
 
 // Lien d'une notification de défi : la grille à faire, le défi du jour, ou la page de l'ami·e
 function challengeLink(n: ChallengeNotification) {
+    if (n.kind === "quizz_room") return {to: `/quizz/salon/${n.data.code}`, label: "Rejoindre le salon"};
     if (n.kind === "quizz_duel") return {to: `/quizz/duel/${n.data.duelId}`, label: n.data.live ? "Rejoindre le duel" : "Jouer le duel"};
     if (n.kind === "quizz_duel_result") return {to: `/quizz/duel/${n.data.duelId}`, label: "Voir le duel"};
     if (n.kind === "friend_challenge") return {to: challengePath(n.data.challengeId), label: "Relever le défi"};

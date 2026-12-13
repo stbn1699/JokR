@@ -1,6 +1,7 @@
 import {useEffect, useState} from "react";
 import type {QuizzMode} from "./quizzMatch.ts";
-import {quizzService} from "../../Services/quizz.service.ts";
+import {quizzService, type TopicChoice} from "../../Services/quizz.service.ts";
+import {attackKey} from "../../../backend/src/utils/quizzAttack.ts";
 
 /**
  * Records du Quizz, par thème, gardés dans ce navigateur (localStorage) : meilleur score en solo.
@@ -50,4 +51,49 @@ export function useSoloBest(topicId: string, loggedIn: boolean): number {
         return () => controller.abort();
     }, [topicId, loggedIn]);
     return Math.max(local, server);
+}
+
+// ---------- Time attack (solo) : record par sélection de thèmes (attackKey), dans ce navigateur et sur le serveur
+
+const attackStorageKey = (key: string) => `quizz-attack:${key}`;
+
+export function readAttackBest(key: string): number {
+    try {
+        return Number(localStorage.getItem(attackStorageKey(key))) || 0;
+    } catch {
+        return 0;
+    }
+}
+
+export function saveAttackBest(key: string, score: number): void {
+    try {
+        if (score > readAttackBest(key)) localStorage.setItem(attackStorageKey(key), String(score));
+    } catch {
+        // stockage indisponible : le record n'est pas gardé
+    }
+}
+
+// Meilleur score sur cette sélection : celui du serveur pour un compte, celui de ce navigateur pour un invité (null : rien choisi)
+export function useAttackBest(choice: TopicChoice | null, loggedIn: boolean): number {
+    const key = choice && (choice === "all" || choice.length > 0) ? attackKey(choice) : null;
+    const [server, setServer] = useState<{ key: string; best: number } | null>(null);
+    useEffect(() => {
+        if (!loggedIn || !key || !choice) return;
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => {
+            quizzService.attackRecord(choice, controller.signal).then(r => setServer({key, best: r.best})).catch(() => undefined);
+        }, 250);
+        return () => {
+            window.clearTimeout(timer);
+            controller.abort();
+        };
+    }, [key, loggedIn]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!key) return 0;
+    if (!loggedIn) return readAttackBest(key);
+    return server?.key === key ? server.best : 0;
+}
+
+// Adresse d'une partie : tous les thèmes cochés valent « all » (le record de « tous les thèmes »)
+export function attackPath(choice: TopicChoice): string {
+    return `/quizz/solo/jouer?themes=${choice === "all" ? "all" : choice.join(",")}`;
 }

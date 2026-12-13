@@ -2,6 +2,13 @@ import {api} from "../api/api.ts";
 import type {ThemeDraft, ThemeQuestion} from "../../backend/src/utils/quizzThemes.ts";
 import type {Answer, DuelQuestion} from "../../backend/src/utils/quizzDuel.ts";
 import type {GameMode, QuizzReward} from "../../backend/src/utils/quizzGames.ts";
+import type {AttackQuestion} from "../../backend/src/utils/quizzAttack.ts";
+import type {RoomInvite, RoomSummary, RoomView} from "../../backend/src/utils/quizzRoom.ts";
+
+export type {AttackQuestion, RoomInvite, RoomSummary, RoomView};
+// thèmes choisis : une liste, ou tous
+export type TopicChoice = string[] | "all";
+export type AttackEnd = { score: number; valid: boolean; best: number; reward: QuizzReward | null };
 
 export type {ThemeDraft};
 
@@ -212,6 +219,44 @@ export const quizzService = {
     // record solo du joueur sur un thème ou un mélange (parties enregistrées sur le serveur)
     soloRecord(topicId: string, signal?: AbortSignal): Promise<{ best: number; games: number }> {
         return api(`/quizz/topics/${topicId}/solo`, {method: "GET"}, signal);
+    },
+
+    // ---------- Solo en time attack (backend/src/utils/quizzAttack.ts)
+    // questions tirées au hasard ; id : la partie enregistrée (null pour un invité)
+    attack(topics: TopicChoice): Promise<{ id: string | null; key: string; questions: AttackQuestion[] }> {
+        return api("/quizz/attack", {method: "POST", headers: json, body: JSON.stringify({topics})});
+    },
+
+    async attackAnswer(id: string, round: number, answer: Answer): Promise<void> {
+        await api(`/quizz/attack/${id}/answer`, {method: "POST", headers: json, body: JSON.stringify({round, ...answer})});
+    },
+
+    attackFinish(id: string): Promise<AttackEnd> {
+        return api(`/quizz/attack/${id}/finish`, {method: "POST"});
+    },
+
+    attackRecord(topics: TopicChoice, signal?: AbortSignal): Promise<{ best: number; games: number }> {
+        const query = topics === "all" ? "all" : topics.map(encodeURIComponent).join(",");
+        return api(`/quizz/attack/record?topics=${query}`, {method: "GET"}, signal);
+    },
+
+    // ---------- Salons multi (backend/src/routes/QuizzRooms.routes.ts)
+    myRooms(signal?: AbortSignal): Promise<{ rooms: RoomSummary[]; invites: RoomInvite[] }> {
+        return api("/quizz/rooms", {method: "GET"}, signal);
+    },
+
+    async createRoom(themes: string[] = []): Promise<string> {
+        const data = await api<{ code: string }>("/quizz/rooms", {method: "POST", headers: json, body: JSON.stringify({themes})});
+        return data.code;
+    },
+
+    // le salon ; avec `since`, attend une version plus récente (attente longue)
+    room(code: string, since: number | null, signal: AbortSignal): Promise<RoomView> {
+        return api(`/quizz/rooms/${code}${since === null ? "" : `?v=${since}`}`, {method: "GET"}, signal);
+    },
+
+    async roomAction(code: string, action: string, body: unknown = {}): Promise<void> {
+        await api(`/quizz/rooms/${code}/${action}`, {method: "POST", headers: json, body: JSON.stringify(body)});
     },
 
     // ---------- Questions contestées en fin de partie

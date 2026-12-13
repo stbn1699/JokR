@@ -42,10 +42,11 @@ export type Answer = { index: number | null; ms: number };
 
 export const isLastRound = (round: number) => round === ROUNDS - 1;
 
-export function pointsFor(answer: Answer, question: DuelQuestion, round: number): number {
+// rounds : nombre de questions de la partie (7 ; un salon multi en règle d'autres), la dernière compte double
+export function pointsFor(answer: Answer, question: DuelQuestion, round: number, rounds: number = ROUNDS): number {
     if (answer.index !== question.correct || answer.ms >= QUESTION_MS) return 0;
     const points = Math.max(2, MAX_POINTS - 2 * Math.floor(answer.ms / 1000));
-    return isLastRound(round) ? points * 2 : points;
+    return round === rounds - 1 ? points * 2 : points;
 }
 
 export const scoreOf = (answers: Answer[], questions: DuelQuestion[]): number =>

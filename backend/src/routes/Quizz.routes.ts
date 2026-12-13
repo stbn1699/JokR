@@ -3,20 +3,21 @@ import {rateLimit} from "express-rate-limit";
 import {pool} from "../db/pool.js";
 import {createDb} from "../db/kysely.js";
 import {asyncHandler} from "../AsyncRouteHandlerMiddleware.js";
-import {requireAuth, type AuthLocals} from "../middleware/auth.js";
+import {optionalAuth, requireAuth, type AuthLocals} from "../middleware/auth.js";
 import {requireAdmin} from "../middleware/admin.js";
 import {QuizzRepository} from "../repository/Quizz.repository.js";
 import {QuizzThemesRepository} from "../repository/QuizzThemes.repository.js";
 import {readWikiArticle} from "../services/wikipedia.js";
 import {QuizzDuelsRepository} from "../repository/QuizzDuels.repository.js";
-import {FriendsRepository} from "../repository/Friends.repository.js";
 import {isQuizzTopic, parseQuestions, parseReport, parseReportReview, parseReview, QUIZZ_TOPIC_CATEGORIES, QUIZZ_TOPIC_NAMES} from "../utils/quizz.js";
 import {QuizzGamesRepository} from "../repository/QuizzGames.repository.js";
 import {parseGameStart} from "../utils/quizzGames.js";
 import {QuizzReportsRepository} from "../repository/QuizzReports.repository.js";
-import {parseAnswer, parseAnswers, parseDuelQuestions, ROUNDS} from "../utils/quizzDuel.js";
+import {parseAnswer, parseAnswers, ROUNDS} from "../utils/quizzDuel.js";
 import {mixKind, mixName} from "../utils/quizzMixes.js";
 import {THEME_DRAFTS_MAX, parseDraft, themeProblems} from "../utils/quizzThemes.js";
+import {resolveTopics} from "../services/quizzSelection.js";
+import {ATTACK_MS, ATTACK_POOL, ATTACK_SLACK_MS, attackKey, dealQuestion, parseAttackTopics} from "../utils/quizzAttack.js";
 
 /*
  * Questions du Quizz (table quizz_questions : celles du site et celles proposées par les joueurs)
@@ -36,6 +37,13 @@ import {THEME_DRAFTS_MAX, parseDraft, themeProblems} from "../utils/quizzThemes.
  *   la récompense de la partie { reward: { xp, credits } | null } (voir quizzReward)
  * - GET /quizz/topics/:topicId/solo : record solo du joueur sur ce thème ou ce mélange ({ best, games })
  *
+ * Solo en time attack (voir utils/quizzAttack.ts)
+ * - POST /quizz/attack { topics: [ids] | "all" } : questions tirées au hasard ({ id, key, questions } ; id : la
+ *   partie enregistrée, null pour un invité)
+ * - POST /quizz/attack/:id/answer { round, index, ms } : une réponse, dès qu'elle est donnée (JWT)
+ * - POST /quizz/attack/:id/finish : fin de la partie ({ score, valid, best, reward } ; JWT)
+ * - GET /quizz/attack/record?topics=a,b|all : record du joueur sur cette sélection ({ best, games } ; JWT)
+ *
  * Questions contestées en fin de partie (« la réponse me semble fausse »)
  * - POST /quizz/reports { topicId, question, answers, picked, reason } : conteste une question jouée (JWT)
  * - GET /quizz/reports : questions contestées à examiner, regroupées (administrateur)
@@ -49,12 +57,9 @@ import {THEME_DRAFTS_MAX, parseDraft, themeProblems} from "../utils/quizzThemes.
  * - POST /quizz/my-themes/:id/submit { brouillon } : soumettre (tout doit être bon ; JWT, auteur)
  * - GET /quizz/themes/pending, PUT /quizz/themes/:id/review { status } : validation (administrateur)
  *
- * Duels (voir utils/quizzDuel.ts ; JWT). Sur un thème, ou un mélange de thèmes (utils/quizzMixes.ts) : chaque
- * question dit alors de quel thème elle vient
- * - POST /quizz/duels { topicId, questions, answers?, friend?, gameId? } : nouveau duel (gameId : la partie
- *   enregistrée pour les statistiques, liée au duel). Avec `answers` (partie déjà jouée) :
- *   chacun son tour, contre `friend` (pseudo d'un·e ami·e) ou au hasard ; sans : en direct contre `friend`
- * - POST /quizz/topics/:topicId/duels/random : prend un duel au hasard qui attend un adversaire ({ id } ou null)
+ * Duels (voir utils/quizzDuel.ts ; JWT) : remplacés par les salons multi (routes/QuizzRooms.routes.ts). Plus aucun
+ * duel ne se crée (POST /quizz/duels et POST /quizz/topics/:topicId/duels/random répondent 410) ; ceux déjà lancés
+ * restent jouables jusqu'à leur fin par les routes ci-dessous
  * - GET /quizz/topics/:topicId/duels : mes duels sur ce thème (à jouer, en attente, récents, bilan)
  * - GET /quizz/duels/:id : un duel (joueurs, questions, réponses visibles) ; POST /quizz/duels/:id/join : entrer
  *   dans le salon (en direct) ; POST /quizz/duels/:id/answer { round, index, ms } : une réponse (en direct) ;
@@ -65,7 +70,6 @@ const router = Router();
 const db = createDb(pool);
 const quizz = new QuizzRepository(db);
 const themes = new QuizzThemesRepository(db);
-const friendships = new FriendsRepository(db);
 const topicName = async (id: string) => {
     const mix = mixKind(id);
     return mix ? mixName(mix) : QUIZZ_TOPIC_NAMES[id] ?? await themes.approvedName(id) ?? id;
@@ -189,6 +193,54 @@ router.get("/topics/:topicId/solo", requireAuth, asyncHandler(async (req: Reques
     res.status(200).json({status: "ok", data: await games.soloRecord(res.locals.userId!, topic)});
 }));
 
+
+// ---------- Time attack
+
+router.post("/attack", optionalAuth, gameLimiter, asyncHandler(async (req: Request, res: Response<unknown, AuthLocals>) => {
+    const topics = await resolveTopics(themes, (req.body as { topics?: unknown } | undefined)?.topics);
+    if (typeof topics === "string") return void res.status(400).json({status: "error", message: topics});
+    const questions = (await quizz.draw(topics.ids, ATTACK_POOL)).map(q => dealQuestion(q));
+    if (questions.length === 0) return void res.status(404).json({status: "error", message: "Pas encore de questions sur ces thèmes"});
+    const key = attackKey(topics.selection);
+    const userId = res.locals.userId;
+    const id = userId
+        ? await games.startAttack(userId, key, questions.map(q => ({...q, category: topics.categories[q.topic]!})))
+        : null;
+    res.status(201).json({status: "ok", data: {id, key, questions}});
+}));
+
+router.post("/attack/:id/answer", requireAuth, gameLimiter, asyncHandler(async (req: Request, res: Response<unknown, AuthLocals>) => {
+    const id = String(req.params.id);
+    const body = (req.body ?? {}) as { round?: unknown; index?: unknown; ms?: unknown };
+    const round = body.round;
+    const index = body.index === null ? null : body.index;
+    const ms = body.ms;
+    if (!UUID.test(id) || !Number.isInteger(round) || (round as number) < 0 || (round as number) >= ATTACK_POOL
+        || (index !== null && (!Number.isInteger(index) || (index as number) < 0 || (index as number) > 3))
+        || !Number.isInteger(ms) || (ms as number) < 0 || (ms as number) > ATTACK_MS + ATTACK_SLACK_MS) {
+        return void res.status(400).json({status: "error", message: "Réponse invalide"});
+    }
+    const ok = await games.answerAttack(id, res.locals.userId!, round as number, {index: index as number | null, ms: ms as number},
+        ATTACK_MS + ATTACK_SLACK_MS * 2);
+    if (!ok) return void res.status(409).json({status: "error", message: "Réponse inattendue"});
+    res.status(200).json({status: "ok", data: null});
+}));
+
+router.post("/attack/:id/finish", requireAuth, gameLimiter, asyncHandler(async (req: Request, res: Response<unknown, AuthLocals>) => {
+    const id = String(req.params.id);
+    if (!UUID.test(id)) return void res.status(404).json({status: "error", message: "Partie introuvable"});
+    const result = await games.finishAttack(id, res.locals.userId!);
+    if (!result) return void res.status(409).json({status: "error", message: "Partie déjà finie"});
+    res.status(200).json({status: "ok", data: result});
+}));
+
+router.get("/attack/record", requireAuth, asyncHandler(async (req: Request, res: Response<unknown, AuthLocals>) => {
+    const raw = String(req.query.topics ?? "");
+    const selection = parseAttackTopics(raw === "all" ? "all" : raw.split(",").filter(Boolean));
+    if (!selection) return void res.status(400).json({status: "error", message: "Thème introuvable"});
+    res.status(200).json({status: "ok", data: await games.attackRecord(res.locals.userId!, attackKey(selection))});
+}));
+
 // ---------- Questions contestées
 
 const reportLimiter = rateLimit({windowMs: 60 * 60 * 1000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false,
@@ -300,48 +352,16 @@ router.put("/themes/:id/review", requireAuth, requireAdmin(db), asyncHandler(asy
 
 // ---------- Duels
 
-const duelLimiter = rateLimit({windowMs: 60 * 60 * 1000, limit: 120, standardHeaders: "draft-7", legacyHeaders: false,
-    message: {status: "error", message: "Beaucoup de duels d'un coup, réessaie dans un moment"}});
 const DUEL_NOT_FOUND = {status: "error", message: "Duel introuvable"};
 
-router.post("/duels", requireAuth, duelLimiter, asyncHandler(async (req: Request, res: Response<unknown, AuthLocals>) => {
-    const me = res.locals.userId!;
-    const body = (req.body ?? {}) as Record<string, unknown>;
-    const topic = typeof body.topicId === "string" ? await playableOf(req, body.topicId) : null;
-    if (!topic) return void res.status(404).json(NOT_FOUND);
-    const questions = parseDuelQuestions(body.questions);
-    const answers = body.answers === undefined ? null : parseAnswers(body.answers);
-    if (!questions || (body.answers !== undefined && !answers)) {
-        return void res.status(400).json({status: "error", message: "Partie invalide"});
-    }
-    // mélange : chaque question vient d'un vrai thème
-    if (mixKind(topic)) {
-        const sources = [...new Set(questions.map(q => q.topic ?? ""))];
-        for (const source of sources) {
-            if (!source || !await topicOf(req, source)) return void res.status(400).json({status: "error", message: "Partie invalide"});
-        }
-    }
-    let friendId: string | null = null;
-    if (body.friend !== undefined) {
-        const id = typeof body.friend === "string" ? await friendships.findUserId(body.friend) : undefined;
-        if (!id || await friendships.relation(me, id) !== "friends") {
-            return void res.status(400).json({status: "error", message: "Tu ne peux défier que tes ami·e·s"});
-        }
-        friendId = id;
-    } else if (!answers) {
-        return void res.status(400).json({status: "error", message: "Le duel en direct se joue contre un·e ami·e"});
-    }
-    const id = await duels.create(me, {topicId: topic, questions, answers, friendId});
-    if (typeof body.gameId === "string" && UUID.test(body.gameId)) await games.linkDuel(body.gameId, me, id);
-    res.status(201).json({status: "ok", data: {id}});
-}));
+// Les salons multi remplacent les duels : plus aucun duel n'est créé (ceux en cours restent jouables)
+router.post("/duels", requireAuth, (_req: Request, res: Response) => {
+    res.status(410).json({status: "error", message: "Les duels sont remplacés par les salons multi"});
+});
 
-router.post("/topics/:topicId/duels/random", requireAuth, duelLimiter, asyncHandler(async (req: Request, res: Response<unknown, AuthLocals>) => {
-    const topic = await playableOf(req);
-    if (!topic) return void res.status(404).json(NOT_FOUND);
-    const id = await duels.claimRandom(res.locals.userId!, topic);
-    res.status(200).json({status: "ok", data: id ? {id} : null});
-}));
+router.post("/topics/:topicId/duels/random", requireAuth, (_req: Request, res: Response) => {
+    res.status(410).json({status: "error", message: "Les duels sont remplacés par les salons multi"});
+});
 
 router.get("/topics/:topicId/duels", requireAuth, asyncHandler(async (req: Request, res: Response<unknown, AuthLocals>) => {
     const topic = await playableOf(req);
