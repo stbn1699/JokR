@@ -21,12 +21,16 @@ export type PoolTable = Style & {
     diamond: string;
     pocket: string;
     mark: string;
+    // métal des plaques autour des poches (clair, moyen, sombre) ; absent : chrome
+    plate?: Shades;
 };
 
 export type PoolBalls = Style & {
-    // couleurs des billes 1 à 8 (les rayées 9 à 15 reprennent 1 à 7), blanc (blanche, pastilles, bandes), numéros,
-    // points de la blanche ; reflet (force, finesse), et reflet de métal
-    colors: string[];
+    // rouges (1 à 7), jaunes (9 à 15), la noire (8), blanc (blanche, pastille du 8), le 8, points de la blanche ; reflet
+    // (force, finesse), et reflet de métal
+    red: string;
+    yellow: string;
+    black: string;
     white: string;
     number: string;
     dot: string;
@@ -54,38 +58,38 @@ const withIds = <T extends Omit<Style, "id">>(prefix: string, list: T[]) => list
 export const POOL_TABLES: PoolTable[] = withIds<Omit<PoolTable, "id">>("billard-tapis", [
     {
         slug: "classique", name: "Classique", description: "Le tapis vert et le cadre en bois.", free: true,
-        wood: ["#8a5328", "#6b3d1c", "#4d2a12"], woodLine: "rgba(255, 220, 170, 0.25)", cushion: "#11612f", felt: ["#23a058", "#167a3e"],
+        wood: ["#b86a30", "#954f22", "#663414"], woodLine: "rgba(255, 220, 170, 0.3)", cushion: "#1a8a42", felt: ["#2fba62", "#22a052"],
         diamond: "#f3e7c9", pocket: "#2a1a0e", mark: "rgba(255, 255, 255, 0.3)",
     },
     {
         slug: "tournoi", name: "Tournoi", description: "Le bleu des grandes compétitions, cadre noir.", free: false,
-        wood: ["#3b3b3b", "#1c1c1c", "#0a0a0a"], woodLine: "rgba(255, 255, 255, 0.18)", cushion: "#174f91", felt: ["#2f7fd6", "#1b5fae"],
+        wood: ["#3b3b3b", "#1c1c1c", "#0a0a0a"], woodLine: "rgba(255, 255, 255, 0.18)", cushion: "#1f62b4", felt: ["#3a8ff0", "#2876d6"],
         diamond: "#e5e7eb", pocket: "#111111", mark: "rgba(255, 255, 255, 0.32)",
     },
     {
         slug: "bordeaux", name: "Bordeaux", description: "Tapis rouge vin et noyer, repères dorés.", free: false,
-        wood: ["#6b4425", "#4a2c14", "#2e1a0a"], woodLine: "rgba(253, 230, 138, 0.25)", cushion: "#6a1122", felt: ["#a8233a", "#7d1528"],
-        diamond: "#fde68a", pocket: "#1f120a", mark: "rgba(255, 255, 255, 0.28)",
+        wood: ["#6b4425", "#4a2c14", "#2e1a0a"], woodLine: "rgba(253, 230, 138, 0.25)", cushion: "#8a1a2e", felt: ["#c42d47", "#a32038"],
+        diamond: "#fde68a", pocket: "#1f120a", mark: "rgba(255, 255, 255, 0.28)", plate: ["#f8e7b9", "#c79b4b", "#6b4c1f"],
     },
     {
         slug: "noir", name: "Anthracite", description: "Tapis gris sombre et cadre acier.", free: false,
         wood: ["#a3abb6", "#6b7280", "#374151"], woodLine: "rgba(255, 255, 255, 0.4)", cushion: "#1f2328", felt: ["#40464f", "#2a2e35"],
-        diamond: "#f87171", pocket: "#0b0b0b", mark: "rgba(255, 255, 255, 0.25)",
+        diamond: "#f87171", pocket: "#0b0b0b", mark: "rgba(255, 255, 255, 0.25)", plate: ["#dfe3e8", "#757d88", "#262a30"],
     },
     {
         slug: "violet", name: "Violet", description: "Tapis violet, cadre laqué noir.", free: false,
-        wood: ["#2b2b33", "#18181d", "#08080a"], woodLine: "rgba(196, 181, 253, 0.3)", cushion: "#55298f", felt: ["#8b4fd0", "#6532a8"],
-        diamond: "#c4b5fd", pocket: "#0d0a14", mark: "rgba(255, 255, 255, 0.3)",
+        wood: ["#2b2b33", "#18181d", "#08080a"], woodLine: "rgba(196, 181, 253, 0.3)", cushion: "#6a37b0", felt: ["#9c5fe6", "#8047cc"],
+        diamond: "#c4b5fd", pocket: "#0d0a14", mark: "rgba(255, 255, 255, 0.3)", plate: ["#e9e4f5", "#9b93ad", "#3d3650"],
     },
     {
         slug: "erable", name: "Érable", description: "Érable clair et tapis bleu canard.", free: false,
-        wood: ["#e2c08d", "#c9a06a", "#a57c47"], woodLine: "rgba(255, 255, 255, 0.35)", cushion: "#0f6c6a", felt: ["#1fa3a0", "#14807e"],
+        wood: ["#e2c08d", "#c9a06a", "#a57c47"], woodLine: "rgba(255, 255, 255, 0.35)", cushion: "#138482", felt: ["#26bdb9", "#1aa19d"],
         diamond: "#5b3a1a", pocket: "#3a2614", mark: "rgba(255, 255, 255, 0.32)",
     },
     {
         slug: "or", name: "Prestige", description: "Cadre doré et tapis émeraude.", free: false,
-        wood: ["#fde68a", "#d4a017", "#8a6408"], woodLine: "rgba(255, 255, 240, 0.55)", cushion: "#0c4a2c", felt: ["#1b7a4b", "#0f5634"],
-        diamond: "#ffffff", pocket: "#1a1206", mark: "rgba(255, 255, 255, 0.3)",
+        wood: ["#fde68a", "#d4a017", "#8a6408"], woodLine: "rgba(255, 255, 240, 0.55)", cushion: "#11663c", felt: ["#22985c", "#187a48"],
+        diamond: "#ffffff", pocket: "#1a1206", mark: "rgba(255, 255, 255, 0.3)", plate: ["#fff4c2", "#d9a91c", "#7a5806"],
     },
     {
         slug: "glace", name: "Glace", description: "Tapis bleu glacier et cadre blanc.", free: false,
@@ -97,37 +101,37 @@ export const POOL_TABLES: PoolTable[] = withIds<Omit<PoolTable, "id">>("billard-
 export const POOL_BALLS: PoolBalls[] = withIds<Omit<PoolBalls, "id">>("billard-billes", [
     {
         slug: "classique", name: "Classiques", description: "Les couleurs de toujours.", free: true,
-        colors: ["#facc15", "#2563eb", "#dc2626", "#7c3aed", "#f97316", "#16a34a", "#7f1d1d", "#111827"],
+        red: "#e8262d", yellow: "#ffd01c", black: "#111827",
         white: "#f6f6f0", number: "#111827", dot: "#c81e28", gloss: 0.75, shine: 50,
     },
     {
         slug: "pastel", name: "Pastel", description: "Des couleurs douces comme des dragées.", free: false,
-        colors: ["#fde68a", "#93c5fd", "#fca5a5", "#c4b5fd", "#fdba74", "#86efac", "#d4a5a5", "#475569"],
+        red: "#f4a3a3", yellow: "#fde68a", black: "#475569",
         white: "#fffdf7", number: "#334155", dot: "#f472b6", gloss: 0.5, shine: 30,
     },
     {
         slug: "neon", name: "Néon", description: "Couleurs fluo qui claquent sur le tapis.", free: false,
-        colors: ["#f5ff00", "#00e5ff", "#ff2d55", "#bf5af2", "#ff9f0a", "#30d158", "#ff00c8", "#0a0a0a"],
+        red: "#ff2d55", yellow: "#f5ff00", black: "#0a0a0a",
         white: "#ffffff", number: "#0a0a0a", dot: "#00e5ff", gloss: 0.9, shine: 70,
     },
     {
         slug: "retro", name: "Rétro", description: "Ivoire et couleurs passées d'un vieux café.", free: false,
-        colors: ["#d9b44a", "#3d5a80", "#a23b2a", "#6d4c7d", "#c9733a", "#4a7c59", "#6b2e24", "#1f1f1f"],
+        red: "#a23b2a", yellow: "#d9b44a", black: "#1f1f1f",
         white: "#efe6cf", number: "#2b2118", dot: "#8b2e1f", gloss: 0.35, shine: 20,
     },
     {
-        slug: "bijoux", name: "Pierres précieuses", description: "Topaze, saphir, rubis, émeraude… et onyx.", free: false,
-        colors: ["#f5b700", "#0f52ba", "#9b111e", "#6a0dad", "#e8590c", "#046307", "#5c0f2a", "#0b0b12"],
+        slug: "bijoux", name: "Pierres précieuses", description: "Rubis, topaze et onyx.", free: false,
+        red: "#9b111e", yellow: "#f5b700", black: "#0b0b12",
         white: "#f8f8ff", number: "#0b0b12", dot: "#9b111e", gloss: 1, shine: 90,
     },
     {
         slug: "bonbon", name: "Bonbons", description: "Acidulées, sucrées, à croquer.", free: false,
-        colors: ["#ffe066", "#74c0fc", "#ff8787", "#da77f2", "#ffa94d", "#69db7c", "#f783ac", "#4c2a6b"],
+        red: "#ff8787", yellow: "#ffe066", black: "#4c2a6b",
         white: "#fff0f6", number: "#862e9c", dot: "#f06595", gloss: 0.6, shine: 40,
     },
     {
         slug: "chrome", name: "Chrome", description: "Billes de métal poli qui reflètent la salle.", free: false,
-        colors: ["#facc15", "#2563eb", "#dc2626", "#7c3aed", "#f97316", "#16a34a", "#7f1d1d", "#1f2937"],
+        red: "#e8262d", yellow: "#ffd01c", black: "#1f2937",
         white: "#e9edf2", number: "#111827", dot: "#c81e28", gloss: 1.1, shine: 25, metal: true,
     },
 ]);

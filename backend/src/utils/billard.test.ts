@@ -112,7 +112,7 @@ describe("billard : règles", () => {
         const s = billardPlay(table({0: {x: 100, y: 60}, 1: {x: 100, y: 20}, 8: {x: 30, y: 80}, 9: {x: 170, y: 80}}), 0, {dir: up, power: 0.45})!;
         expect(s.last!.pocketed).toEqual([1]);
         expect(s.last!.foul).toBeNull();
-        expect(s.groups).toEqual(["solids", "stripes"]);
+        expect(s.groups).toEqual(["red", "yellow"]);
         expect(s.turn).toBe(0);
     });
 
@@ -130,7 +130,7 @@ describe("billard : règles", () => {
     });
 
     it("compte faute la mauvaise bille touchée en premier", () => {
-        const s = billardPlay(table({0: {x: 100, y: 60}, 9: {x: 100, y: 40}, 1: {x: 30, y: 20}, 8: {x: 30, y: 80}}, {groups: ["solids", "stripes"]}),
+        const s = billardPlay(table({0: {x: 100, y: 60}, 9: {x: 100, y: 40}, 1: {x: 30, y: 20}, 8: {x: 30, y: 80}}, {groups: ["red", "yellow"]}),
             0, {dir: up, power: 0.4})!;
         expect(s.last!.foul).toBe("wrong-first");
         expect(s.turn).toBe(1);
@@ -139,7 +139,7 @@ describe("billard : règles", () => {
     it("la 8 trop tôt fait perdre, la 8 après son groupe fait gagner", () => {
         const early = billardPlay(table({0: {x: 100, y: 60}, 8: {x: 100, y: 20}, 1: {x: 30, y: 80}}), 0, {dir: up, power: 0.45})!;
         expect(early.winner).toBe(1);
-        const late = billardPlay(table({0: {x: 100, y: 60}, 8: {x: 100, y: 20}, 9: {x: 30, y: 80}}, {groups: ["solids", "stripes"]}),
+        const late = billardPlay(table({0: {x: 100, y: 60}, 8: {x: 100, y: 20}, 9: {x: 30, y: 80}}, {groups: ["red", "yellow"]}),
             0, {dir: up, power: 0.45})!;
         expect(late.winner).toBe(0);
     });
@@ -167,7 +167,7 @@ describe("robot du billard", () => {
             for (let seed = 1; seed <= 12; seed++) {
                 const random = seeded(seed * 31);
                 const s = table({0: {x: 50, y: 50}, 3: {x: 60 + seed * 8, y: 30 + (seed % 5) * 8}, 8: {x: 190, y: 95}, 12: {x: 20, y: 90}},
-                    {groups: ["solids", "stripes"]});
+                    {groups: ["red", "yellow"]});
                 const next = billardPlay(s, 0, billardBot(s, level, random))!;
                 tried++;
                 if (next.last!.pocketed.includes(3) && !next.last!.foul) made++;

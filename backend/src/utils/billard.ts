@@ -1,11 +1,11 @@
 import {BALL_R, type Balls, MAX_SPEED, type Pos, simulate, TABLE_H, TABLE_W} from "./billardPhysics.js";
 
 /*
- * Billard américain, jeu de la 8 (onglet Multijoueur), deux joueurs.
- * - 15 billes en triangle (la 8 au centre, une pleine et une rayée aux coins du fond), la blanche « en main » derrière
+ * Billard, jeu de la 8 (onglet Multijoueur), deux joueurs, billes rouges et jaunes.
+ * - 15 billes en triangle (la 8 au centre, une rouge et une jaune aux coins du fond), la blanche « en main » derrière
  *   la ligne de casse pour la casse ; qui casse change à chaque partie.
- * - Table ouverte jusqu'à ce qu'un joueur rentre une bille après la casse : il prend son groupe (pleines 1 à 7 ou
- *   rayées 9 à 15), l'autre prend le second.
+ * - Table ouverte jusqu'à ce qu'un joueur rentre une bille après la casse : il prend son groupe (rouges 1 à 7 ou
+ *   jaunes 9 à 15), l'autre prend le second.
  * - On rejoue tant qu'on rentre une bille de son groupe (table ouverte : n'importe laquelle sauf la 8) sans faute.
  * - Fautes : blanche tombée, aucune bille touchée, première bille touchée pas de son groupe (la 8 quand on joue la 8 ;
  *   pas la 8 sur table ouverte), aucune bille rentrée ni bande touchée après le contact. Après une faute, l'adversaire
@@ -18,11 +18,11 @@ import {BALL_R, type Balls, MAX_SPEED, type Pos, simulate, TABLE_H, TABLE_W} fro
  * Fonctions pures, le hasard du triangle passe par `random`.
  */
 
-export type BillardGroup = "solids" | "stripes";
+export type BillardGroup = "red" | "yellow";
 export type BillardFoul = "scratch" | "no-hit" | "wrong-first" | "no-rail";
 
-export const groupOf = (ball: number): BillardGroup | null => ball >= 1 && ball <= 7 ? "solids" : ball >= 9 && ball <= 15 ? "stripes" : null;
-export const GROUP_BALLS: Record<BillardGroup, number[]> = {solids: [1, 2, 3, 4, 5, 6, 7], stripes: [9, 10, 11, 12, 13, 14, 15]};
+export const groupOf = (ball: number): BillardGroup | null => ball >= 1 && ball <= 7 ? "red" : ball >= 9 && ball <= 15 ? "yellow" : null;
+export const GROUP_BALLS: Record<BillardGroup, number[]> = {red: [1, 2, 3, 4, 5, 6, 7], yellow: [9, 10, 11, 12, 13, 14, 15]};
 
 // La blanche se place derrière cette ligne pour la casse
 export const KITCHEN_X = TABLE_W / 4;
@@ -188,7 +188,7 @@ export function billardPlay(s: BillardState, seat: number, move: unknown): Billa
     const first = objects.find(b => b !== 8);
     if (!groups && !s.breakShot && !foul && first !== undefined) {
         const g = groupOf(first)!;
-        const g2: BillardGroup = g === "solids" ? "stripes" : "solids";
+        const g2: BillardGroup = g === "red" ? "yellow" : "red";
         groups = seat === 0 ? [g, g2] : [g2, g];
     }
     const myGroup = groups?.[seat] ?? null;

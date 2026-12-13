@@ -1,7 +1,10 @@
 /*
  * Physique du billard (onglet Multijoueur), partagée par le serveur et le navigateur.
- * - Table vue de dessus, en unités de table : la surface de jeu va de (0, 0) à (TABLE_W, TABLE_H), bandes comprises
- *   (une bille touche la bande quand son centre est à BALL_R du bord). 6 poches : 4 coins et 2 au milieu des grands côtés.
+ * - Table vue de dessus, aux mesures officielles (WPA, table de 9 pieds) à l'échelle 1 unité = 1/2 pouce : la surface
+ *   de jeu va de (0, 0) à (TABLE_W, TABLE_H) = 100 × 50 pouces, du nez d'une bande à l'autre ; billes de 2 1/4 pouces.
+ *   6 poches : 4 coins et 2 au milieu des grands côtés. Chaque poche a son entrée entre les nez des bandes (coin
+ *   4 1/2 pouces, milieu 5 pouces) et ses mâchoires en biais (coin 142°, milieu 104°) ; les billes rebondissent sur
+ *   les bandes et sur les mâchoires, et tombent quand leur centre passe au-dessus du trou.
  * - Simulation à pas fixe : frottement constant sur le tapis, chocs élastiques entre billes (même masse), rebond amorti
  *   sur les bandes, bille tombée quand son centre entre dans une poche.
  * - Effet, sur la blanche seulement (`spin` : point où la queue la frappe, x à droite et y en haut vu du joueur, dans
@@ -18,9 +21,9 @@
 
 export const TABLE_W = 200;
 export const TABLE_H = 100;
-export const BALL_R = 3;
+export const BALL_R = 2.25;
 // vitesse d'un coup à pleine puissance (unités par seconde)
-export const MAX_SPEED = 600;
+export const MAX_SPEED = 700;
 // ralentissement sur le tapis (unités par seconde²)
 const DECEL = 30;
 export const DT = 1 / 480;
@@ -40,21 +43,45 @@ const SPIN_SIDE = 0.25;
 const MAX_STEPS = 30 * 480;
 
 export type Pos = { x: number; y: number };
-// Billes par numéro : 0 la blanche, 1 à 7 les pleines, 8 la noire, 9 à 15 les rayées ; null : tombée
+// Billes par numéro : 0 la blanche, 1 à 7 les rouges, 8 la noire, 9 à 15 les jaunes ; null : tombée
 export type Balls = (Pos | null)[];
 
 export type Pocket = Pos & { r: number };
 
-// Poches : centre et rayon de capture (coins un peu plus larges)
-const CORNER_R = 6.5;
-const SIDE_R = 6;
+// Bandes : 2 pouces de large (du nez au bois)
+export const CUSHION_W = 4;
+// Entrée des poches : au coin, le nez de chaque bande s'arrête à CORNER_MOUTH du coin (4 1/2 pouces d'un nez à
+// l'autre, en travers du coin) ; au milieu, à SIDE_MOUTH de part et d'autre (5 pouces en tout)
+export const CORNER_MOUTH = 6.364;
+export const SIDE_MOUTH = 5;
+// Mâchoires : sur la largeur de la bande, la face recule vers la poche de tant (coin : 142°, soit 4 / tan 38° ; milieu :
+// 104°, soit 4 / tan 76°)
+export const CORNER_JAW = 5.12;
+export const SIDE_JAW = 1;
+
+// Poches : le trou (la bille tombe quand son centre passe au-dessus). Au coin, il prend le fond des mâchoires et son
+// bord affleure 1 pouce derrière l'entrée ; au milieu, presque au ras de l'entrée.
 export const POCKETS: Pocket[] = [
-    {x: 0, y: 0, r: CORNER_R}, {x: TABLE_W / 2, y: -1.6, r: SIDE_R}, {x: TABLE_W, y: 0, r: CORNER_R},
-    {x: 0, y: TABLE_H, r: CORNER_R}, {x: TABLE_W / 2, y: TABLE_H + 1.6, r: SIDE_R}, {x: TABLE_W, y: TABLE_H, r: CORNER_R},
+    {x: -0.9, y: -0.9, r: 3.77}, {x: TABLE_W / 2, y: -4.9, r: 4.5}, {x: TABLE_W + 0.9, y: -0.9, r: 3.77},
+    {x: -0.9, y: TABLE_H + 0.9, r: 3.77}, {x: TABLE_W / 2, y: TABLE_H + 4.9, r: 4.5}, {x: TABLE_W + 0.9, y: TABLE_H + 0.9, r: 3.77},
 ];
-// Entrée des poches : pas de bande sur cette longueur depuis le coin, ou autour du milieu
-const CORNER_MOUTH = 9.1;
-const SIDE_MOUTH = 6.8;
+
+// Segments que les billes ne traversent pas : le nez des bandes et les faces des mâchoires [ax, ay, bx, by]
+type Segment = [number, number, number, number];
+export const WALLS: Segment[] = (() => {
+    const w = TABLE_W, h = TABLE_H, c = CORNER_MOUTH, m = SIDE_MOUTH, d = CUSHION_W, cj = CORNER_JAW, sj = SIDE_JAW;
+    const list: Segment[] = [];
+    for (const [y, out] of [[0, -1], [h, 1]] as const) {
+        list.push([c, y, w / 2 - m, y], [w / 2 + m, y, w - c, y]);
+        list.push([c, y, c - cj, y + out * d], [w - c, y, w - c + cj, y + out * d]);
+        list.push([w / 2 - m, y, w / 2 - m + sj, y + out * d], [w / 2 + m, y, w / 2 + m - sj, y + out * d]);
+    }
+    for (const [x, out] of [[0, -1], [w, 1]] as const) {
+        list.push([x, c, x, h - c]);
+        list.push([x, c, x + out * d, c - cj], [x, h - c, x + out * d, h - c + cj]);
+    }
+    return list;
+})();
 
 export type ShotResult = {
     balls: Balls;
@@ -69,8 +96,6 @@ export type ShotResult = {
     frames: Balls[];
 };
 
-const openTopBottom = (x: number) => x < CORNER_MOUTH || x > TABLE_W - CORNER_MOUTH || (x > TABLE_W / 2 - SIDE_MOUTH && x < TABLE_W / 2 + SIDE_MOUTH);
-const openLeftRight = (y: number) => y < CORNER_MOUTH || y > TABLE_H - CORNER_MOUTH;
 
 function nearestPocket(x: number, y: number): number {
     let best = 0, bestD = Infinity;
@@ -156,9 +181,27 @@ export function simulate(start: Balls, dir: Pos, speed: number, frameEvery = 0, 
             if (!alive[i]) continue;
             for (let j = i + 1; j < n; j++) {
                 if (!alive[j]) continue;
-                const dx = px[j]! - px[i]!, dy = py[j]! - py[i]!;
-                const d2 = dx * dx + dy * dy;
+                let dx = px[j]! - px[i]!, dy = py[j]! - py[i]!;
+                let d2 = dx * dx + dy * dy;
                 if (d2 >= D2 || d2 === 0) continue;
+                // les billes se sont déjà un peu enfoncées l'une dans l'autre pendant ce pas : on revient à l'instant
+                // exact du contact (|d − w·τ| = D, w : vitesse de j par rapport à i), pour que le choc parte dans la
+                // bonne direction
+                const wx = vx[j]! - vx[i]!, wy = vy[j]! - vy[i]!;
+                const dw = dx * wx + dy * wy, ww = wx * wx + wy * wy;
+                let back = 0;
+                if (dw < 0 && ww > 0) {
+                    back = (dw + Math.sqrt(dw * dw - ww * (d2 - D2))) / ww;
+                    if (back > DT) back = DT;
+                    if (back < 0) back = 0;
+                    px[i] = px[i]! - vx[i]! * back;
+                    py[i] = py[i]! - vy[i]! * back;
+                    px[j] = px[j]! - vx[j]! * back;
+                    py[j] = py[j]! - vy[j]! * back;
+                    dx = px[j]! - px[i]!;
+                    dy = py[j]! - py[i]!;
+                    d2 = dx * dx + dy * dy;
+                }
                 const d = Math.sqrt(d2);
                 const nx = dx / d, ny = dy / d;
                 const approach = (vx[i]! - vx[j]!) * nx + (vy[i]! - vy[j]!) * ny;
@@ -180,12 +223,25 @@ export function simulate(start: Balls, dir: Pos, speed: number, frameEvery = 0, 
                     moving = true;
                     if (firstHit === null && (i === 0 || j === 0)) firstHit = i === 0 ? j : i;
                 }
+                // le temps rattrapé, avec les nouvelles vitesses
+                if (back > 0) {
+                    px[i] = px[i]! + vx[i]! * back;
+                    py[i] = py[i]! + vy[i]! * back;
+                    px[j] = px[j]! + vx[j]! * back;
+                    py[j] = py[j]! + vy[j]! * back;
+                    const ex = px[j]! - px[i]!, ey = py[j]! - py[i]!;
+                    d2 = ex * ex + ey * ey;
+                    if (d2 >= D2 || d2 === 0) continue;
+                    dx = ex;
+                    dy = ey;
+                }
                 // les billes ne se chevauchent pas
-                const push = (D - d) / 2;
-                px[i] = px[i]! - nx * push;
-                py[i] = py[i]! - ny * push;
-                px[j] = px[j]! + nx * push;
-                py[j] = py[j]! + ny * push;
+                const dd = Math.sqrt(d2);
+                const push = (D - dd) / 2;
+                px[i] = px[i]! - dx / dd * push;
+                py[i] = py[i]! - dy / dd * push;
+                px[j] = px[j]! + dx / dd * push;
+                py[j] = py[j]! + dy / dd * push;
             }
         }
         // bandes et poches
@@ -193,33 +249,32 @@ export function simulate(start: Balls, dir: Pos, speed: number, frameEvery = 0, 
             if (!alive[i]) continue;
             let x = px[i]!, y = py[i]!;
             let hit = false;
-            // normale de la bande touchée (vers l'intérieur de la table)
+            // normale de la bande touchée (vers la table)
             let railX = 0, railY = 0;
-            if (x < R && vx[i]! < 0 && !openLeftRight(y)) {
-                railX = 1;
-                x = 2 * R - x;
-                vx[i] = -vx[i]! * RAIL_E;
-                vy[i] = vy[i]! * RAIL_SLIDE;
-                hit = true;
-            } else if (x > TABLE_W - R && vx[i]! > 0 && !openLeftRight(y)) {
-                railX = -1;
-                x = 2 * (TABLE_W - R) - x;
-                vx[i] = -vx[i]! * RAIL_E;
-                vy[i] = vy[i]! * RAIL_SLIDE;
-                hit = true;
-            }
-            if (y < R && vy[i]! < 0 && !openTopBottom(x)) {
-                railY = 1;
-                y = 2 * R - y;
-                vy[i] = -vy[i]! * RAIL_E;
-                vx[i] = vx[i]! * RAIL_SLIDE;
-                hit = true;
-            } else if (y > TABLE_H - R && vy[i]! > 0 && !openTopBottom(x)) {
-                railY = -1;
-                y = 2 * (TABLE_H - R) - y;
-                vy[i] = -vy[i]! * RAIL_E;
-                vx[i] = vx[i]! * RAIL_SLIDE;
-                hit = true;
+            // loin des bords, rien à toucher (les bandes et les mâchoires sont toutes hors du rectangle de jeu)
+            if (x < R || x > TABLE_W - R || y < R || y > TABLE_H - R) {
+                for (const [ax, ay, bx, by] of WALLS) {
+                    const sx = bx - ax, sy = by - ay;
+                    let t = ((x - ax) * sx + (y - ay) * sy) / (sx * sx + sy * sy);
+                    t = t < 0 ? 0 : t > 1 ? 1 : t;
+                    const ex = x - (ax + sx * t), ey = y - (ay + sy * t);
+                    const e2 = ex * ex + ey * ey;
+                    if (e2 >= R * R || e2 === 0) continue;
+                    const e = Math.sqrt(e2);
+                    const nx = ex / e, ny = ey / e;
+                    // la bille sort du segment : on la remet au contact
+                    x = x + nx * (R - e);
+                    y = y + ny * (R - e);
+                    const vn = vx[i]! * nx + vy[i]! * ny;
+                    if (vn >= 0) continue;
+                    // rebond amorti, et la bande freine un peu la bille dans sa longueur
+                    const vt = vx[i]! * -ny + vy[i]! * nx;
+                    vx[i] = -vn * RAIL_E * nx + vt * RAIL_SLIDE * -ny;
+                    vy[i] = -vn * RAIL_E * ny + vt * RAIL_SLIDE * nx;
+                    railX = nx;
+                    railY = ny;
+                    hit = true;
+                }
             }
             px[i] = x;
             py[i] = y;

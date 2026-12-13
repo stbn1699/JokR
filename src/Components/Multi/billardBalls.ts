@@ -4,8 +4,8 @@ import type {PoolBalls} from "../../Services/poolStyles.ts";
 /**
  * Billes du billard vues de dessus, en 3D : chaque bille a une orientation (rotation 3 × 3, du repère de la bille vers
  * celui de la table : x à droite, y vers le bas, z vers l'œil) qui tourne quand elle roule (sans glisser : un
- * déplacement d fait tourner de d / rayon). La bille est dessinée point par point dans une petite image : couleur ou
- * bande (rayées), pastilles des numéros sur les deux pôles, ombrage et reflet ; puis le numéro visible par-dessus.
+ * déplacement d fait tourner de d / rayon). La bille est dessinée point par point dans une petite image : rouges (1 à
+ * 7) et jaunes (9 à 15) unies, la noire avec une pastille blanche sur chaque pôle et le 8 dessus, ombrage et reflet.
  * La blanche a deux points, pour la voir tourner elle aussi. Couleurs et reflets : le jeu de billes (`set`, voir
  * Services/poolStyles.ts).
  * Seulement à l'affichage : le jeu (serveur) ne connaît que les positions.
@@ -28,9 +28,8 @@ const H = (() => {
     return v.map(c => c / l) as [number, number, number];
 })();
 
-// Pastille du numéro : autour des pôles z du repère de la bille ; bande des rayées : autour de l'équateur x = 0
+// Pastille du 8 : autour des pôles z du repère de la bille
 const NUMBER_COS = 0.84;
-const BAND = 0.52;
 const CUE_DOT_COS = 0.975;
 
 /** La bille roule de (dx, dy) sur la table : nouvelle orientation */
@@ -99,9 +98,10 @@ export function paintBall(canvas: HTMLCanvasElement, b: number, m: Orientation, 
     }
     const data = image.data;
     const white = rgb(set.white), dot = rgb(set.dot);
-    const base = b === 0 ? white : rgb(set.colors[(b <= 8 ? b : b - 8) - 1]!);
-    const stripe = b >= 9;
+    const base = rgb(b === 0 ? set.white : b === 8 ? set.black : b < 8 ? set.red : set.yellow);
     const half = size / 2;
+    // contour sombre autour de la bille (environ 1,8 pixel), qui la détache du tapis
+    const outline = Math.max(1.8 / half, 0.08);
 
     for (let py = 0; py < size; py++) {
         for (let px = 0; px < size; px++) {
@@ -114,30 +114,36 @@ export function paintBall(canvas: HTMLCanvasElement, b: number, m: Orientation, 
             }
             const nz = Math.sqrt(1 - d2);
             // normale dans le repère de la bille (transposée de l'orientation)
-            const bx = m[0]! * nx + m[3]! * ny + m[6]! * nz;
             const bz = m[2]! * nx + m[5]! * ny + m[8]! * nz;
             let color = base;
             if (b === 0) {
                 if (Math.abs(bz) > CUE_DOT_COS) color = dot;
-            } else if (Math.abs(bz) > NUMBER_COS) color = white;
-            else if (stripe && Math.abs(bx) > BAND) color = white;
+            } else if (b === 8 && Math.abs(bz) > NUMBER_COS) color = white;
             const light = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
             // métal : il reflète la salle (clair en haut, l'horizon, sombre en bas) plus qu'il ne prend la lumière
             const shade = set.metal
                 ? (0.3 + 0.45 * light) * (0.6 + 0.55 * Math.max(0, -ny) + 0.35 * Math.exp(-((ny - 0.2) ** 2) * 30))
-                : 0.42 + 0.58 * light;
-            const spec = Math.pow(Math.max(0, nx * H[0] + ny * H[1] + nz * H[2]), set.shine) * set.gloss * 255;
-            data[o] = Math.min(255, color[0] * shade + spec);
-            data[o + 1] = Math.min(255, color[1] * shade + spec);
-            data[o + 2] = Math.min(255, color[2] * shade + spec);
+                : 0.46 + 0.62 * light;
+            // reflets : la lampe (net) et la salle (large et doux), plus un peu de lumière rasante sur le bord
+            const half_ = Math.max(0, nx * H[0] + ny * H[1] + nz * H[2]);
+            const spec = (Math.pow(half_, set.shine) * set.gloss + Math.pow(half_, 6) * 0.14 * set.gloss) * 255;
+            const rim = Math.pow(1 - nz, 3) * 0.22;
+            const edge = 1 - Math.sqrt(d2);
+            // contour : de la couleur de la bille vers le presque noir
+            const ink = edge < outline ? 1 - edge / outline : 0;
+            const keep = 1 - 0.95 * ink * ink * (3 - 2 * ink);
+            for (let c = 0; c < 3; c++) {
+                const lit = color[c]! * shade + spec + (255 - color[c]!) * rim * shade;
+                data[o + c] = Math.min(255, lit * keep + 8 * (1 - keep));
+            }
             // bord adouci sur un pixel
             data[o + 3] = Math.round(255 * Math.min(1, (1 - Math.sqrt(d2)) * half));
         }
     }
     ctx.putImageData(image, 0, 0);
 
-    // numéros sur les pôles tournés vers l'œil, rétrécis quand ils partent sur le côté
-    if (b > 0) {
+    // le 8 sur les pôles tournés vers l'œil, rétréci quand il part sur le côté
+    if (b === 8) {
         for (const sign of [1, -1]) {
             const wx = m[2]! * sign, wy = m[5]! * sign, wz = m[8]! * sign;
             if (wz < 0.3) continue;
@@ -149,7 +155,7 @@ export function paintBall(canvas: HTMLCanvasElement, b: number, m: Orientation, 
             ctx.font = `bold ${Math.max(6, size * 0.3)}px system-ui, sans-serif`;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-            ctx.fillText(String(b), 0, size * 0.02);
+            ctx.fillText("8", 0, size * 0.02);
             ctx.restore();
         }
     }

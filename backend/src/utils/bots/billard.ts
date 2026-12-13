@@ -14,13 +14,19 @@ import {blunder, type Random} from "./levels.js";
  */
 
 // erreur de visée (degrés, à peu près l'écart type) et de puissance, par niveau
-const AIM_ERROR = [5, 2.6, 1.3, 0.6, 0.28];
+const AIM_ERROR = [3.2, 1.6, 0.75, 0.32, 0.14];
 const POWER_ERROR = [0.25, 0.15, 0.08, 0.04, 0.02];
 // coups essayés dans le moteur, et puissances
 const TRIED = [2, 4, 8, 14, 20];
 const POWERS = [[0.3], [0.22, 0.4], [0.16, 0.28, 0.45], [0.14, 0.22, 0.34, 0.55], [0.12, 0.18, 0.26, 0.38, 0.6]];
 
 type Candidate = { ball: number; cue: Pos; dir: Pos; ease: number; place?: Pos | undefined };
+
+// Où envoyer la bille : au coin, le trou ; au milieu, le centre de l'entrée (le trou est loin derrière les mâchoires).
+// `side` : poche du milieu, qu'une bille ne prend pas en arrivant trop à plat le long de la bande.
+const AIMS = POCKETS.map(p => p.x > 0 && p.x < TABLE_W ? {x: p.x, y: p.y < 0 ? 0 : TABLE_H, side: true} : {x: p.x, y: p.y, side: false});
+// au milieu : la bille doit arriver au moins à ~30° de la bande
+const SIDE_MIN_ANGLE = 0.5;
 
 const sub = (a: Pos, b: Pos): Pos => ({x: a.x - b.x, y: a.y - b.y});
 const len = (v: Pos) => Math.sqrt(v.x * v.x + v.y * v.y);
@@ -49,9 +55,10 @@ function candidates(s: BillardState, seat: number, inHand: boolean): Candidate[]
     const list: Candidate[] = [];
     for (const ball of targets(s, seat)) {
         const target = s.balls[ball]!;
-        for (const pocket of POCKETS) {
+        for (const pocket of AIMS) {
             const toPocket = sub(pocket, target);
             const u = unit(toPocket);
+            if (pocket.side && Math.abs(u.y) < SIDE_MIN_ANGLE) continue;
             const ghost = {x: target.x - u.x * 2 * BALL_R, y: target.y - u.y * 2 * BALL_R};
             if (!clear(s.balls, target, pocket, [0, ball])) continue;
             const options: { cue: Pos; place?: Pos | undefined }[] = [];

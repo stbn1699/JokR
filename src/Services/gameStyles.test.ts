@@ -31,7 +31,7 @@ describe("styles des jeux", () => {
         expect(poolCue("dice-or")).toBe(POOL_CUES[0]);
     });
 
-    it("donnent huit couleurs à chaque jeu de billes", () => {
-        for (const set of POOL_BALLS) expect(set.colors.every(c => /^#[0-9a-f]{6}$/.test(c))).toBe(set.colors.length === 8);
+    it("donnent une rouge, une jaune et une noire à chaque jeu de billes", () => {
+        for (const set of POOL_BALLS) expect([set.red, set.yellow, set.black].every(c => /^#[0-9a-f]{6}$/.test(c))).toBe(true);
     });
 });

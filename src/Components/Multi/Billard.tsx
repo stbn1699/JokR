@@ -28,6 +28,7 @@ import {type PoolBalls, poolBalls, type PoolCue, poolCue, type PoolTable, poolTa
  * - `display` : la partie telle qu'affichée, qui suit `state` une fois l'animation finie (le tour ne passe qu'à la fin).
  * - À son tour : on vise en touchant la table (glisser pour ajuster, molette pour affiner), on tire la jauge de
  *   puissance vers le bas puis on la lâche ; la queue recule avec la jauge. Blanche en main : on la fait glisser.
+ * - Œil (en haut à droite) : montre ou cache les lignes de visée ; la queue reste. Choix gardé dans le navigateur.
  * - Effet : la petite blanche au-dessus de la molette montre où la queue frappera ; on la touche pour choisir le point
  *   sur une grande blanche (haut : coulé, bas : rétro, côtés : latéral). La queue se décale du côté de l'effet.
  * - Écran étroit (téléphone en portrait) : la table est debout. La queue est dessinée sur un calque fixe par-dessus la
@@ -59,6 +60,8 @@ const LOCAL_STRIKE_MS = 160;
 const FALL_MS = 320;
 // queue : écart au repos, recul à pleine puissance (unités de table)
 const CUE_GAP = 1.4;
+// Visée fine à la molette (radians par pixel glissé)
+const WHEEL_RAD_PER_PX = 0.00015;
 const CUE_PULL = 18;
 const MIN_POWER = 0.03;
 // effet : au centre, décalage latéral de la queue à plein effet, place du point au plus fort sur la blanche dessinée (%)
@@ -71,7 +74,17 @@ const clampSpin = (p: Pos): Pos => {
     return l > 1 ? {x: p.x / l, y: p.y / l} : p;
 };
 
-const GROUP_LABEL: Record<BillardGroup, string> = {solids: "Pleines", stripes: "Rayées"};
+// lignes de visée montrées (choix gardé dans le navigateur)
+const LINES_KEY = "jokr:billard:lignes";
+const readLines = () => {
+    try {
+        return localStorage.getItem(LINES_KEY) !== "0";
+    } catch {
+        return true;
+    }
+};
+
+const GROUP_LABEL: Record<BillardGroup, string> = {red: "Rouges", yellow: "Jaunes"};
 const FOUL_LABEL: Record<BillardFoul, string> = {
     "scratch": "la blanche est tombée",
     "no-hit": "aucune bille touchée",
@@ -133,9 +146,9 @@ function drawAim(ctx: CanvasRenderingContext2D, balls: Balls, cue: Pos, angle: n
         ctx.moveTo(target.x + nx * BALL_R, target.y + ny * BALL_R);
         ctx.lineTo(target.x + nx * (BALL_R + 6 + 22 * full), target.y + ny * (BALL_R + 6 + 22 * full));
         ctx.stroke();
-        // la blanche part à angle droit
-        const side = dir.x * ny - dir.y * nx > 0 ? 1 : -1;
-        const tx = -ny * side, ty = nx * side;
+        // la blanche part à angle droit, du côté où elle allait : sa direction sans la part donnée à la bille touchée
+        const rx = dir.x - full * nx, ry = dir.y - full * ny, rl = Math.sqrt(rx * rx + ry * ry) || 1;
+        const tx = rx / rl, ty = ry / rl;
         ctx.strokeStyle = "rgba(255,255,255,0.35)";
         ctx.lineWidth = 0.3;
         ctx.beginPath();
@@ -233,6 +246,15 @@ export default function BillardBoard({state, onPlay, small = false, players, you
     const [spinPick, setSpinPick] = useState<{ shots: number; spin: Pos } | null>(null);
     const [picking, setPicking] = useState(false);
     const spinDrag = useRef(false);
+    const [lines, setLines] = useState(readLines);
+    const toggleLines = () => setLines(on => {
+        try {
+            localStorage.setItem(LINES_KEY, on ? "0" : "1");
+        } catch {
+            // navigation privée : le choix vaut pour cette partie
+        }
+        return !on;
+    });
     // styles de la boutique : mon tapis et mes billes, la queue de chaque joueur (lus par le dessin, sans le relancer)
     const myStyles = useMyStyles();
     const tableStyle = poolTable(myStyles["pool-table"]);
@@ -348,25 +370,39 @@ export default function BillardBoard({state, onPlay, small = false, players, you
         paint({
             balls: interactive ? aimBalls : display.balls, falls: [], now: 0, kitchen: display.kitchen,
             cue: interactive && white ? {at: white, angle, dist: BALL_R + CUE_GAP + power * CUE_PULL, alpha: 1, side: spin.x * CUE_SIDE} : null,
-            aim: interactive ? {angle} : null, shooter: display.turn,
+            aim: interactive && lines ? {angle} : null, shooter: display.turn,
             ring: interactive && display.ballInHand,
             badPlace: interactive && display.ballInHand && !!white && !canPlaceCue(display.balls, white, display.kitchen),
         });
-    }, [anim, aimBalls, angle, display, interactive, paint, power, spin.x]);
+    }, [anim, aimBalls, angle, display, interactive, lines, paint, power, spin.x]);
 
     // Taille du canvas : la taille affichée, à la résolution de l'écran ; le calque suit défilement et fenêtre
     useEffect(() => {
         const el = canvas.current;
         if (!el) return;
         const repaint = () => lastScene.current && paint(lastScene.current);
-        const resize = () => {
+        // taille exacte en pixels de l'écran (sinon la table est étirée d'une fraction de pixel, donc floue)
+        const resize = (entry?: ResizeObserverEntry) => {
             const ratio = window.devicePixelRatio || 1;
-            el.width = Math.round(el.clientWidth * ratio);
-            el.height = Math.round(el.clientHeight * ratio);
+            const rect = el.getBoundingClientRect();
+            // la taille donnée par le navigateur, si elle tombe bien sur la densité de l'écran (pas toujours le cas
+            // quand la page est zoomée ou émulée)
+            const device = entry?.devicePixelContentBoxSize?.[0];
+            const exact = device && Math.abs(device.inlineSize - rect.width * ratio) <= 1 ? device : null;
+            const width = exact ? exact.inlineSize : Math.round(rect.width * ratio);
+            const height = exact ? exact.blockSize : Math.round(rect.height * ratio);
+            if (el.width !== width || el.height !== height) {
+                el.width = width;
+                el.height = height;
+            }
             repaint();
         };
-        const observer = new ResizeObserver(resize);
-        observer.observe(el);
+        const observer = new ResizeObserver(entries => resize(entries[0]));
+        try {
+            observer.observe(el, {box: "device-pixel-content-box"});
+        } catch {
+            observer.observe(el);
+        }
         resize();
         window.addEventListener("scroll", repaint, {passive: true});
         window.addEventListener("resize", repaint);
@@ -543,9 +579,9 @@ export default function BillardBoard({state, onPlay, small = false, players, you
         }
     };
 
-    // Molette de visée fine : un cran de molette, un petit angle
+    // Molette de visée fine : un pixel de molette, un tout petit angle (100 pixels ≈ 0,9°), pour viser au plus juste
     const turn = (pixels: number) => {
-        setAngle(angle + pixels * 0.0012);
+        setAngle(angle + pixels * WHEEL_RAD_PER_PX);
         setWheel(w => w + pixels);
     };
     const onWheelDown = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -665,6 +701,15 @@ export default function BillardBoard({state, onPlay, small = false, players, you
                     )}
                 </div>
                 <div className="billard-side">
+                    <button type="button" className={`billard-eye ${lines ? "" : "hidden"}`} aria-pressed={lines}
+                            aria-label={lines ? "Cacher les lignes de visée" : "Montrer les lignes de visée"}
+                            title={lines ? "Cacher les lignes de visée" : "Montrer les lignes de visée"} onClick={toggleLines}>
+                        <svg viewBox="0 0 24 24" aria-hidden>
+                            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                            {!lines && <path d="M4 4l16 16"/>}
+                        </svg>
+                    </button>
                     <button type="button" className={`billard-spin-ball ${interactive ? "" : "off"}`} disabled={!interactive}
                             aria-label={`Effet : ${spinLabel(spin)} (choisir)`} title="Effet" onClick={() => setPicking(p => !p)}
                             onKeyDown={onSpinKey}>
@@ -708,6 +753,8 @@ function shotMessage(before: BillardState, after: BillardState, players: string[
     }
     const potted = last.pocketed.filter(b => b !== 0);
     if (potted.length === 0) return null;
-    const list = potted.map(b => `la ${b}`).join(", ");
+    const count = (n: number, color: string) => n === 0 ? [] : [n === 1 ? `une ${color}` : `${n} ${color}s`];
+    const reds = potted.filter(b => b < 8).length, yellows = potted.filter(b => b > 8).length;
+    const list = [...count(reds, "rouge"), ...count(yellows, "jaune"), ...(potted.includes(8) ? ["la noire"] : [])].join(" et ");
     return {text: last.seat === you ? `Tu rentres ${list}` : `${name(last.seat)} rentre ${list}`, tone: "good"};
 }
