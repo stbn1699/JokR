@@ -1,3 +1,5 @@
+@use "../casino" as *;
+
 .roulette {
 	display         : flex;
 	justify-content : center;
@@ -50,9 +52,7 @@
 	.roulette-play {
 		padding       : 1.5rem;
 		box-sizing    : border-box;
-		border        : 3px solid #f9fafb;
-		border-radius : 12px;
-		background    : #02061735;
+		@include casino-panel;
 	}
 
 	.roulette-back {
@@ -613,9 +613,7 @@
 // ---------- Mises du tour (toute la table)
 .roulette .live-bets {
 	padding       : 1.1rem 1.25rem;
-	border        : 3px solid #f9fafb;
-	border-radius : 12px;
-	background    : #02061735;
+	@include casino-panel;
 
 	.live-bets-head {
 		display         : flex;

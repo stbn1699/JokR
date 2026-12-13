@@ -4,6 +4,17 @@ $o-color : #ff88c9;
 $gold    : #fbbf24;
 $panel   : #02061735;
 
+// page des jeux : centrée, comme avant la refonte de l'accueil du Hasard (dont elle reprend les cartes)
+.hasard.multi {
+	align-items : center;
+	gap         : 0;
+	width       : auto;
+	padding     : 1.5rem 1rem 3rem;
+	text-align  : center;
+
+	.hasard-games { width : min(68rem, 100%); }
+}
+
 .multi-btn {
 	display         : inline-flex;
 	align-items     : center;

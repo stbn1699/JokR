@@ -1,3 +1,5 @@
+@use "../casino" as *;
+
 // ---------- Une machine à sous : réglages à gauche, rouleaux à droite (rouleaux d'abord sur téléphone)
 .slots {
 	display         : flex;
@@ -43,9 +45,7 @@
 	.slots-machine {
 		padding       : 1.5rem;
 		box-sizing    : border-box;
-		border        : 3px solid #f9fafb;
-		border-radius : 12px;
-		background    : #02061735;
+		@include casino-panel;
 	}
 
 	h1 {
@@ -204,9 +204,7 @@
 	.slots-side {
 		padding       : 1.1rem 0.9rem;
 		box-sizing    : border-box;
-		border        : 3px solid #f9fafb;
-		border-radius : 12px;
-		background    : #02061735;
+		@include casino-panel;
 	}
 
 	.slots-history-empty {
@@ -418,18 +416,12 @@
 }
 
 // ---------- Liste des machines
-.slots-list {
-	.slots-list-head {
-		width      : min(52rem, 100%);
-		text-align : left;
+// liste des machines : en-tête et cartes de l'accueil du Hasard (Hasard.scss)
+.slots-list .slots-list-head .slots-back { font-size : 1rem; }
 
-		h1 {
-			margin    : 0.3rem 0 0;
-			font-size : 2.6rem;
-		}
-	}
-
-	.hasard-games { margin-top : 1.25rem; }
+// cartes larges (avec leur phrase) seulement sur téléphone ; sur PC, la grille habituelle
+@media (min-width: 641px) {
+	.slots-list .hasard-game.wide { grid-column : auto; }
 }
 
 .slots-back {

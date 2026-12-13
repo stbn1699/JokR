@@ -2,13 +2,16 @@
 // Les réglages rares s'ouvrent avec « Réglages » (SettingsToggle) ; l'historique du jeu est sous l'écran, en descendant.
 // Importé en dernier (App.tsx) : ces règles passent devant celles de chaque jeu.
 
+@use "casino" as *;
+
 .casino-settings-toggle { display : none; }
 
 @media (max-width : 999px) {
 	.app-root.casino-game {
 		display        : flex;
 		flex-direction : column;
-		height         : 100dvh;
+		// dans l'appli, la barre du bas garde sa place sous la table (#root a déjà ce padding en bas)
+		height         : calc(100dvh - var(--nav-space, 0px));
 
 		.header { flex : none; }
 
@@ -37,9 +40,10 @@
 			order      : 0;
 			flex       : 1;
 			box-sizing : border-box;
-			min-height : 0;
-			padding    : 0.55rem;
-			overflow-y : auto;
+			min-height    : 0;
+			padding       : 0.55rem;
+			border-radius : 20px;
+			overflow-y    : auto;
 		}
 
 		:is(.bj-controls, .keno-controls, .poker-controls, .plinko-controls, .slots-controls) {
@@ -50,8 +54,9 @@
 			align-items           : center;
 			gap                   : 0.4rem 0.6rem;
 			max-height            : 64%;
-			padding               : 0.45rem 0.6rem;
-			border-width          : 2px;
+			padding               : 0.55rem 0.65rem 0.65rem;
+			border-radius         : 20px;
+			background            : rgba(2, 6, 23, 0.82);
 			overflow-y            : auto;
 
 			> * {
@@ -70,10 +75,24 @@
 		}
 
 		// ---------- Ligne du haut : retour, nom du jeu, réglages, règles
-		:is(.bj-back, .keno-back, .poker-back, .plinko-back, .slots-back) {
-			grid-column : 1;
-			font-size   : 0.95rem;
-			white-space : nowrap;
+		// retour : un rond avec la flèche (le nom de la page reste lu par les lecteurs d'écran)
+		:is(.bj-back, .keno-back, .poker-back, .plinko-back, .slots-back, .roulette-back) {
+			grid-column     : 1;
+			display         : inline-flex;
+			flex            : none;
+			align-items     : center;
+			justify-content : center;
+			gap             : 0;
+			box-sizing      : border-box;
+			width           : 2.1rem;
+			height          : 2.1rem;
+			border          : 1px solid $c-line;
+			border-radius   : 50%;
+			background      : $c-panel2;
+			font-size       : 0;
+			opacity         : 1;
+
+			svg { font-size : 0.95rem; }
 		}
 
 		.casino-title {
@@ -89,6 +108,7 @@
 				margin        : 0;
 				padding-right : 0;
 				overflow      : hidden;
+				text-align    : left;
 				font-size     : 1.2rem;
 				text-overflow : ellipsis;
 				white-space   : nowrap;
@@ -97,7 +117,9 @@
 			.rules-button {
 				position  : static;
 				flex      : none;
-				padding   : 0.2rem 0.6rem;
+				padding   : 0.25rem 0.65rem;
+				border    : 1px solid $c-line;
+				background: $c-panel2;
 				font-size : 0.9rem;
 			}
 		}
@@ -107,10 +129,10 @@
 			flex          : none;
 			align-items   : center;
 			gap           : 0.3rem;
-			padding       : 0.25rem 0.6rem;
-			border        : 1px solid rgba(249, 250, 251, 0.35);
+			padding       : 0.25rem 0.65rem;
+			border        : 1px solid $c-line;
 			border-radius : 999px;
-			background    : none;
+			background    : $c-panel2;
 			color         : #f9fafb;
 			font-family   : inherit;
 			font-size     : 0.9rem;
@@ -147,9 +169,11 @@
 
 		// ---------- Bouton de jeu
 		:is(.bj-deal, .keno-play, .poker-main, .plinko-drop, .slots-spin) {
-			min-height : 2.9rem;
-			padding    : 0.45rem 0.8rem;
-			font-size  : 1.25rem;
+			min-height    : 3rem;
+			padding       : 0.45rem 0.8rem;
+			border-radius : 14px;
+			box-shadow    : 0 0.35rem 1rem rgba(0, 0, 0, 0.3);
+			font-size     : 1.25rem;
 		}
 
 		// réglages ouverts : le bouton de jeu reste visible en bas de la barre
@@ -241,7 +265,6 @@
 			gap  : 0.6rem;
 		}
 
-		.roulette-back { font-size : 0.95rem; white-space : nowrap; }
 
 		.roulette-layout {
 			display        : flex;
@@ -261,7 +284,7 @@
 			justify-content : center;
 			gap             : 0.9rem;
 			padding         : 0.25rem 0.6rem;
-			border-width    : 2px;
+			border-radius   : 18px;
 		}
 
 		.roulette-wheel-wrap:not(.zoomed),
@@ -286,8 +309,8 @@
 			flex-direction : column;
 			gap            : 0.35rem;
 			min-height     : 0;
-			padding        : 0.4rem 0.5rem;
-			border-width   : 2px;
+			padding        : 0.5rem 0.55rem;
+			border-radius  : 20px;
 			overflow-y     : auto;
 
 			.casino-title { flex : none; }
@@ -351,6 +374,23 @@
 		}
 
 		.roulette-my-rounds { display : none; }
+	}
+
+	// appli : un peu d'air sous la barre d'action, pour le disque de la saison qui dépasse de la barre du bas
+	html.has-bottom-nav .app-root.casino-game > main { padding-bottom : 1.3rem; }
+
+	// l'historique commence sous la barre du bas : on le découvre en descendant, sans bande qui dépasse
+	html.has-bottom-nav .app-root.casino-game :is(.bj-side, .keno-side, .poker-side, .plinko-side, .slots-side, .live-bets) {
+		top : calc(100% + 1.4rem + var(--nav-space));
+
+		// place pour défiler jusqu'au bout au-dessus de la barre (la marge d'un bloc positionné ne compte pas)
+		&::after {
+			content  : "";
+			position : absolute;
+			top      : 100%;
+			width    : 1px;
+			height   : calc(var(--nav-space) + 1rem);
+		}
 	}
 }
 

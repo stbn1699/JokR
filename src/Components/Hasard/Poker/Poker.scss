@@ -1,3 +1,5 @@
+@use "../casino" as *;
+
 // ---------- Poker : réglages à gauche, table au milieu (gains et cartes), dernières mains à droite
 .poker {
 	display         : flex;
@@ -33,9 +35,7 @@
 	.poker-side {
 		padding       : 1.5rem;
 		box-sizing    : border-box;
-		border        : 3px solid #f9fafb;
-		border-radius : 12px;
-		background    : #02061735;
+		@include casino-panel;
 	}
 
 	.poker-side { padding : 1.1rem 0.9rem; }

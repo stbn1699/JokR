@@ -13,13 +13,14 @@ import GameCard from "../GameCard.tsx";
 export default function SlotsList() {
     return (
         <main className="hasard slots-list">
-            <div className="slots-list-head">
+            <header className="hasard-head slots-list-head">
                 <Link to="/hasard" className="slots-back"><FaChevronLeft aria-hidden/> Hasard</Link>
                 <h1>Machines à sous</h1>
-            </div>
+                <p>Chaque machine a son thème et sa volatilité.</p>
+            </header>
             <div className="hasard-games">
                 {SLOT_MACHINES.map(m => (
-                    <GameCard key={m.id} to={`/hasard/machines/${m.id}`} icon={m.icon} name={m.name} text={m.tagline} tags={[
+                    <GameCard key={m.id} wide to={`/hasard/machines/${m.id}`} icon={m.icon} name={m.name} text={m.tagline} tags={[
                         {text: `jusqu'à ×${slotTopPays(m).toLocaleString("fr-FR")} par ligne`, kind: "gain"},
                         {text: `volatilité ${m.volatility}`, kind: "live"},
                     ]}/>

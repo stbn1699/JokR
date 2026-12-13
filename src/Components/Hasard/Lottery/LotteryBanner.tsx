@@ -21,8 +21,9 @@ export default function LotteryBanner() {
             <div className="lottery-banner-head">
                 <FaTicketAlt aria-hidden className="lottery-banner-icon"/>
                 <p>
-                    <strong>Loterie : tout le monde participe !</strong>
-                    <span>10 crédits misés = 1 ticket · tirages à 23 h 59</span>
+                    {/* téléphone : la fin des phrases est cachée (Lottery.scss) */}
+                    <strong>Loterie<span className="lottery-banner-long"> : tout le monde participe !</span></strong>
+                    <span>10 crédits misés = 1 ticket<span className="lottery-banner-long"> · tirages à 23 h 59</span></span>
                 </p>
                 <Link to={isLoggedIn ? "/hasard/loterie" : "/login"} className="lottery-banner-more">
                     {isLoggedIn ? "Détails" : "Se connecter"} <FaChevronRight aria-hidden/>
@@ -37,7 +38,8 @@ export default function LotteryBanner() {
                             <span className="lottery-banner-kind">{LOTTERY_SHORT[l.kind]}</span>
                             <strong><FaCoins aria-hidden/> {fmt(l.prize)}</strong>
                             <small>
-                                {l.drawAt > now ? countdown(l.drawAt - now) : "tirage…"} · <FaTicketAlt aria-hidden/> {fmt(l.myTickets)}
+                                {l.drawAt > now ? countdown(l.drawAt - now) : "tirage…"}
+                                <span className="lottery-banner-tickets"> · <FaTicketAlt aria-hidden/> {fmt(l.myTickets)}</span>
                             </small>
                         </Link>
                     ))}

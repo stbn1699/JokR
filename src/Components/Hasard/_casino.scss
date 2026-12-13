@@ -1,0 +1,18 @@
+// Style commun du Hasard (accueil, tables, loterie), dans l'esprit du Quizz (QuizzHub.scss) :
+// surfaces sombres et translucides sur le fond du site, contour fin, coins arrondis, l'or en accent.
+
+$c-text   : #f9fafb;
+$c-muted  : rgba(249, 250, 251, 0.68);
+$c-line   : rgba(249, 250, 251, 0.14);
+$c-panel  : rgba(2, 6, 23, 0.62);
+$c-panel2 : rgba(255, 255, 255, 0.07);
+$c-accent : #fbbf24;
+$c-ok     : #34d399;
+
+// panneau d'une table (réglages, plateau, historique) ou carte
+@mixin casino-panel {
+	border        : 1px solid $c-line;
+	border-radius : 18px;
+	background    : $c-panel;
+	box-shadow    : 0 0.6rem 1.8rem rgba(0, 0, 0, 0.25);
+}

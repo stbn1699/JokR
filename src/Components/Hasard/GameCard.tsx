@@ -18,10 +18,15 @@ type GameCardProps = {
     name: string;
     text: string;
     tags?: GameTag[];
+    // carte sur toute la largeur de la grille (roue du jour)
+    wide?: boolean;
+    // mise en avant verte (roue du jour à lancer)
+    ready?: boolean;
 };
 
-export default function GameCard({to, onClick, icon, name, text, tags = []}: GameCardProps) {
+export default function GameCard({to, onClick, icon, name, text, tags = [], wide = false, ready = false}: GameCardProps) {
     const [noIcon, setNoIcon] = useState(false);
+    const className = `hasard-game${wide ? " wide" : ""}${ready ? " ready" : ""}`;
     const body = (
         <>
             <span className="hasard-game-icon">
@@ -38,7 +43,7 @@ export default function GameCard({to, onClick, icon, name, text, tags = []}: Gam
             </span>
         </>
     );
-    if (to) return <Link to={to} className="hasard-game">{body}</Link>;
-    if (onClick) return <button type="button" className="hasard-game" onClick={onClick}>{body}</button>;
-    return <div className="hasard-game soon" aria-disabled>{body}</div>;
+    if (to) return <Link to={to} className={className}>{body}</Link>;
+    if (onClick) return <button type="button" className={className} onClick={onClick}>{body}</button>;
+    return <div className={`${className} soon`} aria-disabled>{body}</div>;
 }

@@ -1,46 +1,79 @@
+@use "casino" as *;
+
+// Accueil du Hasard (/hasard), liste des machines à sous et page Multi : un titre, la loterie,
+// puis une carte par jeu (GameCard). Téléphone : tuiles sur deux colonnes, tout tient sur un écran.
+
 .hasard {
 	display        : flex;
 	flex-direction : column;
-	align-items    : center;
-	padding        : 1.5rem 1rem 3rem;
-	text-align     : center;
+	gap            : 1.1rem;
+	box-sizing     : border-box;
+	width          : min(68rem, 100%);
+	margin         : 0 auto;
+	padding        : 1.2rem 1rem 3rem;
+	color          : $c-text;
+	text-align     : left;
+}
+
+.hasard .hasard-head {
+	h1 {
+		margin      : 0.2rem 0 0.25rem;
+		font-size   : 2.3rem;
+		line-height : 1.1;
+	}
+
+	p {
+		margin    : 0;
+		color     : $c-muted;
+		font-size : 1.05rem;
+	}
 }
 
 .hasard .hasard-games {
 	display               : grid;
-	grid-template-columns : repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
-	gap                   : 1.25rem;
-	// plus large que le bandeau des loteries : les cartes débordent de chaque côté
-	width                 : min(68rem, 100%);
-	margin-top            : 2.25rem;
+	grid-template-columns : repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+	gap                   : 1rem;
+	width                 : 100%;
 	text-align            : left;
 }
 
 // Une carte par jeu : icône à gauche, nom, phrase et étiquettes
 .hasard .hasard-game {
+	@include casino-panel;
 	display         : flex;
 	align-items     : center;
-	gap             : 1.5rem;
-	padding         : 1.25rem 1.5rem;
-	border          : 3px solid #f9fafb;
-	border-radius   : 12px;
-	background      : #02061735;
-	color           : #f9fafb;
+	gap             : 1.1rem;
+	box-sizing      : border-box;
+	min-width       : 0;
+	padding         : 1rem 1.1rem;
+	color           : $c-text;
 	text-decoration : none;
-	transition      : border-color 0.15s ease, transform 0.15s ease;
+	transition      : border-color 0.15s ease, transform 0.15s ease, background-color 0.15s ease;
 	// carte bouton (roue du jour) : même allure qu'un lien
 	font            : inherit;
 	text-align      : left;
 	cursor          : pointer;
 
-	&:not(.soon):hover {
-		border-color : #fbbf24;
+	&:not(.soon):hover,
+	&:not(.soon):focus-visible {
+		border-color : rgba(251, 191, 36, 0.7);
+		background   : rgba(15, 23, 42, 0.75);
 		transform    : translateY(-2px);
 	}
 
 	&.soon {
 		border-style : dashed;
 		opacity      : 0.55;
+		cursor       : default;
+	}
+
+	// carte sur toute la largeur (roue du jour)
+	&.wide { grid-column : 1 / -1; }
+
+	// roue à lancer : teinte verte
+	&.ready {
+		border-color : rgba(52, 211, 153, 0.55);
+		background   : linear-gradient(100deg, rgba(6, 78, 59, 0.65), $c-panel 70%);
 	}
 }
 
@@ -50,11 +83,11 @@
 	display         : flex;
 	align-items     : center;
 	justify-content : center;
-	width           : 8rem;
-	height          : 8rem;
+	width           : 5.5rem;
+	height          : 5.5rem;
 	overflow        : hidden;
 	border          : 2px dashed rgba(249, 250, 251, 0.35);
-	border-radius   : 12px;
+	border-radius   : 14px;
 
 	&:has(img) { border : none; }
 
@@ -68,47 +101,114 @@
 .hasard .hasard-game-body {
 	display        : flex;
 	flex-direction : column;
-	gap            : 0.2rem;
+	gap            : 0.15rem;
 	min-width      : 0;
 
-	strong { font-size : 2.1rem; }
+	strong {
+		font-size   : 1.6rem;
+		line-height : 1.15;
+	}
 }
 
 .hasard .hasard-game-text {
-	font-size : 1.25rem;
-	opacity   : 0.8;
+	color     : $c-muted;
+	font-size : 1.05rem;
 }
 
 .hasard .hasard-game-tags {
 	display    : flex;
 	flex-wrap  : wrap;
-	gap        : 0.35rem;
+	gap        : 0.3rem;
 	margin-top : 0.35rem;
 }
 
 .hasard .hasard-game-tag {
-	padding       : 0.1rem 0.6rem;
+	padding       : 0.1rem 0.55rem;
 	border-radius : 999px;
-	font-size     : 0.95rem;
+	font-size     : 0.9rem;
+	white-space   : nowrap;
 
 	// fond plein : lisible sur tous les fonds du site
 	&.gain {
-		background : #78350f;
+		background : rgba(120, 53, 15, 0.9);
 		color      : #fde68a;
 	}
 
 	&.live {
-		background : #064e3b;
+		background : rgba(6, 78, 59, 0.9);
 		color      : #6ee7b7;
 	}
 }
 
-// Téléphone : icône plus petite
+// Téléphone : tuiles sur deux colonnes (icône, nom, étiquettes), la phrase seulement sur les cartes larges
 @media (max-width: 640px) {
-	.hasard .hasard-game-icon {
-		width  : 5.5rem;
-		height : 5.5rem;
+	.hasard {
+		gap     : 0.75rem;
+		padding : 0.6rem 0.75rem 1.5rem;
 	}
 
-	.hasard .hasard-game-body strong { font-size : 1.65rem; }
+	.hasard .hasard-head {
+		h1 { font-size : 1.7rem; }
+
+		p { font-size : 0.95rem; }
+	}
+
+	.hasard .hasard-games {
+		grid-template-columns : repeat(2, minmax(0, 1fr));
+		gap                   : 0.6rem;
+	}
+
+	.hasard .hasard-game {
+		flex-direction : column;
+		align-items    : flex-start;
+		gap            : 0.35rem;
+		padding        : 0.6rem 0.7rem 0.65rem;
+		border-radius  : 16px;
+
+		&.wide {
+			flex-direction : row;
+			align-items    : center;
+			gap            : 0.75rem;
+		}
+	}
+
+	.hasard .hasard-game-icon {
+		width         : 2.7rem;
+		height        : 2.7rem;
+		border-radius : 10px;
+	}
+
+	.hasard .hasard-game.wide {
+		padding : 0.55rem 0.7rem;
+
+		.hasard-game-icon {
+			width  : 2.9rem;
+			height : 2.9rem;
+		}
+	}
+
+	.hasard .hasard-game-body {
+		width : 100%;
+
+		strong {
+			overflow      : hidden;
+			font-size     : 1.15rem;
+			text-overflow : ellipsis;
+			white-space   : nowrap;
+		}
+	}
+
+	.hasard .hasard-game:not(.wide) .hasard-game-text { display : none; }
+
+	.hasard .hasard-game.wide .hasard-game-text { font-size : 0.9rem; }
+
+	.hasard .hasard-game-tags { margin-top : 0.2rem; }
+
+	.hasard .hasard-game-tag {
+		max-width     : 100%;
+		box-sizing    : border-box;
+		overflow      : hidden;
+		font-size     : 0.78rem;
+		text-overflow : ellipsis;
+	}
 }

@@ -1,3 +1,5 @@
+@use "../casino" as *;
+
 // ---------- Blackjack : réglages à gauche, table au milieu, dernières mains à droite
 .blackjack {
 	display         : flex;
@@ -35,9 +37,7 @@
 	.bj-side {
 		padding       : 1.5rem;
 		box-sizing    : border-box;
-		border        : 3px solid #f9fafb;
-		border-radius : 12px;
-		background    : #02061735;
+		@include casino-panel;
 	}
 
 	.bj-side { padding : 1.1rem 0.9rem; }

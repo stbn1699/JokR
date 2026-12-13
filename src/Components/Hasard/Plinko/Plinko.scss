@@ -1,3 +1,5 @@
+@use "../casino" as *;
+
 .plinko {
 	display         : flex;
 	justify-content : center;
@@ -35,9 +37,7 @@
 	.plinko-side {
 		padding       : 1.5rem;
 		box-sizing    : border-box;
-		border        : 3px solid #f9fafb;
-		border-radius : 12px;
-		background    : #02061735;
+		@include casino-panel;
 	}
 
 	.plinko-board {

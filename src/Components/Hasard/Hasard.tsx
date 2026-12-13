@@ -107,10 +107,15 @@ export default function Hasard() {
 
     return (
         <main className="hasard">
+            <header className="hasard-head">
+                <h1>Jeux de hasard</h1>
+                <p>Mise tes crédits et tente le gros lot.</p>
+            </header>
+
             <LotteryBanner/>
 
             <div className="hasard-games">
-                <GameCard onClick={() => setWheelOpen(true)} icon="/gameIcons/WHEEL.svg" name="Roue du jour" text="Un lancer gratuit chaque jour" tags={[
+                <GameCard wide ready={!!wheel?.available} onClick={() => setWheelOpen(true)} icon="/gameIcons/WHEEL.svg" name="Roue du jour" text="Un lancer gratuit chaque jour" tags={[
                     {text: "jackpot : 1 000 crédits", kind: "gain"},
                     ...wheel ? [wheel.available ? {text: "à lancer !", kind: "live" as const}
                         : {text: `reviens dans ${untilShort(wheel.nextAt - now)}`, kind: "gain" as const}] : [],
