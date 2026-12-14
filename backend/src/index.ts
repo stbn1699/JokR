@@ -67,6 +67,7 @@ import adminModeRoutes from "./routes/AdminMode.routes.js";
 import maintenanceRoutes from "./routes/Maintenance.routes.js";
 import {blockNewGames} from "./middleware/maintenance.js";
 import {loadAdminModes} from "./services/adminMode.js";
+import {createMovedHandlers, TEST_BADGE} from "./middleware/moved.js";
 
 /*
  * Point d'entrée de l'API backend
@@ -97,6 +98,13 @@ if (config.redirectHosts.size > 0 && config.appUrl) {
 		if (!config.redirectHosts.has(req.hostname.toLowerCase())) return next();
 		res.redirect(301, `${config.appUrl}${req.originalUrl}`);
 	});
+}
+
+// Site déménagé (MOVED_TO) : page « JokR change d'adresse ! » pour tout le monde, sauf l'accès test (voir middleware/moved.ts)
+const moved = config.moved && createMovedHandlers({...config.moved, jwtSecret: config.jwtSecret, apiPrefix: config.apiPrefix});
+if (moved) {
+	app.use(moved.routes);
+	app.use(moved.gate);
 }
 
 app.use(express.json()); // parse le JSON des requêtes
@@ -196,7 +204,8 @@ if (config.staticDir) {
 	const indexHtml = readFileSync(join(staticDir, "index.html"), "utf8");
 	app.get("/{*page}", (req, res) => {
 		res.setHeader("Cache-Control", "no-cache");
-		res.type("html").send(renderPage(indexHtml, req.path, siteOrigin(req), req.query));
+		const html = renderPage(indexHtml, req.path, siteOrigin(req), req.query);
+		res.type("html").send(moved ? html.replace("</body>", `${TEST_BADGE}</body>`) : html);
 	});
 }
 
@@ -242,7 +251,8 @@ startSeasonScheduler(new SeasonsRepository(createDb(pool)));
 // Notifications en direct : les onglets ouverts sont prévenus dès qu'une notification arrive
 const stopNotificationStream = startNotificationStream(pool);
 // Notifications push : envoie aux appareils abonnés ce qui arrive dans la cloche (si les clés sont configurées)
-if (config.push) {
+// (pas sur un serveur déménagé : sa base n'est plus qu'une copie de test, ses notifications iraient aux vrais joueurs)
+if (config.push && !moved) {
 	startPushDispatcher(new PushRepository(createDb(pool)), config.push);
 	// Flamme : rappel à 17 h 30 pour les joueurs qui n'ont pas encore fait de grille
 	startStreakScheduler(new StreakRepository(createDb(pool)));

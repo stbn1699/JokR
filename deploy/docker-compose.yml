@@ -50,4 +50,7 @@ services:
       ADSENSE_CLIENT: ${ADSENSE_CLIENT:-}
       ADSENSE_TEST: ${ADSENSE_TEST:-}
       REDIRECT_HOSTS: ${REDIRECT_HOSTS:-}
+      # Site déménagé : page « JokR change d'adresse ! », sauf accès test (voir .env.example)
+      MOVED_TO: ${MOVED_TO:-}
+      MOVED_TEST_KEY: ${MOVED_TEST_KEY:-}
       TZ: Europe/Paris

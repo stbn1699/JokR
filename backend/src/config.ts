@@ -73,6 +73,17 @@ function adsConfig(): { client: string | null; test: boolean; enabled: boolean }
 const redirectHosts = new Set((process.env.REDIRECT_HOSTS ?? "").split(",").map(h => h.trim().toLowerCase()).filter(Boolean));
 if (redirectHosts.size > 0 && !appUrl) throw new Error("REDIRECT_HOSTS a besoin de APP_URL (ex: https://jokr.example.com)");
 
+// Site déménagé (MOVED_TO, ex: https://jokr.in) : ce serveur ne montre plus qu'une page « JokR change d'adresse ! ».
+// MOVED_TEST_KEY permet d'y rouvrir le vrai site pour tester (commande jokr.test("…") dans la console du navigateur).
+function movedConfig(): { to: string; testKey: string } | undefined {
+    const to = (process.env.MOVED_TO ?? "").replace(/\/+$/, "");
+    if (!to) return undefined;
+    if (!/^https:\/\/[^/]+$/.test(to)) throw new Error("MOVED_TO doit être une adresse https sans chemin (ex: https://jokr.in)");
+    const testKey = process.env.MOVED_TEST_KEY ?? "";
+    if (testKey.length < 16) throw new Error("MOVED_TEST_KEY (au moins 16 caractères) est obligatoire avec MOVED_TO");
+    return {to, testKey};
+}
+
 export const config = {
     port: Number(process.env.PORT ?? 3000),
     // Front servi par le même serveur : pas besoin d'autoriser d'autres origines
@@ -90,4 +101,5 @@ export const config = {
     push: pushConfig(),
     ads: adsConfig(),
     redirectHosts,
+    moved: movedConfig(),
 } as const;
