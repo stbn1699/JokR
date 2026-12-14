@@ -1,0 +1,9 @@
+{
+  "name": "VPS",
+  "host": "debian@203.0.113.10",
+  "dir": "/srv/jokr",
+  "project": "jokr",
+  "service": "app",
+  "docker": "/usr/bin/docker",
+  "build": "remote"
+}

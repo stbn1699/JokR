@@ -115,6 +115,7 @@ pnpm dev               # http://localhost:5173
 | racine     | `pnpm migrate`   | migrations Flyway                       |
 | racine     | `pnpm docker:image` | image Docker exportée dans `jokr-<version>.tar` |
 | racine     | `pnpm deploy:nas` | construit l'image et met à jour le NAS par SSH |
+| racine     | `pnpm deploy:vps` | construit l'image sur le VPS (dernier commit) et met jokr.in à jour |
 | `backend/` | `pnpm dev`       | API avec rechargement automatique       |
 | `backend/` | `pnpm typecheck` | vérification des types de l'API         |
 | `backend/` | `pnpm test`      | tests de l'API (Vitest)                 |
@@ -271,6 +272,41 @@ Statistiques dans le header et la page `/stats`.
 ```sql
 update users set is_admin = true  where username = 'pseudo';  -- ajouter
 update users set is_admin = false where username = 'pseudo';  -- retirer
+```
+
+## Déploiement sur le VPS (jokr.in)
+
+Le VPS (OVHcloud, Debian 13) fait tourner Docker avec deux projets compose, copiés dans [`deploy/vps/`](deploy/vps) :
+
+- `/srv/caddy` : [Caddy](https://caddyserver.com) reçoit tout le trafic web (ports 80 et 443), obtient et renouvelle
+  seul les certificats HTTPS, et renvoie chaque domaine vers son projet. Un site = un fichier dans `sites/`
+  (ex : `sites/jokr.caddy`), puis `sudo docker compose -p caddy exec caddy caddy reload --config /etc/caddy/Caddyfile`.
+- `/srv/jokr` : le site et sa base, comme sur le NAS, avec un `.env` (copie de `deploy/.env.example`).
+  Aucun port n'est ouvert : le site rejoint le réseau Docker partagé `web` sous le nom `jokr-app`, que Caddy utilise.
+
+Le serveur n'accepte que les connexions SSH par clé (pas de mot de passe, pas de `root`), le pare-feu `ufw`
+n'ouvre que SSH, HTTP et HTTPS, `fail2ban` bloque les robots SSH, et les mises à jour de sécurité s'installent seules.
+
+### Mettre à jour (`pnpm deploy:vps`)
+
+```bash
+pnpm deploy:vps
+```
+
+Même déroulé que `pnpm deploy:nas` (fermeture du site, redémarrage du seul conteneur du site, attente de
+`/api/ping`, nettoyage), avec les mêmes options `--yes`, `--skip-build` et `--rollback`. Une différence :
+l'image est **construite sur le VPS**, à partir du **dernier commit** (`git archive HEAD`), sans Docker Desktop.
+Les changements non commités ne partent donc pas : le script prévient s'il y en a.
+
+Réglages : copier `deploy/vps.example.json` en `deploy/vps.json` (ignoré par git), avec `"build": "remote"`.
+`host` peut être un alias de `~/.ssh/config`, par exemple :
+
+```
+Host jokr-vps
+    HostName 57.129.205.16
+    User debian
+    IdentityFile ~/.ssh/id_ed25519_jokr_vps
+    IdentitiesOnly yes
 ```
 
 ## Fonctionnement

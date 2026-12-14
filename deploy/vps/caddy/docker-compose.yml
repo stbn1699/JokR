@@ -1,0 +1,21 @@
+# Caddy : reçoit tout le trafic web (80/443), gère le HTTPS (Let's Encrypt) et renvoie vers les projets.
+# Un projet = un fichier dans sites/, puis : docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./sites:/etc/caddy/sites:ro
+      - ./data:/data
+      - ./config:/config
+    networks:
+      - web
+
+networks:
+  web:
+    external: true

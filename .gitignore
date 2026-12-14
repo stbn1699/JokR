@@ -32,6 +32,7 @@ jokr-*.tar
 deploy/.env
 deploy/data
 deploy/nas.json
+deploy/vps.json
 
 # Page itch.io : images et zip générés (voir itch/theme/theme-images.html), trop lourds pour le dépôt
 itch/**/*.png

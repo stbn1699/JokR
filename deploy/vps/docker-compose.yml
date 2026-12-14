@@ -1,0 +1,57 @@
+# Projet JokR sur le VPS (jokr.in), dans /srv/jokr avec le fichier .env rempli (copie de .env.example).
+# Pas de port ouvert : Caddy (/srv/caddy, voir deploy/vps/caddy) reçoit le trafic HTTPS
+# et l'envoie au site par le réseau Docker partagé « web », sous le nom jokr-app.
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jokr
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?à définir dans .env}
+      POSTGRES_DB: jokr
+    volumes:
+      - ./data/postgres:/var/lib/postgresql
+    healthcheck:
+      # Par le réseau (127.0.0.1) : pendant l'initialisation, Postgres n'écoute que sur son socket local
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U jokr -d jokr"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    image: jokr:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      default:
+      web:
+        aliases: [jokr-app]
+    environment:
+      PGHOST: db
+      PGPORT: 5432
+      PGUSER: jokr
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: jokr
+      JWT_SECRET: ${JWT_SECRET:?à définir dans .env}
+      SALTROUNDS: ${SALTROUNDS:-12}
+      # Caddy est le seul proxy devant le site
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      APP_URL: ${APP_URL:?à définir dans .env}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      ADSENSE_CLIENT: ${ADSENSE_CLIENT:-}
+      ADSENSE_TEST: ${ADSENSE_TEST:-}
+      REDIRECT_HOSTS: ${REDIRECT_HOSTS:-}
+      TZ: Europe/Paris
+
+networks:
+  web:
+    external: true

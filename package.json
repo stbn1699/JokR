@@ -13,7 +13,8 @@
     "test": "vitest run --dir src",
     "test:all": "pnpm test && pnpm --filter backend test",
     "docker:image": "node scripts/docker-image.mjs",
-    "deploy:nas": "node scripts/deploy-nas.mjs"
+    "deploy:nas": "node scripts/deploy.mjs nas",
+    "deploy:vps": "node scripts/deploy.mjs vps"
   },
   "dependencies": {
     "react": "^19.3.1",

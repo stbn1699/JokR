@@ -1,4 +1,4 @@
-// Construction de l'image Docker de JokR, partagée par docker-image.mjs (export .tar) et deploy-nas.mjs (envoi au NAS).
+// Construction de l'image Docker de JokR, partagée par docker-image.mjs (export .tar) et deploy.mjs (envoi au NAS ou au VPS).
 // L'image porte deux tags : jokr:<version>, pour savoir quelle version tourne, et jokr:latest, celui du docker-compose.yml.
 import {execFileSync, spawn} from "node:child_process";
 import {existsSync, readFileSync} from "node:fs";

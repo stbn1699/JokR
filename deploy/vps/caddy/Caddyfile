@@ -1,0 +1,2 @@
+# Réglages communs, puis un fichier par site dans sites/
+import sites/*.caddy

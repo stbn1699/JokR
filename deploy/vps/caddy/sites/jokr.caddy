@@ -1,0 +1,8 @@
+jokr.in {
+	encode zstd gzip
+	reverse_proxy jokr-app:3000
+}
+
+www.jokr.in {
+	redir https://jokr.in{uri} permanent
+}
