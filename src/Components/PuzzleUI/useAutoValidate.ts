@@ -1,4 +1,5 @@
 import {useEffect, useRef} from "react";
+import {sound} from "../../Services/sound.ts";
 
 export const GRID_HAS_ERRORS = "La grille est remplie mais un coup enfreint une règle.";
 
@@ -45,6 +46,7 @@ export function useAutoValidate({filledKey, playing, hasErrors, submit, setNotic
         lastKeyRef.current = filledKey;
         if (hasErrors) {
             noticeRef.current(GRID_HAS_ERRORS);
+            sound.game("error");
             return;
         }
         busyRef.current = true;

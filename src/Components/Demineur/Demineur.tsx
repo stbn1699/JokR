@@ -27,6 +27,7 @@ import {coveredShape} from "./coveredShape.ts";
 import {useLessonCoach} from "../Lessons/useLessonCoach.tsx";
 import LessonSpots from "../Lessons/LessonSpots.tsx";
 import {DEMINEUR_LESSONS} from "../Lessons/demineurLessons.ts";
+import {sound} from "../../Services/sound.ts";
 
 const CODE = "DEMINEUR";
 // Défi du jour : temps ajouté par une mine (le serveur fait foi)
@@ -134,6 +135,7 @@ export default function Demineur({daily = false, replayDate, challengeId, level,
                     next.delete(outcome.cell);
                     return next;
                 });
+                sound.game("boom");
                 flow.penalty(outcome.penaltyMs);
                 flow.setNotice(challenge.lesson
                     ? "Boum ! C'était une mine : elle reste marquée, continue."
@@ -144,12 +146,14 @@ export default function Demineur({daily = false, replayDate, challengeId, level,
             if (outcome.kind === "exploded") {
                 gameId.current = null;
                 clearSavedGame(challenge.saveKey);
+                sound.game("boom");
                 flow.stop();
                 const {startedAt} = flow.clock;
                 setLost({cell: outcome.cell, mines: new Set(outcome.mines), durationMs: startedAt === null ? 0 : Date.now() - startedAt});
                 window.setTimeout(() => setShowLost(true), LOST_POPUP_DELAY_MS);
                 return;
             }
+            sound.game("reveal", outcome.cells.length);
             setRevealed(previous => {
                 const next = new Map(previous);
                 for (const [cell, count] of outcome.cells) next.set(cell, count);
@@ -170,6 +174,7 @@ export default function Demineur({daily = false, replayDate, challengeId, level,
 
     const toggleFlag = (cell: number) => {
         if (revealed.has(cell) || blown.has(cell)) return;
+        sound.game(flags.has(cell) ? "unflag" : "flag");
         setFlags(previous => {
             const next = new Set(previous);
             if (!next.delete(cell)) next.add(cell);

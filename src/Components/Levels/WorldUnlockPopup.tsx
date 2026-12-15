@@ -46,7 +46,7 @@ export default function WorldUnlockPopup({world, count, onClose}: Props) {
     }, [onClose]);
 
     return (
-        <div className="modal-overlay success-overlay world-unlock-overlay" role="dialog" aria-modal="true" aria-labelledby="world-unlock-title">
+        <div className="modal-overlay success-overlay world-unlock-overlay" role="dialog" aria-modal="true" data-open-sound="levelUp" aria-labelledby="world-unlock-title">
             <div className="modal success-modal world-unlock"
                  style={{"--w-accent": to.accent, "--w-ink": to.ink, "--w-old": from.accent} as CSSProperties}>
                 <p className="world-unlock-kicker">Monde {world} terminé · {from.name}</p>

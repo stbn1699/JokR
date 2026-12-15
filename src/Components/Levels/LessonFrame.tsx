@@ -34,7 +34,7 @@ export function LessonDonePopup({gameCode, playName, level, tutorial, xp, tutori
     const map = `/niveaux/${gameCode}`;
     const last = tutorial !== null && level >= tutorial;
     return (
-        <div className="modal-overlay success-overlay" role="dialog" aria-modal="true" aria-labelledby="lesson-done">
+        <div className="modal-overlay success-overlay" role="dialog" aria-modal="true" data-open-sound="victory" aria-labelledby="lesson-done">
             <div className="modal success-modal lesson-done">
                 {tutorialDone ? (
                     <>

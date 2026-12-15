@@ -11,6 +11,7 @@ import WordGameShell from "./WordGameShell.tsx";
 import WordSettingsPopup from "./WordSettingsPopup.tsx";
 import {useLessonCoach} from "../Lessons/useLessonCoach.tsx";
 import {ECHELLE_LESSONS} from "../Lessons/wordLessons.ts";
+import {sound} from "../../Services/sound.ts";
 
 const CODE = "ECHELLE";
 
@@ -90,6 +91,7 @@ export default function Echelle({daily = false, replayDate, challengeId, level, 
     };
 
     const refuse = (message: string) => {
+        sound.game("invalid");
         flow.setNotice(message);
         setShake(s => s + 1);
     };
@@ -110,6 +112,7 @@ export default function Echelle({daily = false, replayDate, challengeId, level, 
             setPath(nextPath);
             setUndone([]);
             setCurrent("");
+            sound.game("valid");
             if (word === puzzle.target) {
                 await flow.submit(async () => {
                     try {

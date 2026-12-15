@@ -8,6 +8,7 @@
  * (rewardFx.hold) le temps que la roue tourne, puis les particules partent vers le header à « Récupérer ».
  */
 
+import {sound} from "../../../Services/sound.ts";
 import "../../SuccessPopup/SuccessPopup.scss";
 import "./DailyWheel.scss";
 import {useEffect, useRef, useState} from "react";
@@ -126,10 +127,14 @@ export default function DailyWheel({available, today, nextAt, onSpun, onClose}: 
             // plusieurs tours, puis la case tirée sous la flèche, un peu décalée du centre pour faire vrai
             const jitter = (Math.random() - 0.5) * SLICE * 0.7;
             setRotation(r => Math.ceil(r / 360) * 360 + 360 * 6 + angleOf(spun.segment) + jitter);
+            // un « tac » à chaque case qui passe sous la flèche, de plus en plus espacés (la roue ralentit)
+            const ticks = Math.round((360 * 6.5) / SLICE);
+            for (let i = 1; i <= ticks; i++) window.setTimeout(() => sound.game("wheelTick"), SPIN_MS * 0.85 * (1 - Math.cbrt(1 - i / ticks)));
             void auth.refresh();
             window.setTimeout(() => {
                 setResult(spun);
                 setPhase("done");
+                sound.game(WHEEL_SEGMENTS[spun.segment]!.jackpot ? "bigWin" : "win", 2);
                 onSpun(spun.segment, spun.available);
                 if (WHEEL_SEGMENTS[spun.segment]!.jackpot) confetti();
             }, SPIN_MS);

@@ -9,6 +9,7 @@
  *   ce qu'on vient de gagner est résumé en haut
  */
 
+import {sound} from "../../Services/sound.ts";
 import "./SeasonPage.scss";
 import {type CSSProperties, type ReactNode, useEffect, useRef, useState} from "react";
 import {Link} from "react-router-dom";
@@ -197,6 +198,7 @@ export default function SeasonPage() {
         setClaiming(level ?? "all");
         try {
             const result = await seasonService.claim(level);
+            sound.game("claim");
             setData(result);
             setGranted(result.rewards);
             window.dispatchEvent(new Event(SEASON_CLAIMED_EVENT));

@@ -44,11 +44,11 @@ export default function GameToolbar(props: GameToolbarProps) {
             <GameTimer clock={props.clock}/>
 
             <div className="game-toolbar-buttons">
-                <button type="button" disabled={!props.canUndo} onMouseDown={keepGridFocus} onClick={props.onUndo}
+                <button type="button" data-sound="off" disabled={!props.canUndo} onMouseDown={keepGridFocus} onClick={props.onUndo}
                         aria-label="Annuler">
                     <FaUndo aria-hidden/>
                 </button>
-                <button type="button" disabled={!props.canRedo} onMouseDown={keepGridFocus} onClick={props.onRedo}
+                <button type="button" data-sound="off" disabled={!props.canRedo} onMouseDown={keepGridFocus} onClick={props.onRedo}
                         aria-label="Rétablir">
                     <FaRedo aria-hidden/>
                 </button>

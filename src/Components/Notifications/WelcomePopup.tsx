@@ -42,7 +42,7 @@ export default function WelcomePopup({credits, onClose}: WelcomePopupProps) {
     };
 
     return (
-        <div className="modal-overlay success-overlay" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+        <div className="modal-overlay success-overlay" role="dialog" aria-modal="true" data-open-sound="reward" aria-labelledby="welcome-title">
             <div className="modal success-modal daily-reward welcome">
                 <FaGift className="welcome-gift" aria-hidden/>
                 <h2 id="welcome-title">Bienvenue{auth.username ? `, ${auth.username}` : ""} !</h2>

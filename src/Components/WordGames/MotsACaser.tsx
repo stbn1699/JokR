@@ -13,6 +13,7 @@ import WordGameShell from "./WordGameShell.tsx";
 import WordSettingsPopup from "./WordSettingsPopup.tsx";
 import {lessonClass, useLessonCoach} from "../Lessons/useLessonCoach.tsx";
 import {MOTS_A_CASER_LESSONS} from "../Lessons/wordLessons.ts";
+import {sound} from "../../Services/sound.ts";
 
 const CODE = "MOTSACASER";
 const ARROWS: Record<string, [number, number]> = {ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1]};
@@ -97,6 +98,15 @@ export default function MotsACaser({daily = false, replayDate, challengeId, leve
         }
         return {placedWords: placed, placedCells: good, wrongCells: wrong};
     }, [puzzle, slots, letters]);
+
+    // Mot casé : petit air ; emplacement rempli avec un mot faux : son d'erreur
+    const placedSizes = useRef({words: 0, wrong: 0});
+    useEffect(() => {
+        const before = placedSizes.current;
+        if (placedWords.size === before.words + 1) sound.game("found");
+        else if (placedWords.size <= before.words && wrongCells.size > before.wrong) sound.game("invalid");
+        placedSizes.current = {words: placedWords.size, wrong: wrongCells.size};
+    }, [placedWords, wrongCells]);
 
     const wordGroups = useMemo(() => {
         const groups = new Map<number, string[]>();

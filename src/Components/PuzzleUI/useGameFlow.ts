@@ -1,4 +1,5 @@
 import {useState} from "react";
+import {sound, useSoundScene} from "../../Services/sound.ts";
 import {useAuth} from "../../Context/authContext.ts";
 import type {Progress} from "../SuccessPopup/SuccessPopup.tsx";
 import type {WinResult} from "../../Models/gameResult.model.ts";
@@ -56,6 +57,8 @@ export function useGameFlow(gameCode: string, challenge = false) {
     // la grille validée, voir Services/maintenance.ts) ; elle continue pendant la validation
     const playingSince = clock.startedAt !== null && victory === null && !showSettings ? clock.startedAt : null;
     useActivity({page: "puzzle", gameCode, challenge, startedAt: playingSince});
+    // Sons du jeu (kit du jeu, même sur une page dont l'adresse ne le dit pas : niveau de saison, défi d'ami)
+    useSoundScene(gameCode);
 
     const generate = async (run: () => Promise<string | null>) => {
         setShowSettings(false);
@@ -63,8 +66,13 @@ export function useGameFlow(gameCode: string, challenge = false) {
         setNotice(null);
         setClock({startedAt: null, finalMs: null});
         const error = await run();
-        if (error) setNotice(error);
-        else setClock({startedAt: Date.now(), finalMs: null});
+        if (error) {
+            setNotice(error);
+            sound.game("error");
+        } else {
+            setClock({startedAt: Date.now(), finalMs: null});
+            sound.game("start");
+        }
     };
 
     const resume = (elapsedMs: number) => {
@@ -98,6 +106,7 @@ export function useGameFlow(gameCode: string, challenge = false) {
         if (!outcome.ok) {
             unfreeze();
             setNotice(outcome.message);
+            sound.game("error");
             return;
         }
 
@@ -124,10 +133,16 @@ export function useGameFlow(gameCode: string, challenge = false) {
     };
 
     // Temps de pénalité (ex. mine du Démineur au défi du jour) : le chrono avance d'un coup
-    const penalty = (ms: number) => setClock(c => (c.startedAt !== null && c.finalMs === null ? {...c, startedAt: c.startedAt - ms} : c));
+    const penalty = (ms: number) => {
+        sound.game("error");
+        setClock(c => (c.startedAt !== null && c.finalMs === null ? {...c, startedAt: c.startedAt - ms} : c));
+    };
 
     // Partie perdue (ex. mine du Démineur) : le chrono s'arrête, pas de victoire
-    const stop = () => setClock(c => (c.startedAt !== null && c.finalMs === null ? {...c, finalMs: Math.max(0, Date.now() - c.startedAt)} : c));
+    const stop = () => {
+        sound.game("lose");
+        setClock(c => (c.startedAt !== null && c.finalMs === null ? {...c, finalMs: Math.max(0, Date.now() - c.startedAt)} : c));
+    };
 
     const newGame = () => {
         setVictory(null);

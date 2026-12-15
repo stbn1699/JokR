@@ -15,6 +15,7 @@ import App from "./App.tsx";
 import {AuthProvider} from "./Context/AuthProvider.tsx";
 import "./index.css";
 import {captureVisitSource} from "./Services/visitSource.ts";
+import {installUiSounds} from "./Services/sound.ts";
 
 // Page « Mise à jour en cours » gardée par le navigateur (voir public/sw.js) ; pas en développement
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
@@ -25,6 +26,9 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
 
 // Arrivé depuis une page qui intègre JokR (ex. itch.io, ?source=itch) : gardé pour la visite, retiré de l'adresse
 captureVisitSource();
+
+// Sons de l'interface : clics, cases, curseurs, fenêtres (voir Services/sound.ts)
+installUiSounds();
 
 // Récupère l'élément HTML racine où React va s'injecter
 const container = document.getElementById("root")!;

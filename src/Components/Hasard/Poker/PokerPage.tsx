@@ -10,6 +10,7 @@
  * Réglages à gauche, table au milieu (tableau des gains et cartes), dernières mains à droite.
  */
 
+import {playPayout, sound} from "../../../Services/sound.ts";
 import "./Poker.scss";
 import {useEffect, useState} from "react";
 import {Link, Navigate} from "react-router-dom";
@@ -95,7 +96,11 @@ export default function PokerPage() {
         else if (phase === "backs") timer = window.setTimeout(() => setPhase("reveal"), BACKS_MS);
         else if (phase === "reveal") {
             timer = window.setTimeout(() => {
-                if (flipped < toReplace) return setFlipped(f => f + 1);
+                if (flipped < toReplace) {
+                    sound.game("card");
+                    return setFlipped(f => f + 1);
+                }
+                playPayout(hand.payout ?? 0, hand.bet);
                 setPhase("done");
                 if (pendingCredits !== null) setCredits(pendingCredits);
                 setPendingCredits(null);
@@ -115,6 +120,7 @@ export default function PokerPage() {
         setError(null);
         try {
             const r = await casinoService.pokerDeal(bet);
+            [0, 1, 2, 3, 4].forEach(i => window.setTimeout(() => sound.game("card"), i * 70));
             setHand(r.hand);
             setBefore(null);
             setHeld(NONE);
@@ -149,6 +155,7 @@ export default function PokerPage() {
 
     const toggle = (i: number) => {
         if (!holding || sending) return;
+        sound.game(held[i] ? "drawMiss" : "chip");
         setHeld(h => h.map((v, j) => j === i ? !v : v));
     };
 

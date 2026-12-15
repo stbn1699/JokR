@@ -1,4 +1,5 @@
 import {useEffect, useState} from "react";
+import {sound} from "../../Services/sound.ts";
 
 // Un coup joué : la case `index` est passée de `before` à `after`
 export type Move<V> = { index: number; before: V; after: V };
@@ -22,6 +23,7 @@ export function useMoveHistory<V>() {
     const undo = (): Move<V> | null => {
         const move = history.past[history.past.length - 1];
         if (!move) return null;
+        sound.game("undo");
         setHistory({past: history.past.slice(0, -1), future: [...history.future, move]});
         return move;
     };
@@ -29,6 +31,7 @@ export function useMoveHistory<V>() {
     const redo = (): Move<V> | null => {
         const move = history.future[history.future.length - 1];
         if (!move) return null;
+        sound.game("redo");
         setHistory({past: [...history.past, move], future: history.future.slice(0, -1)});
         return move;
     };

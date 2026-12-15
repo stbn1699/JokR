@@ -16,6 +16,7 @@
  * Remise de la boutique (amélioration) : les prix des cosmétiques affichés sont ceux du joueur.
  */
 
+import {sound} from "../../Services/sound.ts";
 import "./Shop.scss";
 import {useEffect, useState} from "react";
 import {Link, useParams, useSearchParams} from "react-router-dom";
@@ -417,6 +418,7 @@ function CategoryView({category, preselect, filter, setFilter, isOwned, isWorn, 
 
     const buy = (item: Item) => run(async () => {
         auth.setCredits(await shopService.buy(item.id));
+        sound.game("buy");
         onBought(item.id);
     });
 
@@ -594,6 +596,7 @@ function PatternsView({category, preselect, filter, setFilter, isOwned, ownsId, 
             auth.setCredits(await shopService.buy(id));
             onBought(id);
         }
+        sound.game("buy");
     });
 
     const use = () => run(async () => {

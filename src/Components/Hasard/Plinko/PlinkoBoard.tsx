@@ -8,6 +8,7 @@
  * son angle suit le chemin parcouru de côté (distance / rayon), comme une vraie bille.
  */
 
+import {sound} from "../../../Services/sound.ts";
 import {forwardRef, useEffect, useImperativeHandle, useRef} from "react";
 import {DEFAULT_BALL_FILE} from "../../../Services/plinkoBalls.ts";
 import {
@@ -35,7 +36,8 @@ export type PlinkoBoardHandle = {
     clearGhosts: () => void;
 };
 
-type Ball = { drop: PlinkoDrop; start: number; onLand?: () => void; landed: boolean; ghost: boolean; image: string; angles: number[]; ring?: boolean };
+// heard : nombre de clous déjà entendus
+type Ball = { drop: PlinkoDrop; start: number; onLand?: () => void; landed: boolean; ghost: boolean; image: string; angles: number[]; ring?: boolean; heard?: number };
 
 const FRIEND_RING = "#3b82f6";
 
@@ -127,6 +129,11 @@ const PlinkoBoard = forwardRef<PlinkoBoardHandle, { risk: PlinkoRisk }>(function
                 for (const hit of ball.drop.hits) {
                     if (hit.frame <= frame && hit.frame > frame - 2) pegLit.current.set(hit.peg, now);
                 }
+                // chaque clou touché tinte (une fois)
+                const hits = ball.drop.hits;
+                let heard = ball.heard ?? 0;
+                while (heard < hits.length && hits[heard]!.frame <= frame) sound.game("ball", hits[heard++]!.peg);
+                ball.heard = heard;
             }
             if (!ball.landed && frame >= ball.drop.frames.length - 1) {
                 ball.landed = true;

@@ -1,3 +1,4 @@
+import {sound, useCountdownTicks} from "../../Services/sound.ts";
 import "./QuizzHub.scss";
 import {type CSSProperties, type ReactNode, useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {Link, useNavigate, useParams} from "react-router-dom";
@@ -320,8 +321,20 @@ function Game({room, serverNow, offline}: { room: RoomView; serverNow: () => num
     const theme = question ? topicMap.get(question.topic) : undefined;
     const players = room.members.filter(m => m.playing).sort((a, b) => (game.scores[b.id] ?? 0) - (game.scores[a.id] ?? 0));
 
+    // Sons : tic-tac des dernières secondes, puis bonne ou mauvaise réponse à la révélation
+    const answeringNow = game.stage === "answer";
+    useCountdownTicks(answeringNow ? Math.max(0, game.stageEnd - t) : 0, answeringNow && playing);
+    const revealedRound = game.stage === "reveal" ? game.round : null;
+    useEffect(() => {
+        if (revealedRound === null || !playing || !question) return;
+        sound.game(mine === null ? "timeUp" : mine === question.correct ? "correct" : "wrong");
+        // seulement à l'arrivée de la révélation
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [revealedRound]);
+
     const choose = (index: number) => {
         if (!playing || mine !== null || game.stage !== "answer") return;
+        sound.game("select", index);
         setPicked({round: game.round, index});
         setError(null);
         quizzService.roomAction(room.code, "answer", {round: game.round, index, ms: Math.max(0, Math.round(serverNow() - game.stageStart))})
@@ -366,7 +379,7 @@ function Game({room, serverNow, offline}: { room: RoomView; serverNow: () => num
                                 : mine === i ? "picked" : "";
                             const who = revealed ? players.filter(m => game.picks?.[m.id]?.index === i) : [];
                             return (
-                                <button key={i} type="button" className={`qz-answer ${state}`} disabled={!answering || !playing || mine !== null}
+                                <button key={i} type="button" data-sound="off" className={`qz-answer ${state}`} disabled={!answering || !playing || mine !== null}
                                         onClick={() => choose(i)}>
                                     {text}
                                     {who.length > 0 && <span className="qz-who">{who.slice(0, 6).map(m =>

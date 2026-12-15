@@ -1,5 +1,6 @@
+import {sound} from "../../Services/sound.ts";
 import "../Dice/DiceTable3D.scss";
-import {lazy, Suspense, useState} from "react";
+import {lazy, Suspense, useEffect, useState} from "react";
 import {
     YAMS_BONUS, YAMS_BONUS_AT, YAMS_CATEGORIES, YAMS_ROLLS, YAMS_UPPER, type YamsCategory, yamsPoints, type YamsState,
     yamsTotal, yamsUpper,
@@ -41,6 +42,11 @@ export default function YamsBoard({state, onPlay, small = false, players, you, r
     // dernier lancer fini de rouler (les dés sont arrêtés)
     const [settled, setSettled] = useState<number | null>(null);
     const rolling = !!state.throw && state.throw.id !== settled;
+    // un nouveau lancer : les dés roulent
+    const throwId = state.throw?.id ?? null;
+    useEffect(() => {
+        if (throwId !== null && !small) sound.game("dice");
+    }, [throwId, small]);
     const rolled = state.rollsLeft < YAMS_ROLLS;
     const canKeep = !!onPlay && rolled && state.rollsLeft > 0 && !rolling;
     const canScore = !!onPlay && rolled && !rolling;

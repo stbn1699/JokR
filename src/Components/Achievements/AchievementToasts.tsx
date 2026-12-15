@@ -14,6 +14,7 @@ import {useAuth} from "../../Context/authContext.ts";
 import {ACHIEVEMENTS_CHECK_EVENT, achievementsService} from "../../Services/achievements.service.ts";
 import {achievement, ACHIEVEMENT_TIER_NAMES} from "../../../backend/src/utils/achievements.ts";
 import {formatCredits} from "../../Services/credits.ts";
+import {sound} from "../../Services/sound.ts";
 
 const rewardText = (n: number) => (n >= 10_000 ? formatCredits(n) : n.toLocaleString("fr-FR"));
 
@@ -57,6 +58,7 @@ export default function AchievementToasts() {
             await achievementsService.markSeen(fresh.map(u => u.id));
             const reward = fresh.reduce((n, u) => n + u.reward, 0);
             if (reward > 0) authRef.current.setCredits(authRef.current.account.credits + reward);
+            sound.play("achievement", Math.max(...fresh.map(u => achievement(u.id)!.tier)) - 2);
             const items = fresh.map(u => ({key: `${u.id}-${Date.now()}`, id: u.id, reward: u.reward, leaving: false}));
             setToasts(list => {
                 const room = Math.max(0, MAX_SHOWN - list.length);

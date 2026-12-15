@@ -1,0 +1,315 @@
+import {degree, FX, INSTRUMENTS, type InstrumentName, pick, SCALES, vary, Walker} from "./soundEngine.ts";
+
+/*
+ * Kits de sons : chaque jeu et chaque partie du site a son instrument, sa gamme, sa réverbération et ses effets.
+ *
+ * Un évènement (« move », « error », « win »...) joue d'abord l'effet propre au kit s'il en a un, sinon l'effet
+ * commun (COMMON), fabriqué avec l'instrument et la gamme du kit : un même évènement sonne donc différemment dans
+ * chaque jeu. Les notes suivent une mélodie (Walker) plutôt que de répéter le même son.
+ */
+
+export type GameEvent =
+// tous les jeux
+    | "move" | "select" | "drag" | "key" | "erase" | "undo" | "redo" | "reset" | "start" | "error" | "lose" | "complete"
+    // Démineur
+    | "reveal" | "flag" | "unflag" | "boom"
+    // Mastermind
+    | "peg" | "feedback"
+    // mots
+    | "valid" | "invalid" | "found" | "hit" | "near" | "miss"
+    // Hasard
+    | "chip" | "card" | "spin" | "reelStop" | "ball" | "win" | "bigWin" | "lost" | "drawHit" | "drawMiss" | "wheelTick"
+    // Quizz
+    | "correct" | "wrong" | "tick" | "timeUp" | "streak"
+    // Multijoueur
+    | "drop" | "dice" | "collide" | "pocket" | "cue" | "turn"
+    // pages
+    | "open" | "buy" | "claim" | "unlock";
+
+export type Kit = {
+    // instrument principal et instrument d'accent
+    inst: InstrumentName;
+    accent: InstrumentName;
+    // note de départ (MIDI) et gamme
+    root: number;
+    scale: readonly number[];
+    reverb: number;
+    // instrument des clics de l'interface dans cette partie du site
+    ui: InstrumentName;
+    // fanfare de victoire : instrument de la mélodie et du fond
+    fanfare: { lead: InstrumentName; bed: InstrumentName };
+    fx?: Partial<Record<GameEvent, (k: KitPlayer, arg?: number) => void>>;
+};
+
+export class KitPlayer {
+    readonly walker = new Walker();
+    readonly kit: Kit;
+
+    constructor(kit: Kit) {
+        this.kit = kit;
+    }
+
+    f(d: number, octave = 0) {
+        return degree(this.kit.root + octave * 12, this.kit.scale, d);
+    }
+
+    play(d: number, opts: { at?: number; vel?: number; inst?: InstrumentName; octave?: number; dur?: number } = {}) {
+        INSTRUMENTS[opts.inst ?? this.kit.inst]({f: vary(this.f(d, opts.octave ?? 0), 0.004), at: opts.at, vel: opts.vel ?? 0.8, dur: opts.dur});
+    }
+
+    // Arpège rapide à partir d'un degré
+    arp(degrees: number[], opts: { step?: number; at?: number; vel?: number; inst?: InstrumentName; octave?: number } = {}) {
+        degrees.forEach((d, i) => this.play(d, {...opts, at: (opts.at ?? 0) + i * (opts.step ?? 0.07)}));
+    }
+
+    run(event: GameEvent, arg?: number) {
+        const fn = this.kit.fx?.[event] ?? COMMON[event];
+        fn?.(this, arg);
+    }
+}
+
+// ---------- Effets communs, à la couleur du kit ----------
+
+const COMMON: Record<GameEvent, (k: KitPlayer, arg?: number) => void> = {
+    move: k => k.play(k.walker.next(), {vel: vary(0.75, 0.15)}),
+    // arg : rang du chiffre ou de la couleur choisie
+    select: (k, i = 0) => k.play(i, {vel: 0.6, inst: k.kit.accent}),
+    drag: k => k.play(k.walker.up(), {vel: vary(0.55, 0.15)}),
+    key: k => k.play(k.walker.next(), {vel: 0.45}),
+    erase: k => {
+        k.play(-2, {vel: 0.45, octave: -1});
+        FX.whoosh(false, 0.025);
+    },
+    undo: k => k.arp([2, 0], {step: 0.06, vel: 0.5}),
+    redo: k => k.arp([0, 2], {step: 0.06, vel: 0.5}),
+    reset: k => {
+        k.arp([4, 2, 0, -2], {step: 0.045, vel: 0.45});
+        FX.whoosh(false, 0.04);
+    },
+    start: k => {
+        const base = pick([0, 2, -1]);
+        k.arp([base, base + 2, base + 4, base + 7], {step: 0.075, vel: 0.6, inst: k.kit.accent});
+    },
+    error: k => {
+        // deux notes à un demi-ton : ça frotte
+        k.play(0, {vel: 0.6, octave: -1});
+        INSTRUMENTS[k.kit.inst]({f: k.f(0, -1) * 1.06, at: 0.01, vel: 0.5});
+        FX.buzz(0.03, vary(110, 0.05));
+    },
+    lose: k => {
+        k.arp([4, 3, 2, 0], {step: 0.18, vel: 0.6, octave: -1, inst: k.kit.fanfare.lead});
+        FX.slide(220, 110, 0.7, 0.6, 0.05, "triangle");
+    },
+    // Ligne, zone ou mot complété
+    complete: k => {
+        const base = k.walker.next();
+        k.arp([base, base + 2, base + 4], {step: 0.06, vel: 0.6, inst: k.kit.accent});
+        FX.sparkle(0.15, 3);
+    },
+
+    reveal: (k, n = 1) => {
+        const count = Math.min(10, Math.max(1, n));
+        for (let i = 0; i < count; i++) k.play(k.walker.up(), {at: i * 0.03, vel: 0.5 - i * 0.03});
+    },
+    flag: k => {
+        FX.slide(500, 1300, 0.08, 0, 0.07);
+        k.play(4, {at: 0.05, vel: 0.6, inst: k.kit.accent});
+    },
+    unflag: () => FX.slide(1100, 450, 0.09, 0, 0.06),
+    boom: () => FX.boom(),
+
+    peg: (k, i = 0) => k.play(i, {vel: 0.75, inst: "peg"}),
+    // arg : 10 × bien placés + mal placés
+    feedback: (k, code = 0) => {
+        const good = Math.floor(code / 10), near = code % 10;
+        let t = 0;
+        for (let i = 0; i < good; i++, t += 0.09) k.play(7 + i, {at: t, vel: 0.6, inst: "bell"});
+        for (let i = 0; i < near; i++, t += 0.09) k.play(2 + i, {at: t, vel: 0.5, inst: "wood"});
+        if (good + near === 0) k.play(-3, {vel: 0.4, inst: "wood", octave: -1});
+    },
+
+    valid: k => {
+        k.arp([0, 4, 7], {step: 0.05, vel: 0.6, inst: k.kit.accent});
+        INSTRUMENTS.bell({f: vary(2093, 0.01), at: 0.16, vel: 0.5});
+    },
+    invalid: k => {
+        k.arp([1, 0], {step: 0.08, vel: 0.5, octave: -1});
+        FX.buzz(0.02, 98);
+    },
+    found: k => {
+        const base = pick([0, 2, 4]);
+        k.arp([base, base + 2, base + 4, base + 7], {step: 0.055, vel: 0.65, inst: "celesta"});
+    },
+    hit: (k, i = 0) => k.play(7 + i, {vel: 0.7, inst: "bell"}),
+    near: (k, i = 0) => k.play(2 + i, {vel: 0.6, inst: "marimba"}),
+    miss: () => INSTRUMENTS.wood({f: vary(300, 0.05), vel: 0.4}),
+
+    chip: () => {
+        INSTRUMENTS.clink({f: vary(1000, 0.08), vel: 0.8});
+        if (Math.random() < 0.6) INSTRUMENTS.clink({f: vary(1200, 0.08), at: vary(0.05, 0.3), vel: 0.5});
+    },
+    card: () => INSTRUMENTS.card({f: 1, vel: vary(0.8, 0.15)}),
+    // arg : durée (s)
+    spin: (_k, dur = 1.2) => {
+        FX.rattle(0, dur, 28, 0.05, 2500);
+        FX.whoosh(true, 0.04);
+    },
+    reelStop: (k, i = 0) => {
+        FX.thump(0.18, 0, 220 - i * 25);
+        k.play(i * 2, {vel: 0.5, inst: "wood"});
+    },
+    ball: (_k, i = 0) => INSTRUMENTS.wood({f: vary(1400 + (i % 12) * 60, 0.05), vel: 0.45}),
+    // arg : 1 (petit gain) à 3 (gros gain)
+    win: (k, size = 1) => {
+        const notes = size >= 3 ? [0, 2, 4, 7, 9, 11, 14] : size >= 2 ? [0, 2, 4, 7, 9] : [0, 4, 7];
+        k.arp(notes, {step: 0.07, vel: 0.65, inst: k.kit.accent});
+        for (let i = 0; i < size * 4; i++) INSTRUMENTS.clink({f: vary(1100, 0.15), at: 0.1 + i * 0.07, vel: 0.5});
+        FX.sparkle(0.2, size * 3);
+    },
+    bigWin: k => {
+        COMMON.win(k, 3);
+        k.arp([0, 4, 7, 11], {at: 0.6, step: 0.02, vel: 0.5, inst: k.kit.fanfare.bed, octave: -1});
+    },
+    lost: k => k.arp([2, 0, -2], {step: 0.12, vel: 0.45, octave: -1, inst: "marimba"}),
+    drawHit: k => {
+        k.play(k.walker.up(), {vel: 0.7, inst: "bell"});
+        FX.sparkle(0.05, 2);
+    },
+    drawMiss: k => k.play(k.walker.next(), {vel: 0.4, inst: "marimba", octave: -1}),
+    wheelTick: () => INSTRUMENTS.peg({f: vary(900, 0.05), vel: 0.5}),
+
+    correct: k => {
+        k.arp([0, 4, 7, 12], {step: 0.06, vel: 0.65, inst: k.kit.accent});
+        FX.sparkle(0.2, 3);
+    },
+    wrong: k => {
+        k.arp([0, -1], {step: 0.15, vel: 0.55, octave: -1, inst: k.kit.inst});
+        FX.buzz(0, 92);
+    },
+    tick: (_k, left = 5) => INSTRUMENTS.wood({f: left <= 3 ? 1600 : 1100, vel: left <= 3 ? 0.7 : 0.4}),
+    timeUp: k => {
+        FX.buzz(0, 80);
+        k.play(-5, {vel: 0.6, octave: -1, inst: "brass", dur: 0.5});
+    },
+    // arg : série de bonnes réponses
+    streak: (k, n = 2) => {
+        const top = Math.min(6, n);
+        k.arp(Array.from({length: top}, (_, i) => i * 2), {step: 0.045, vel: 0.55, inst: "celesta"});
+    },
+
+    drop: (_k, row = 0) => {
+        FX.rattle(0, 0.08 + row * 0.03, 60, 0.05, 1800);
+        INSTRUMENTS.stone({f: vary(260, 0.05), at: 0.08 + row * 0.03, vel: 0.8});
+    },
+    dice: () => {
+        FX.rattle(0, 0.45, 26, 0.09, 2200);
+        INSTRUMENTS.wood({f: vary(700, 0.1), at: 0.45, vel: 0.6});
+        INSTRUMENTS.wood({f: vary(550, 0.1), at: 0.52, vel: 0.4});
+    },
+    // arg : force du choc (0 à 1)
+    collide: (_k, force = 0.5) => {
+        INSTRUMENTS.wood({f: vary(2200, 0.06), vel: 0.2 + force * 0.8});
+        INSTRUMENTS.stone({f: vary(1800, 0.05), vel: 0.1 + force * 0.3});
+    },
+    pocket: () => {
+        FX.thump(0.2, 0, 120);
+        FX.rattle(0.05, 0.3, 30, 0.05, 900);
+    },
+    cue: (_k, force = 0.5) => {
+        INSTRUMENTS.wood({f: vary(900, 0.05), vel: 0.3 + force * 0.6});
+        FX.thump(0.05 + force * 0.1, 0, 200);
+    },
+    turn: k => k.arp([0, 4], {step: 0.08, vel: 0.5, inst: "celesta"}),
+
+    open: k => {
+        k.arp([0, 2, 4, 7, 9], {step: 0.05, vel: 0.55, inst: "celesta"});
+        FX.sparkle(0.2, 4);
+    },
+    buy: k => {
+        INSTRUMENTS.bell({f: 2093, vel: 0.5, dur: 1});
+        for (let i = 0; i < 5; i++) INSTRUMENTS.clink({f: vary(1000, 0.1), at: 0.05 + i * 0.05, vel: 0.6});
+        k.play(4, {at: 0.2, vel: 0.5, inst: "marimba"});
+    },
+    claim: k => {
+        k.arp([0, 2, 4, 7, 9, 12], {step: 0.05, vel: 0.6, inst: k.kit.accent});
+        FX.sparkle(0.25, 5);
+    },
+    unlock: k => {
+        FX.slide(400, 1600, 0.3, 0, 0.05);
+        k.arp([0, 4, 7], {at: 0.25, step: 0.08, vel: 0.6, inst: "bell"});
+    },
+};
+
+// ---------- Kits ----------
+
+const base = (k: Partial<Kit> & Pick<Kit, "inst" | "root" | "scale">): Kit => ({
+    accent: "celesta",
+    reverb: 0.2,
+    ui: "kalimba",
+    fanfare: {lead: k.inst, bed: "pad"},
+    ...k,
+});
+
+export const KITS: Record<string, Kit> = {
+    // Interface : verre et lamelles, gamme pentatonique claire
+    ui: base({inst: "kalimba", accent: "celesta", root: 79, scale: SCALES.majorPenta, reverb: 0.18, fanfare: {lead: "brass", bed: "pad"}}),
+
+    // Chiffres
+    SUDOKU: base({inst: "marimba", accent: "celesta", root: 72, scale: SCALES.majorPenta, ui: "marimba", fanfare: {lead: "marimba", bed: "pad"},
+        fx: {key: (k, n = 1) => k.play(n - 1, {vel: 0.7})}}),
+    BINERO: base({inst: "chip", accent: "chip", root: 76, scale: [0, 7], reverb: 0.08, ui: "chip", fanfare: {lead: "chip", bed: "pad"},
+        fx: {move: k => k.play(Math.random() < 0.5 ? 0 : 1, {vel: 0.7, octave: pick([0, 1])})}}),
+    RIKUDO: base({inst: "kalimba", accent: "bell", root: 69, scale: SCALES.hirajoshi, reverb: 0.3, ui: "kalimba", fanfare: {lead: "kalimba", bed: "pad"}}),
+    TECTONIC: base({inst: "stone", accent: "marimba", root: 57, scale: SCALES.minorPenta, reverb: 0.25, ui: "wood", fanfare: {lead: "marimba", bed: "pad"}}),
+
+    // Grilles
+    GALAXIES: base({inst: "bell", accent: "celesta", root: 74, scale: SCALES.lydian, reverb: 0.55, ui: "celesta", fanfare: {lead: "celesta", bed: "pad"},
+        fx: {move: k => {
+            k.play(k.walker.next(), {vel: 0.55});
+            if (Math.random() < 0.3) INSTRUMENTS.celesta({f: vary(3500, 0.2), at: 0.08, vel: 0.15});
+        }}}),
+    SHIKAKU: base({inst: "paper", accent: "pluck", root: 67, scale: SCALES.majorPenta, reverb: 0.12, ui: "wood", fanfare: {lead: "pluck", bed: "pad"}}),
+    QUEENS: base({inst: "harpsichord", accent: "brass", root: 62, scale: SCALES.dorian, reverb: 0.3, ui: "harpsichord", fanfare: {lead: "brass", bed: "harpsichord"}}),
+    TRACE: base({inst: "flute", accent: "celesta", root: 74, scale: SCALES.majorPenta, reverb: 0.4, ui: "kalimba", fanfare: {lead: "flute", bed: "pad"},
+        fx: {drag: k => k.play(k.walker.up(), {vel: 0.45, dur: 0.18})}}),
+    COLORIA: base({inst: "drop", accent: "bubble", root: 72, scale: SCALES.majorPenta, reverb: 0.35, ui: "bubble", fanfare: {lead: "celesta", bed: "pad"}}),
+    TUYAUX: base({inst: "bubble", accent: "drop", root: 60, scale: SCALES.blues, reverb: 0.3, ui: "peg", fanfare: {lead: "brass", bed: "pad"},
+        fx: {move: k => {
+            INSTRUMENTS.stone({f: vary(1400, 0.1), vel: 0.35});
+            k.play(k.walker.next(), {at: 0.03, vel: 0.5});
+        }}}),
+    LIENS: base({inst: "pluck", accent: "kalimba", root: 64, scale: SCALES.majorPenta, reverb: 0.25, ui: "pluck", fanfare: {lead: "pluck", bed: "pad"}}),
+    BOUCHON: base({inst: "wood", accent: "marimba", root: 60, scale: SCALES.majorPenta, reverb: 0.12, ui: "wood", fanfare: {lead: "brass", bed: "marimba"},
+        fx: {move: k => {
+            FX.whoosh(true, 0.025);
+            k.play(k.walker.next(), {at: 0.04, vel: 0.7});
+        }}}),
+    PATURAGES: base({inst: "marimba", accent: "flute", root: 67, scale: SCALES.major, reverb: 0.35, ui: "wood", fanfare: {lead: "flute", bed: "pad"},
+        fx: {move: k => {
+            k.play(k.walker.next(), {vel: 0.7, inst: Math.random() < 0.8 ? "marimba" : "wood"});
+        }}}),
+    BOUCLE: base({inst: "pluck", accent: "celesta", root: 69, scale: SCALES.lydian, reverb: 0.4, ui: "kalimba", fanfare: {lead: "celesta", bed: "pad"}}),
+    DEMINEUR: base({inst: "wood", accent: "chip", root: 72, scale: SCALES.minorPenta, reverb: 0.1, ui: "wood", fanfare: {lead: "chip", bed: "pad"}}),
+    MASTERMIND: base({inst: "peg", accent: "bell", root: 67, scale: SCALES.major, reverb: 0.2, ui: "peg", fanfare: {lead: "bell", bed: "pad"}}),
+
+    // Mots : machine à écrire
+    DEVIMOT: base({inst: "typewriter", accent: "bell", root: 72, scale: SCALES.majorPenta, reverb: 0.1, ui: "typewriter", fanfare: {lead: "celesta", bed: "pad"}}),
+    ECHELLE: base({inst: "typewriter", accent: "marimba", root: 67, scale: SCALES.major, reverb: 0.15, ui: "typewriter", fanfare: {lead: "marimba", bed: "pad"},
+        fx: {valid: k => k.arp([k.walker.up(), k.walker.up() + 2], {step: 0.06, vel: 0.6, inst: "marimba"})}}),
+    MOTSMELES: base({inst: "paper", accent: "celesta", root: 74, scale: SCALES.majorPenta, reverb: 0.2, ui: "paper", fanfare: {lead: "celesta", bed: "pad"}}),
+    MOTSACASER: base({inst: "typewriter", accent: "kalimba", root: 69, scale: SCALES.majorPenta, reverb: 0.15, ui: "wood", fanfare: {lead: "kalimba", bed: "pad"}}),
+
+    // Parties du site
+    casino: base({inst: "clink", accent: "bell", root: 72, scale: SCALES.major, reverb: 0.25, ui: "clink", fanfare: {lead: "brass", bed: "pad"}}),
+    quizz: base({inst: "bell", accent: "celesta", root: 72, scale: SCALES.majorPenta, reverb: 0.25, ui: "chip", fanfare: {lead: "brass", bed: "pad"}}),
+    shop: base({inst: "clink", accent: "bell", root: 76, scale: SCALES.majorPenta, reverb: 0.2, ui: "clink", fanfare: {lead: "bell", bed: "pad"}}),
+    advent: base({inst: "celesta", accent: "bell", root: 76, scale: SCALES.major, reverb: 0.5, ui: "celesta", fanfare: {lead: "celesta", bed: "pad"},
+        fx: {open: k => {
+            FX.rattle(0, 0.5, 22, 0.05, 6000);
+            k.arp([0, 2, 4, 7, 9, 12], {step: 0.06, vel: 0.6, inst: "celesta"});
+        }}}),
+    season: base({inst: "celesta", accent: "bell", root: 74, scale: SCALES.lydian, reverb: 0.55, ui: "celesta", fanfare: {lead: "celesta", bed: "pad"}}),
+    levels: base({inst: "marimba", accent: "flute", root: 67, scale: SCALES.majorPenta, reverb: 0.3, ui: "marimba", fanfare: {lead: "flute", bed: "pad"}}),
+    multi: base({inst: "wood", accent: "kalimba", root: 64, scale: SCALES.majorPenta, reverb: 0.2, ui: "wood", fanfare: {lead: "brass", bed: "pad"}}),
+    social: base({inst: "kalimba", accent: "celesta", root: 74, scale: SCALES.majorPenta, reverb: 0.25, ui: "kalimba"}),
+};

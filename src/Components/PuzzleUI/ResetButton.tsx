@@ -3,6 +3,7 @@ import {createPortal} from "react-dom";
 import {FaEraser} from "react-icons/fa";
 import "../SuccessPopup/SuccessPopup.scss";
 import "./ResetButton.scss";
+import {sound} from "../../Services/sound.ts";
 
 type ResetButtonProps = {
     // Vrai quand il y a quelque chose à effacer (sinon le bouton est grisé)
@@ -34,6 +35,7 @@ export default function ResetButton({enabled, onReset}: ResetButtonProps) {
     const confirm = () => {
         setConfirming(false);
         onReset();
+        sound.game("reset");
     };
 
     return (

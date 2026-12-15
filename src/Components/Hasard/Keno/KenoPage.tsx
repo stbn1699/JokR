@@ -5,6 +5,7 @@
  * Réglages à gauche, grille au milieu, gains et derniers tirages à droite (dessous sur les écrans plus étroits).
  */
 
+import {playPayout, sound} from "../../../Services/sound.ts";
 import "./Keno.scss";
 import {useEffect, useState} from "react";
 import {Link, Navigate} from "react-router-dom";
@@ -55,7 +56,12 @@ export default function KenoPage() {
     useEffect(() => {
         if (!result || shown > result.drawn.length) return;
         const timer = window.setTimeout(() => {
-            if (shown < result.drawn.length) return setShown(s => s + 1);
+            if (shown < result.drawn.length) {
+                const n = result.drawn[shown]!;
+                sound.game(picks.includes(n) ? "drawHit" : "drawMiss");
+                return setShown(s => s + 1);
+            }
+            playPayout(result.payout, bet);
             setShown(s => s + 1);
             setCredits(result.credits);
             setRecent(r => [{id: nextId, picks: picks.length, hits: result.hits, bet, payout: result.payout}, ...r].slice(0, RECENT_SIZE));

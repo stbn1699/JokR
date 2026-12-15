@@ -32,6 +32,7 @@ import RoundDetail from "./RoundDetail.tsx";
 import {useMaintenance} from "../../../Services/maintenance.ts";
 import {useActivity} from "../../../Services/useActivity.ts";
 import {useUpgradeValue} from "../../../Services/upgrades.ts";
+import {playPayout} from "../../../Services/sound.ts";
 
 const POLL_MS = 1000;
 
@@ -146,7 +147,9 @@ export default function RoulettePage() {
         spunRound.current = live.round;
         const round = live.round;
         const elapsed = Date.now() + offset - live.closesAt;
+        const mine = live.players.find(p => p.mine);
         wheel.current?.spin(live.number, () => {
+            if (mine) playPayout(mine.payout ?? 0, mine.bets.reduce((n, b) => n + b.amount, 0));
             setLanded(round);
             setLandedAt(Date.now());
         }, Math.max(0, elapsed));

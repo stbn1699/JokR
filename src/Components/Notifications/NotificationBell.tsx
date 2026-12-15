@@ -25,6 +25,7 @@ import {playerPath} from "../../Services/player.service.ts";
 import Avatar from "../Avatar/Avatar.tsx";
 import {formatDuration} from "../../Services/format.ts";
 import {useNotifications} from "./useNotifications.ts";
+import {sound} from "../../Services/sound.ts";
 import DailyRewardPopup from "./DailyRewardPopup.tsx";
 import WelcomePopup from "./WelcomePopup.tsx";
 import {useAuth} from "../../Context/authContext.ts";
@@ -114,6 +115,7 @@ export default function NotificationBell({enabled}: { enabled: boolean }) {
     // Le toast part tout seul
     useEffect(() => {
         if (!toast) return;
+        sound.play("notify");
         const timer = window.setTimeout(closeToast, TOAST_MS);
         return () => window.clearTimeout(timer);
     }, [toast, closeToast]);

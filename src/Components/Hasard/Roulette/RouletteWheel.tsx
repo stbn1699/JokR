@@ -6,6 +6,7 @@
 
 import {forwardRef, useEffect, useImperativeHandle, useRef} from "react";
 import {ROULETTE_WHEEL, rouletteColor} from "../../../../backend/src/utils/roulette.ts";
+import {sound} from "../../../Services/sound.ts";
 
 export type RouletteWheelHandle = {
     /*
@@ -34,6 +35,8 @@ type Spin = {
     ballTo: number; // à l'arrivée (centre de la case tirée)
     onDone: () => void;
     done: boolean;
+    // case sous la bille au dernier rebond entendu
+    pocket?: number;
 };
 
 const RouletteWheel = forwardRef<RouletteWheelHandle>(function RouletteWheel(_props, ref) {
@@ -62,6 +65,8 @@ const RouletteWheel = forwardRef<RouletteWheelHandle>(function RouletteWheel(_pr
                 ballFrom: from, ballTo: from - delta, onDone, done: false,
             };
             ball.current = null;
+            // la bille roule sur le bord, puis claque de case en case
+            sound.game("spin", Math.max(0.3, (SPIN_MS * BALL_SETTLE * 0.55 - elapsed) / 1000));
         },
     }));
 
@@ -89,6 +94,11 @@ const RouletteWheel = forwardRef<RouletteWheelHandle>(function RouletteWheel(_pr
                 // sur le bord, puis descente vers les cases avec quelques rebonds qui s'amortissent
                 if (tb < 0.55) ballRadius = 0.86;
                 else {
+                    const pocket = Math.floor(((ballRel % TAU) + TAU) % TAU / SEGMENT);
+                    if (tb < 1 && pocket !== s.pocket) {
+                        s.pocket = pocket;
+                        sound.game("ball", pocket);
+                    }
                     const k = (tb - 0.55) / 0.45;
                     const bounce = Math.abs(Math.sin(k * Math.PI * 3)) * (1 - k) * 0.08;
                     ballRadius = 0.86 - (0.86 - 0.62) * Math.min(1, k * 1.4) + bounce;
@@ -96,6 +106,7 @@ const RouletteWheel = forwardRef<RouletteWheelHandle>(function RouletteWheel(_pr
                 if (tb >= 1 && !s.done) {
                     s.done = true;
                     ball.current = {rel: s.ballTo, radius: 0.62};
+                    sound.game("reelStop", 2);
                     s.onDone();
                 }
                 if (t >= 1) spin.current = null;

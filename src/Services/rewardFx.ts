@@ -1,4 +1,5 @@
 import "./rewardFx.scss";
+import {sound} from "./sound.ts";
 
 /*
  * Effets de récompense après une victoire, partagés entre la popup de victoire et le header.
@@ -151,6 +152,7 @@ function burst(from: Element, to: Element, kind: "xp" | "credits", count: number
 
         // Chaque arrivée fait « encaisser » la cible
         anim.onfinish = () => {
+            sound.play(kind === "xp" ? "xp" : "coin");
             dot.remove();
             to.classList.remove("reward-fx-hit");
             void (to as HTMLElement).offsetWidth; // relance l'animation CSS

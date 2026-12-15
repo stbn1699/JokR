@@ -7,6 +7,7 @@
  * Réglages à gauche, table au milieu, dernières mains à droite (dessous sur les écrans plus étroits).
  */
 
+import {playPayout, sound} from "../../../Services/sound.ts";
 import "./Blackjack.scss";
 import {useCallback, useEffect, useState} from "react";
 import {Link, Navigate} from "react-router-dom";
@@ -70,11 +71,15 @@ export default function BlackjackPage() {
     useEffect(() => {
         if (!hand?.finished) return;
         if (revealed < dealerCount) {
-            const timer = window.setTimeout(() => setRevealed(r => r + 1), revealed === 0 ? 0 : REVEAL_MS);
+            const timer = window.setTimeout(() => {
+                sound.game("card");
+                setRevealed(r => r + 1);
+            }, revealed === 0 ? 0 : REVEAL_MS);
             return () => window.clearTimeout(timer);
         }
         if (pendingCredits === null) return;
         const timer = window.setTimeout(() => {
+            playPayout(hand.payout, hand.bet);
             setCredits(pendingCredits);
             setPendingCredits(null);
             setRecent(r => [{bet: hand.bet, payout: hand.payout, outcomes: hand.hands.map(h => h.outcome)}, ...r].slice(0, RECENT_SIZE));
@@ -89,6 +94,7 @@ export default function BlackjackPage() {
         setError(null);
         try {
             const result = await call();
+            sound.game("card");
             setHand(result.hand);
             if (result.hand.finished) {
                 // la carte visible du croupier l'est déjà : on retourne les suivantes

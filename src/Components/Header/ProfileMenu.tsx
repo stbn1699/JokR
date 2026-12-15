@@ -2,6 +2,7 @@
  * Menu de la photo de profil (header) : tout ce qui n'est pas un jeu, rangé derrière l'icône du joueur.
  * - Niveau et XP (le header ne les montre plus sur téléphone)
  * - Mon profil, Succès, Personnaliser (page /personnaliser : fond, bille, jetons, effet de victoire), Nouveautés, Un bug ? Une idée ?
+ * - Paramètres sonores : ouvre la fenêtre des sons (activés, interface, jeux, volumes ; voir Components/SoundSettings)
  * - Code cadeau : ouvre la fenêtre où taper un code cadeau ou promo (voir Components/GiftCode)
  * - Administrateurs : mode admin (Stats a son icône dans le header)
  * - Téléphone (mobileLinks) : en plus, Calendrier de l'avent (pendant l'événement, avec un point sur la photo tant
@@ -12,7 +13,9 @@
 import {useEffect, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 import {Link, useLocation} from "react-router-dom";
-import {FaChartBar, FaCommentDots, FaGift, FaMedal, FaPalette, FaRegCalendarAlt, FaRegNewspaper, FaShoppingBag, FaUser, FaUserShield} from "react-icons/fa";
+import {FaChartBar, FaCommentDots, FaGift, FaMedal, FaPalette, FaRegCalendarAlt, FaRegNewspaper, FaShoppingBag, FaUser, FaUserShield, FaVolumeMute, FaVolumeUp} from "react-icons/fa";
+import {useSoundEnabled} from "../../Services/sound.ts";
+import SoundSettingsDialog from "../SoundSettings/SoundSettingsDialog.tsx";
 import {ADVENT_PATH} from "../../Services/advent.service.ts";
 import Avatar from "../Avatar/Avatar.tsx";
 import {useAuth} from "../../Context/authContext.ts";
@@ -33,6 +36,8 @@ export default function ProfileMenu({level, xp, xpNextLevel, mobileLinks}: Profi
     const [open, setOpen] = useState(false);
     const [switching, setSwitching] = useState(false);
     const [giftOpen, setGiftOpen] = useState(false);
+    const soundOn = useSoundEnabled();
+    const [soundOpen, setSoundOpen] = useState(false);
     const rootRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -101,6 +106,12 @@ export default function ProfileMenu({level, xp, xpNextLevel, mobileLinks}: Profi
                         close();
                         setGiftOpen(true);
                     }}><FaGift aria-hidden/> Code cadeau</button>
+                    <button type="button" role="menuitem" onClick={() => {
+                        close();
+                        setSoundOpen(true);
+                    }}>
+                        {soundOn ? <FaVolumeUp aria-hidden/> : <FaVolumeMute aria-hidden/>} Paramètres sonores
+                    </button>
 
                     {auth.isAdmin && (
                         <>
@@ -116,6 +127,7 @@ export default function ProfileMenu({level, xp, xpNextLevel, mobileLinks}: Profi
             )}
 
             {giftOpen && createPortal(<GiftCodeDialog onClose={() => setGiftOpen(false)}/>, document.body)}
+            {soundOpen && createPortal(<SoundSettingsDialog onClose={() => setSoundOpen(false)}/>, document.body)}
         </div>
     );
 }

@@ -54,7 +54,7 @@ export default function DailyRewardPopup({rewards, onClose}: DailyRewardPopupPro
     };
 
     return (
-        <div className="modal-overlay success-overlay" role="dialog" aria-modal="true" aria-labelledby="daily-reward-title">
+        <div className="modal-overlay success-overlay" role="dialog" aria-modal="true" data-open-sound="reward" aria-labelledby="daily-reward-title">
             <div className="modal success-modal daily-reward">
                 <h2 id="daily-reward-title">Classements des défis</h2>
                 <p className="daily-reward-sub">Ta place finale te rapporte de l'XP !</p>

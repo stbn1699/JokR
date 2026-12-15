@@ -7,7 +7,10 @@
 	display  : flex;
 	gap      : 0.4rem;
 
-	a {
+	a, .app-footer-sound {
+		border          : none;
+		cursor          : pointer;
+		font-family     : inherit;
 		padding         : 0.35rem 0.9rem;
 		border-radius   : 999px;
 		background      : rgba(2, 6, 23, 0.55);

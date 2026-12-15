@@ -10,6 +10,7 @@ import WordSettingsPopup from "./WordSettingsPopup.tsx";
 import {regionColor} from "../PuzzleUI/regionColors.ts";
 import {lessonClass, useLessonCoach} from "../Lessons/useLessonCoach.tsx";
 import {MOTS_MELES_LESSONS} from "../Lessons/wordLessons.ts";
+import {sound} from "../../Services/sound.ts";
 
 const CODE = "MOTSMELES";
 
@@ -149,7 +150,11 @@ export default function MotsMeles({daily = false, replayDate, challengeId, level
         const reversed = text.split("").reverse().join("");
         const word = puzzle.words.find(w => (w === text || w === reversed) && !found.some(f => f.word === w));
         setSelection(null);
-        if (!word) return;
+        if (!word) {
+            if (selection.from !== selection.to) sound.game("miss");
+            return;
+        }
+        sound.game("found");
 
         const next = [...found, {word, from: selection.from, to: selection.to}];
         setFound(next);

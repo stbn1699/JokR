@@ -10,6 +10,7 @@
  * Le décor (sapins, guirlandes, cadeaux) est dans AdventScenery, la neige dans Snowfall.
  */
 
+import {sound} from "../../Services/sound.ts";
 import "../SuccessPopup/SuccessPopup.scss";
 import "./AdventPage.scss";
 import {type CSSProperties, type ReactNode, useEffect, useRef, useState} from "react";
@@ -127,9 +128,11 @@ export default function AdventPage() {
                 void auth.refresh();
                 setStatus(s => s && {...s, opened: [...s.opened.filter(o => o.day !== day), {day, ...result.gift}]});
             }
+            sound.game("open");
             setWon(result);
         } catch (err) {
             rewardFx.release();
+            sound.game("error");
             setError(err instanceof ApiError ? err.message : "La case est coincée, réessaie dans un instant.");
             void load();
         } finally {
@@ -289,7 +292,7 @@ function GiftPopup({opening, adminMode, onClose}: { opening: AdventOpening; admi
     }
 
     return (
-        <div className="modal-overlay success-overlay" role="dialog" aria-modal="true" aria-labelledby="advent-gift-title"
+        <div className="modal-overlay success-overlay" role="dialog" aria-modal="true" data-open-sound="off" aria-labelledby="advent-gift-title"
              onClick={e => {
                  if (e.target === e.currentTarget) collect();
              }}>

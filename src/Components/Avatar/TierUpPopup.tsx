@@ -64,7 +64,7 @@ export default function TierUpPopup({seed, fallback, level, fromIndex, toIndex, 
     }, [onClose]);
 
     return (
-        <div className="modal-overlay success-overlay tier-up-overlay" role="dialog" aria-modal="true" aria-labelledby="tier-up-title">
+        <div className="modal-overlay success-overlay tier-up-overlay" role="dialog" aria-modal="true" data-open-sound="levelUp" aria-labelledby="tier-up-title">
             <div className={`modal success-modal tier-up tier-up-${to.id}`}>
                 <p className="tier-up-kicker">Niveau {level}</p>
 

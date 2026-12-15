@@ -12,6 +12,7 @@
 import {type CSSProperties, forwardRef, useImperativeHandle, useRef, useState} from "react";
 import {SLOT_ROWS, slotLines, type SlotMachine} from "../../../../backend/src/utils/slots.ts";
 import {LINE_COLORS} from "./slotColors.ts";
+import {sound} from "../../../Services/sound.ts";
 
 // Répétitions de la bande : assez pour 3 tours et les lignes visibles
 const LOOPS = 6;
@@ -63,7 +64,10 @@ const SlotReels = forwardRef<SlotReelsHandle, SlotReelsProps>(function SlotReels
                 el.style.setProperty("--p", String(to));
                 positions.current[r] = to;
             });
-            window.setTimeout(onStopped, (FIRST_STOP_S + (stops.length - 1) * STOP_GAP_S) * 1000 + 80);
+            const total = FIRST_STOP_S + (stops.length - 1) * STOP_GAP_S;
+            sound.game("spin", total);
+            stops.forEach((_, r) => window.setTimeout(() => sound.game("reelStop", r), (FIRST_STOP_S + r * STOP_GAP_S) * 1000));
+            window.setTimeout(onStopped, total * 1000 + 80);
         },
     }), [length, onStopped]);
 

@@ -19,11 +19,11 @@ export default function HistoryButtons({canUndo, canRedo, onUndo, onRedo, onRese
     return (
         <div className="history-block">
             <div className="history-buttons">
-                <button type="button" disabled={!canUndo} onMouseDown={keepGridFocus} onClick={onUndo}
+                <button type="button" data-sound="off" disabled={!canUndo} onMouseDown={keepGridFocus} onClick={onUndo}
                         title="Annuler (Ctrl+Z)">
                     ↶ Annuler
                 </button>
-                <button type="button" disabled={!canRedo} onMouseDown={keepGridFocus} onClick={onRedo}
+                <button type="button" data-sound="off" disabled={!canRedo} onMouseDown={keepGridFocus} onClick={onRedo}
                         title="Rétablir (Ctrl+Y)">
                     Rétablir ↷
                 </button>

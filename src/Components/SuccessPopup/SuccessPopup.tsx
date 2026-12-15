@@ -10,6 +10,7 @@ import {currentSeason, seasonBadge, seasonXpSteps} from "../../Services/seasons.
 import {SEASON_MAX_LEVEL} from "../../../backend/src/utils/seasons.ts";
 import {formatDuration} from "../../Services/format.ts";
 import {rewardFx} from "../../Services/rewardFx.ts";
+import {sound} from "../../Services/sound.ts";
 import {DAILY_HOME} from "../../Services/dailyGames.ts";
 import CountUp from "./CountUp.tsx";
 import ShareButton from "../PuzzleUI/ShareButton.tsx";
@@ -165,6 +166,7 @@ export function SuccessPopup(props: SuccessPopupProps) {
     // Le « ×2 » grossit au centre de la popup, puis plonge sur les gains
     useEffect(() => {
         if (gainPhase !== "slam") return;
+        sound.play("slam");
         const slam = slamRef.current, label = gainLabelRef.current;
         if (!slam || !label) {
             const timer = window.setTimeout(() => setGainPhase("full"), 0);
@@ -215,6 +217,7 @@ export function SuccessPopup(props: SuccessPopupProps) {
         } else if (phase === "sweep" && step.levelUp) {
             timer = window.setTimeout(() => setPhase("levelUp"), SWEEP_MS);
         } else if (phase === "levelUp") {
+            sound.play("levelUp");
             timer = window.setTimeout(() => {
                 setStepIndex(i => i + 1);
                 setPhase("start");
@@ -253,7 +256,7 @@ export function SuccessPopup(props: SuccessPopupProps) {
     }
 
     return (
-        <div className="modal-overlay success-overlay" role="dialog" aria-modal="true" aria-labelledby="success-title">
+        <div className="modal-overlay success-overlay" role="dialog" aria-modal="true" data-open-sound="victory" aria-labelledby="success-title">
             <div ref={modalRef} className="modal success-modal" tabIndex={-1}>
                 {gainPhase === "slam" && (
                     <div className="multiplier-slam-layer" aria-hidden>

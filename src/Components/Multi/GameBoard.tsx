@@ -1,4 +1,5 @@
-import {type ReactNode, useState} from "react";
+import {sound} from "../../Services/sound.ts";
+import {type ReactNode, useEffect, useRef, useState} from "react";
 import type {MorpionState} from "../../../backend/src/utils/morpion.ts";
 import type {UltimeState} from "../../../backend/src/utils/morpionUltime.ts";
 import type {QuatreState} from "../../../backend/src/utils/quatreEnLigne.ts";
@@ -46,10 +47,27 @@ export default function DuelPlay({room, onSettled}: { room: RoomView<{ turn: num
     const [sending, setSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const state = room.state;
-    if (!state) return null;
-
     const mySeat = room.seats.indexOf(room.you ?? "");
-    const myTurn = mySeat === state.turn;
+    const myTurn = !!state && mySeat === state.turn;
+
+    // Sons : un coup joué (pion posé, jeton qui tombe), puis « à toi » quand vient mon tour.
+    // Le billard et le Yams font leurs propres sons (billes, dés).
+    const turn = state?.turn;
+    const firstTurn = useRef(true);
+    useEffect(() => {
+        if (turn === undefined) return;
+        if (firstTurn.current) {
+            firstTurn.current = false;
+            return;
+        }
+        if (room.game === "quatre") sound.game("drop", 2);
+        else if (room.game === "morpion" || room.game === "ultime") sound.game("move");
+        if (myTurn) window.setTimeout(() => sound.game("turn"), 350);
+        // seulement quand le tour change
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [turn]);
+
+    if (!state) return null;
     const name = room.members.find(m => m.id === room.seats[state.turn])?.name ?? "?";
     const ownHud = OWN_HUD.includes(room.game);
 

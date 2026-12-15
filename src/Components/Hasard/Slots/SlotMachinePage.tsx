@@ -38,6 +38,7 @@ import SlotReels, {type SlotReelsHandle} from "./SlotReels.tsx";
 import SlotRules from "./SlotRules.tsx";
 import {useStoredFlag} from "../../PuzzleUI/useStoredFlag.ts";
 import {useUpgradeValue} from "../../../Services/upgrades.ts";
+import {playPayout} from "../../../Services/sound.ts";
 
 // Améliorations des machines à sous dans la boutique
 const SHOP_URL = "/boutique/ameliorations";
@@ -140,6 +141,7 @@ export default function SlotMachinePage() {
         if (!result) return;
         setCredits(result.credits);
         setShown({wins: result.wins, payout: result.payout, bet: lastBet.current});
+        playPayout(result.payout, lastBet.current);
         setHistory(h => [{id: nextId.current++, bet: lastBet.current, payout: result.payout}, ...h].slice(0, HISTORY_SIZE));
         setSeries(s => s && {...s, spins: s.spins + 1, bet: s.bet + lastBet.current, won: s.won + result.payout});
         // série en cours : le lancer suivant après une courte pause

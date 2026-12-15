@@ -1,3 +1,4 @@
+import {sound, useCountdownTicks} from "../../Services/sound.ts";
 import "./Quizz.scss";
 import {type CSSProperties, type ReactNode, useEffect, useRef, useState} from "react";
 import {Link} from "react-router-dom";
@@ -252,9 +253,20 @@ export default function QuizzGame({topic, match, rival, onDone, onReplay, replay
         if (phase !== "question" || pickRef.current) return;
         const answer = {index, ms: Math.max(0, Math.min(QUESTION_MS - 1, at - startRef.current))};
         pickRef.current = answer;
+        sound.game("select", index);
         setPick(index);
         if (rival.kind === "live") void sendLive(rival.duelId, round, answer, auth.touchStreak);
     };
+
+    // Sons : tic-tac des dernières secondes, puis bonne ou mauvaise réponse à la révélation
+    useCountdownTicks(QUESTION_MS - elapsed, phase === "question" && pick === null);
+    useEffect(() => {
+        if (phase !== "reveal") return;
+        const q = match[round];
+        sound.game(pick === null ? "timeUp" : pick === q?.correct ? "correct" : "wrong");
+        // seulement à l'arrivée de la révélation
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [phase, round]);
 
     const question = match[round]!;
     const revealed = phase === "reveal";
@@ -413,7 +425,7 @@ export default function QuizzGame({topic, match, rival, onDone, onReplay, replay
                             const state = !revealed ? (pick === i ? "picked" : "")
                                 : i === question.correct ? "correct" : pick === i ? "wrong" : "";
                             return (
-                                <button key={text} type="button" className={`quizz-answer ${state}`}
+                                <button key={text} type="button" data-sound="off" className={`quizz-answer ${state}`}
                                         disabled={phase !== "question" || pick !== null} onClick={e => choose(i, e.timeStamp)}>
                                     {revealed && pick === i && <span className="quizz-who me">
                                         <Avatar seed={auth.avatar} fallback={me} size={2}/></span>}

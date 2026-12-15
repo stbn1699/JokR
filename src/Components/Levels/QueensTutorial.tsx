@@ -246,7 +246,7 @@ export default function QueensTutorial({level, tutorial}: Props) {
             {solved && !done && <div className="tutorial-bubble" role="status"><p>Bravo ! Vérification…</p></div>}
 
             {done && (
-                <div className="modal-overlay success-overlay" role="dialog" aria-modal="true" aria-labelledby="lesson-done">
+                <div className="modal-overlay success-overlay" role="dialog" aria-modal="true" data-open-sound="victory" aria-labelledby="lesson-done">
                     <div className="modal success-modal lesson-done">
                         {tutorialDone ? (
                             <>

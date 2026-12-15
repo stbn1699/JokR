@@ -37,6 +37,7 @@ import {useStoredFlag} from "../../PuzzleUI/useStoredFlag.ts";
 import {useMaintenance} from "../../../Services/maintenance.ts";
 import {useActivity} from "../../../Services/useActivity.ts";
 import {useUpgradeValue} from "../../../Services/upgrades.ts";
+import {playPayout, sound} from "../../../Services/sound.ts";
 
 // Améliorations du Plinko dans la boutique
 const SHOP_URL = "/boutique/ameliorations-plinko";
@@ -201,6 +202,8 @@ export default function PlinkoPage() {
         if (fall.slot !== d.slot) console.warn("Plinko : chute rejouée différente du serveur", d.seed);
         const entry: HistoryEntry = {id: nextId.current++, bet, multiplier: d.multiplier, payout: d.payout};
         board.current?.drop({...fall, slot: d.slot}, () => {
+            if (d.multiplier >= 2) playPayout(d.payout, bet);
+            else sound.game("drop");
             pending.current -= d.payout;
             auth.setCredits(serverCredits.current - pending.current);
             setInFlight(n => n - 1);

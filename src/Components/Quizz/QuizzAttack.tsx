@@ -1,3 +1,4 @@
+import {sound, useCountdownTicks} from "../../Services/sound.ts";
 import "./Quizz.scss";
 import "./QuizzHub.scss";
 import {type CSSProperties, useCallback, useEffect, useRef, useState} from "react";
@@ -133,6 +134,7 @@ function Attack({choice, onReplay}: { choice: TopicChoice; onReplay: () => void 
 
     const counting = startAt === null || now < startAt;
     const left = counting ? ATTACK_MS : attackTimeLeft(now - startAt, wrong);
+    useCountdownTicks(left, !counting && !ended);
 
     // Écran de fin : les gains filent vers le header
     const xpRef = useRef<HTMLSpanElement>(null);
@@ -149,10 +151,13 @@ function Attack({choice, onReplay}: { choice: TopicChoice; onReplay: () => void 
         if (counting || ended || flash || !deal) return;
         const question = deal.questions[round]!;
         const ok = index === question.correct;
+        sound.game(ok ? "correct" : "wrong");
         const answer: Answer = {index, ms: Math.max(0, Math.round(at - shownRef.current))};
         setFlash({index, ok});
         playedRef.current = [...playedRef.current, {question, index}];
         setPlayed(playedRef.current);
+        const run = streakOf(playedRef.current);
+        if (ok && run >= 3) window.setTimeout(() => sound.game("streak", run), 250);
         if (deal.id) {
             const id = deal.id;
             const r = round;
@@ -251,7 +256,7 @@ function Attack({choice, onReplay}: { choice: TopicChoice; onReplay: () => void 
                         {question.answers.map((text, i) => {
                             const state = !flash ? "" : i === question.correct ? "correct" : flash.index === i ? "wrong" : "";
                             return (
-                                <button key={i} type="button" className={`qz-answer ${state}`} disabled={!!flash}
+                                <button key={i} type="button" data-sound="off" className={`qz-answer ${state}`} disabled={!!flash}
                                         onClick={e => choose(i, e.timeStamp)}>{text}</button>
                             );
                         })}

@@ -6,6 +6,7 @@
  * dans les jeux.
  */
 
+import {sound} from "../../Services/sound.ts";
 import {useState} from "react";
 import {Link} from "react-router-dom";
 import {FaCheck, FaCoins, FaCrown, FaLock} from "react-icons/fa";
@@ -61,6 +62,7 @@ export default function UpgradesView({category, preselect, levels, onBought}: Pr
         setError(null);
         try {
             auth.setCredits(await shopService.buy(itemId));
+            sound.game("buy");
             onBought(itemId);
         } catch (err) {
             setError(err instanceof ApiError ? err.message : "Une erreur est survenue, réessaie.");

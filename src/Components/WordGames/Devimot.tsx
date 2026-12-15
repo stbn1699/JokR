@@ -11,6 +11,7 @@ import WordGameShell from "./WordGameShell.tsx";
 import WordSettingsPopup from "./WordSettingsPopup.tsx";
 import {useLessonCoach} from "../Lessons/useLessonCoach.tsx";
 import {DEVIMOT_LESSONS} from "../Lessons/wordLessons.ts";
+import {sound} from "../../Services/sound.ts";
 
 const CODE = "DEVIMOT";
 const MARK_RANK: Record<LetterMark, number> = {absent: 0, present: 1, correct: 2};
@@ -101,6 +102,7 @@ export default function Devimot({daily = false, replayDate, challengeId, level, 
     };
 
     const refuse = (message: string) => {
+        sound.game("invalid");
         flow.setNotice(message);
         setShake(s => s + 1);
     };
@@ -117,6 +119,9 @@ export default function Devimot({daily = false, replayDate, challengeId, level, 
             const reply = await devimotService.guess(id, word);
             setPuzzle(p => p && {...p, guesses: [...p.guesses, {word, marks: reply.marks}]});
             clearWord();
+            // chaque lettre sonne à son tour : bien placée, mal placée, absente
+            reply.marks.forEach((mark, i) => window.setTimeout(
+                () => sound.game(mark === "correct" ? "hit" : mark === "present" ? "near" : "miss", i), i * 110));
             if (reply.state === "won" && reply.result) {
                 const result = reply.result;
                 gameId.current = null;
@@ -129,6 +134,7 @@ export default function Devimot({daily = false, replayDate, challengeId, level, 
                 gameId.current = null;
                 clearSavedGame(challenge.saveKey);
                 setAnswer(reply.answer ?? "");
+                window.setTimeout(() => sound.game("lose"), reply.marks.length * 110 + 200);
                 const startedAt = flow.clock.startedAt;
                 setLostClock({startedAt, finalMs: startedAt === null ? 0 : Date.now() - startedAt});
             }
