@@ -18,8 +18,10 @@ function canonicalPath(path: string): string {
     return path.length > 1 ? path.replace(/\/+$/, "") || "/" : "/";
 }
 
-// index.html avec le titre, la description et l'aperçu de la page à cette adresse
-export function renderPage(html: string, path: string, origin: string, query: ShareQuery = {}): string {
+// index.html avec le titre, la description et l'aperçu de la page à cette adresse.
+// adsenseClient (ca-pub-…) : balise qui relie le site au compte AdSense, lue par Google à l'examen du site
+// (le script AdSense, lui, n'est chargé qu'au moment d'une pub récompensée).
+export function renderPage(html: string, path: string, origin: string, query: ShareQuery = {}, adsenseClient: string | null = null): string {
     const meta = pageMeta(path, query);
     const url = origin + canonicalPath(path);
     const title = escapeHtml(meta.title);
@@ -45,6 +47,7 @@ export function renderPage(html: string, path: string, origin: string, query: Sh
         const site = {"@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: `${origin}/`, inLanguage: "fr"};
         tags.push(`<script type="application/ld+json">${JSON.stringify(site).replace(/</g, "\\u003c")}</script>`);
     }
+    if (adsenseClient) tags.push(`<meta name="google-adsense-account" content="${escapeHtml(adsenseClient)}" />`);
     return html.replace(SEO_BLOCK, tags.join("\n    "));
 }
 

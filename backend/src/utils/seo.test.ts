@@ -36,6 +36,12 @@ describe("renderPage", () => {
         expect(html).not.toContain("<!--seo-->");
     });
 
+    it("ajoute la balise du compte AdSense seulement s'il y en a un", () => {
+        expect(renderPage(HTML, "/", ORIGIN, {}, "ca-pub-1234567890123456"))
+            .toContain(`<meta name="google-adsense-account" content="ca-pub-1234567890123456" />`);
+        expect(renderPage(HTML, "/", ORIGIN)).not.toContain("google-adsense-account");
+    });
+
     it("échappe ce qui vient de l'adresse", () => {
         const html = renderPage(HTML, "/joueur/%3Cscript%3E%22", ORIGIN);
         expect(html).not.toContain("<script>");

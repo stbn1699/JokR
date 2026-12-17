@@ -204,7 +204,7 @@ if (config.staticDir) {
 	const indexHtml = readFileSync(join(staticDir, "index.html"), "utf8");
 	app.get("/{*page}", (req, res) => {
 		res.setHeader("Cache-Control", "no-cache");
-		const html = renderPage(indexHtml, req.path, siteOrigin(req), req.query);
+		const html = renderPage(indexHtml, req.path, siteOrigin(req), req.query, config.ads.client);
 		res.type("html").send(moved ? html.replace("</body>", `${TEST_BADGE}</body>`) : html);
 	});
 }

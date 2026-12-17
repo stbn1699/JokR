@@ -1,6 +1,15 @@
 jokr.in {
 	encode zstd gzip
 	reverse_proxy jokr-app:3000
+	# Journal des visites (voir passer Google, AdSense…) : /srv/caddy/data/logs/jokr.access.log sur le VPS.
+	# Caddy masque Cookie et Authorization ; gardé 30 jours au plus.
+	log {
+		output file /data/logs/jokr.access.log {
+			roll_size 20MiB
+			roll_keep 10
+			roll_keep_for 720h
+		}
+	}
 }
 
 www.jokr.in {
