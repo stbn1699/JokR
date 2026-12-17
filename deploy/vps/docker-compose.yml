@@ -10,6 +10,9 @@ services:
       POSTGRES_USER: jokr
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?à définir dans .env}
       POSTGRES_DB: jokr
+    # Seulement en local sur le VPS : DBeaver s'y connecte par un tunnel SSH
+    ports:
+      - "127.0.0.1:5432:5432"
     volumes:
       - ./data/postgres:/var/lib/postgresql
     healthcheck:
