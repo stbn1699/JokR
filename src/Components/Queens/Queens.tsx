@@ -111,7 +111,7 @@ export default function Queens({daily = false, replayDate, challengeId, level, l
             : replayDate ? () => dailyService.replay("QUEENS", replayDate) : undefined,
         onLoad: (puzzle, saved, elapsedMs) => {
             game.restore(puzzle, saved);
-            flow.resume(elapsedMs);
+            flow.resume(elapsedMs, saved.gameId);
         },
     });
     // Grille vide à la taille choisie (ou celle du défi du jour), le temps que la vraie arrive
@@ -138,7 +138,7 @@ export default function Queens({daily = false, replayDate, challengeId, level, l
     const handleResume = () => {
         if (!resumable) return;
         game.restore(resumable.grid, resumable.saved);
-        flow.resume(resumable.elapsedMs + Date.now() - resumable.checkedAt);
+        flow.resume(resumable.elapsedMs, resumable.saved.gameId);
         dismissResumable();
     };
 

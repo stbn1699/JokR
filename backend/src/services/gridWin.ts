@@ -3,7 +3,7 @@ import type {AuthLocals} from "../middleware/auth.js";
 import type {GamesService} from "./Games.service.js";
 import type {ProgressionService} from "./Progression.service.js";
 import {DAILY_REWARD_MULTIPLIER, type DailyService} from "./Daily.service.js";
-import type {StoredPuzzle} from "./PuzzleStore.js";
+import {finalTime, type StoredPuzzle} from "./PuzzleStore.js";
 import {gridGame, type GridGameCode} from "./gridGames.js";
 import {tracker} from "./tracker.js";
 import {recordStoredLevelWin} from "./levelWin.js";
@@ -33,7 +33,7 @@ export async function finishGridWin(
 export async function gridWinResult(code: GridGameCode, gameId: string, game: StoredPuzzle<unknown>, userId: string | undefined, deps: GridWinDeps) {
     const def = gridGame(code);
     def.store.delete(gameId);
-    const durationMs = Date.now() - game.createdAt;
+    const durationMs = finalTime(game);
     tracker.finished(gameId, durationMs, userId);
     if (!userId) return {xp: undefined, durationMs};
 

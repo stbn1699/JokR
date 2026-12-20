@@ -76,7 +76,7 @@ export default function Binero({daily = false, replayDate, challengeId, level, l
             : replayDate ? () => dailyService.replay("BINERO", replayDate) : undefined,
         onLoad: (grid, saved, elapsedMs) => {
             game.restore(grid, saved);
-            flow.resume(elapsedMs);
+            flow.resume(elapsedMs, saved.gameId);
         },
     });
     const [selectedCell, setSelectedCell] = useState<number | null>(null);
@@ -107,7 +107,7 @@ export default function Binero({daily = false, replayDate, challengeId, level, l
         if (!resumable) return;
         setSelectedDigit(null);
         game.restore(resumable.grid, resumable.saved);
-        flow.resume(resumable.elapsedMs + Date.now() - resumable.checkedAt);
+        flow.resume(resumable.elapsedMs, resumable.saved.gameId);
         dismissResumable();
     };
 

@@ -1,3 +1,4 @@
+import {shownTime} from "../services/PuzzleStore.js";
 import {randomInt} from "node:crypto";
 import type {Request, Response} from "express";
 import {asyncHandler} from "../AsyncRouteHandlerMiddleware.js";
@@ -68,7 +69,7 @@ export function createWordGamesController(progression: ProgressionService, games
             status: asyncHandler(async (req: Request, res: Response) => {
                 const game = devimotStore.get(routeParam(req.params, "gameId") ?? "");
                 if (!game) return gameNotFound(res);
-                res.status(200).json({status: "ok", data: {grid: publicDevimot(game.puzzle), elapsedMs: Date.now() - game.createdAt}});
+                res.status(200).json({status: "ok", data: {grid: publicDevimot(game.puzzle), elapsedMs: shownTime(game)}});
             }),
 
             // Body : { gameId, word } ; un mot hors dictionnaire ne coûte pas d'essai
@@ -94,7 +95,7 @@ export function createWordGamesController(progression: ProgressionService, games
                 if (puzzle.guesses.length >= puzzle.maxAttempts && puzzle.forgiving) {
                     // Défis : le mot est connu d'avance, une partie perdue se rejouerait en le connaissant.
                     // On continue, mais chaque essai en trop ajoute du temps.
-                    game.createdAt -= DEVIMOT_EXTRA_GUESS_PENALTY_MS;
+                    game.playedMs += DEVIMOT_EXTRA_GUESS_PENALTY_MS;
                     return void res.status(200).json({status: "ok", data: {marks, state: "playing", penaltyMs: DEVIMOT_EXTRA_GUESS_PENALTY_MS}});
                 }
                 if (puzzle.guesses.length >= puzzle.maxAttempts) {
@@ -121,7 +122,7 @@ export function createWordGamesController(progression: ProgressionService, games
             status: asyncHandler(async (req: Request, res: Response) => {
                 const game = echelleStore.get(routeParam(req.params, "gameId") ?? "");
                 if (!game) return gameNotFound(res);
-                res.status(200).json({status: "ok", data: {grid: game.puzzle, elapsedMs: Date.now() - game.createdAt}});
+                res.status(200).json({status: "ok", data: {grid: game.puzzle, elapsedMs: shownTime(game)}});
             }),
 
             // Body : { from, word } : le mot existe-t-il, et ne change-t-il qu'une lettre ?
@@ -163,7 +164,7 @@ export function createWordGamesController(progression: ProgressionService, games
             status: asyncHandler(async (req: Request, res: Response) => {
                 const game = motsMelesStore.get(routeParam(req.params, "gameId") ?? "");
                 if (!game) return gameNotFound(res);
-                res.status(200).json({status: "ok", data: {grid: game.puzzle, elapsedMs: Date.now() - game.createdAt}});
+                res.status(200).json({status: "ok", data: {grid: game.puzzle, elapsedMs: shownTime(game)}});
             }),
 
             // Body : { gameId, found: [{ word, from, to }] } (cases de début et de fin de chaque mot)
@@ -195,7 +196,7 @@ export function createWordGamesController(progression: ProgressionService, games
             status: asyncHandler(async (req: Request, res: Response) => {
                 const game = motsACaserStore.get(routeParam(req.params, "gameId") ?? "");
                 if (!game) return gameNotFound(res);
-                res.status(200).json({status: "ok", data: {grid: publicMotsACaser(game.puzzle), elapsedMs: Date.now() - game.createdAt}});
+                res.status(200).json({status: "ok", data: {grid: publicMotsACaser(game.puzzle), elapsedMs: shownTime(game)}});
             }),
 
             // Body : { gameId, grid } (toute la grille ligne par ligne, « # » pour les cases noires)

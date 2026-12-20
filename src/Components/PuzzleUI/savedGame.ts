@@ -1,4 +1,5 @@
 import {useEffect, useState} from "react";
+import {ApiError} from "../../api/api.ts";
 
 /*
  * Partie en cours sauvegardée dans le navigateur (localStorage), pour la reprendre
@@ -40,14 +41,13 @@ export type Resumable<Saved, Grid> = {
     saved: Saved;
     // Grille de départ, renvoyée par le serveur
     grid: Grid;
-    // Temps déjà écoulé au moment de la vérification
+    // Temps déjà passé sur la grille (le chrono est en pause tant que la partie n'est pas reprise)
     elapsedMs: number;
-    checkedAt: number;
 };
 
 /**
  * Au chargement de la page : y a-t-il une partie sauvegardée que le serveur connaît encore ?
- * Si le serveur ne la connaît plus (gagnée, expirée, serveur redémarré), la sauvegarde est effacée.
+ * Si le serveur ne la connaît plus (gagnée, abandonnée depuis longtemps), la sauvegarde est effacée.
  */
 export function useResumableGame<Saved extends { gameId: string }, Grid>(
     gameCode: string,
@@ -63,9 +63,12 @@ export function useResumableGame<Saved extends { gameId: string }, Grid>(
         let cancelled = false;
         fetchStatus(saved.gameId)
             .then(status => {
-                if (!cancelled) setResumable({saved, ...status, checkedAt: Date.now()});
+                if (!cancelled) setResumable({saved, ...status});
             })
-            .catch(() => clearSavedGame(gameCode));
+            .catch((err: unknown) => {
+                // (serveur injoignable ou joueur déconnecté : la sauvegarde resservira)
+                if (err instanceof ApiError && err.status === 404) clearSavedGame(gameCode);
+            });
         return () => {
             cancelled = true;
         };

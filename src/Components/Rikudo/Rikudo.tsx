@@ -74,7 +74,7 @@ export default function Rikudo({daily = false, replayDate, challengeId, level, l
             : replayDate ? () => dailyService.replay("RIKUDO", replayDate) : undefined,
         onLoad: (puzzle, saved, elapsedMs) => {
             game.restore(puzzle, saved);
-            flow.resume(elapsedMs);
+            flow.resume(elapsedMs, saved.gameId);
         },
     });
     const [selectedCell, setSelectedCell] = useState<number | null>(null);
@@ -119,7 +119,7 @@ export default function Rikudo({daily = false, replayDate, challengeId, level, l
         if (!resumable) return;
         setSelectedNumber(null);
         game.restore(resumable.grid, resumable.saved);
-        flow.resume(resumable.elapsedMs + Date.now() - resumable.checkedAt);
+        flow.resume(resumable.elapsedMs, resumable.saved.gameId);
         dismissResumable();
     };
 

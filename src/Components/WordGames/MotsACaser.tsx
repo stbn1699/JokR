@@ -59,7 +59,7 @@ export default function MotsACaser({daily = false, replayDate, challengeId, leve
         emptySave: gameId => ({gameId, letters: ""}),
         onLoad: (grid, saved, elapsedMs) => {
             restore(grid, saved);
-            flow.resume(elapsedMs);
+            flow.resume(elapsedMs, saved.gameId);
         },
     });
     const {resumable, dismissResumable} = useResumableGame<Saved, MotsACaserPuzzle>(challenge.saveKey, motsACaserService.getGame, !challenge.challenge);
@@ -156,7 +156,7 @@ export default function MotsACaser({daily = false, replayDate, challengeId, leve
     const handleResume = () => {
         if (!resumable) return;
         restore(resumable.grid, resumable.saved);
-        flow.resume(resumable.elapsedMs + Date.now() - resumable.checkedAt);
+        flow.resume(resumable.elapsedMs, resumable.saved.gameId);
         dismissResumable();
     };
 

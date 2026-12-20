@@ -1,3 +1,4 @@
+import {shownTime} from "../services/PuzzleStore.js";
 import {randomInt} from "node:crypto";
 import type {Request, Response} from "express";
 import {asyncHandler} from "../AsyncRouteHandlerMiddleware.js";
@@ -52,7 +53,7 @@ export function createMastermindController(progression: ProgressionService, game
         status: asyncHandler(async (req: Request, res: Response) => {
             const game = mastermindStore.get(routeParam(req.params, "gameId") ?? "");
             if (!game) return gameNotFound(res);
-            res.status(200).json({status: "ok", data: {grid: publicMastermind(game.puzzle), elapsedMs: Date.now() - game.createdAt}});
+            res.status(200).json({status: "ok", data: {grid: publicMastermind(game.puzzle), elapsedMs: shownTime(game)}});
         }),
 
         // Body : { gameId, colors } ; une combinaison déjà essayée ne coûte pas d'essai
@@ -76,7 +77,7 @@ export function createMastermindController(progression: ProgressionService, game
             if (puzzle.guesses.length >= puzzle.maxAttempts && puzzle.forgiving) {
                 // Défis : la combinaison est connue d'avance, une partie perdue se rejouerait en la connaissant.
                 // On continue, mais chaque essai en trop ajoute du temps.
-                game.createdAt -= MASTERMIND_EXTRA_GUESS_PENALTY_MS;
+                game.playedMs += MASTERMIND_EXTRA_GUESS_PENALTY_MS;
                 return void res.status(200).json({status: "ok", data: {...score, state: "playing", penaltyMs: MASTERMIND_EXTRA_GUESS_PENALTY_MS}});
             }
             if (puzzle.guesses.length >= puzzle.maxAttempts) {

@@ -104,7 +104,7 @@ export async function api<T>(
         throw new ApiError(await errorMessage(res), res.status);
     }
 
-    if ((options.method ?? "GET").toUpperCase() !== "GET" && !path.startsWith("/achievements")) {
+    if ((options.method ?? "GET").toUpperCase() !== "GET" && !path.startsWith("/achievements") && !path.startsWith("/puzzles/")) {
         window.dispatchEvent(new Event(API_WRITE_EVENT));
     }
 

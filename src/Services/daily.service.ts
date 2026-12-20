@@ -32,7 +32,7 @@ export const dailyService = {
 
     // Rejoue le défi d'un jour passé : partie normale (XP normale, hors classement du jour)
     async replay<Grid>(gameCode: string, date: string): Promise<DailyStart<Grid>> {
-        const game = await api<{ date: string; gameId: string; grid: Grid; size: number; emptyCells: number }>(
+        const game = await api<{ date: string; gameId: string; grid: Grid; size: number; emptyCells: number; elapsedMs: number }>(
             `/daily/${code(gameCode)}/replay/${encodeURIComponent(date)}`, {method: "POST"});
         return {...game, alreadyDone: false};
     },

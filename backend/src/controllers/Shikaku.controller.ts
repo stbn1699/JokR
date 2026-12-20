@@ -1,7 +1,7 @@
 import type {Request, Response} from "express";
 import {asyncHandler} from "../AsyncRouteHandlerMiddleware.js";
 import {shikakuLimits, type ShikakuService} from "../services/Shikaku.service.js";
-import type {PuzzleStore} from "../services/PuzzleStore.js";
+import {finalTime, shownTime, type PuzzleStore} from "../services/PuzzleStore.js";
 import type {ProgressionService} from "../services/Progression.service.js";
 import type {GamesService} from "../services/Games.service.js";
 import type {AuthLocals} from "../middleware/auth.js";
@@ -69,7 +69,7 @@ export function createShikakuController(
                 res.status(404).json({status: "error", message: "Partie introuvable ou expirée"});
                 return;
             }
-            res.status(200).json({status: "ok", data: {grid: game.puzzle, elapsedMs: Date.now() - game.createdAt}});
+            res.status(200).json({status: "ok", data: {grid: game.puzzle, elapsedMs: shownTime(game)}});
         }),
 
         // Body attendu : { gameId: string, regions: number[] } (numéro du nombre de chaque case, ligne par ligne)
@@ -96,8 +96,8 @@ export function createShikakuController(
             // Partie terminée : on la retire tout de suite pour empêcher une double validation
             store.delete(gameId);
 
-            // Temps mesuré par le serveur (de la génération à la validation)
-            const durationMs = Date.now() - game.createdAt;
+            // Temps mesuré par le serveur (temps passé sur la grille)
+            const durationMs = finalTime(game);
             tracker.finished(gameId, durationMs, res.locals.userId);
 
             const userId = res.locals.userId;

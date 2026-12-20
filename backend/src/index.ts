@@ -67,6 +67,8 @@ import {startSeasonScheduler} from "./services/seasonScheduler.js";
 import adminModeRoutes from "./routes/AdminMode.routes.js";
 import maintenanceRoutes from "./routes/Maintenance.routes.js";
 import {blockNewGames} from "./middleware/maintenance.js";
+import puzzlesRoutes, {restorePuzzle} from "./routes/Puzzles.routes.js";
+import {startPuzzleSavesCleanup} from "./services/puzzleSaves.js";
 import {loadAdminModes} from "./services/adminMode.js";
 import {createMovedHandlers, TEST_BADGE} from "./middleware/moved.js";
 
@@ -131,6 +133,9 @@ api.use((req, _res, next) => {
 // Mise à jour en préparation : plus de nouvelle partie de puzzle (voir services/maintenance.ts)
 api.use(blockNewGames);
 api.use("/maintenance", maintenanceRoutes);
+// Parties de puzzle en cours : remises en mémoire depuis la base, et chrono (voir services/puzzleSaves.ts)
+api.use(restorePuzzle);
+api.use("/puzzles", puzzlesRoutes);
 
 // Montage des routes (les routers gèrent leurs propres chemins relatifs)
 api.use("/games", gamesRoutes);
@@ -250,6 +255,8 @@ startRouletteScheduler(new LiveRouletteRepository(createDb(pool)));
 startLotteryScheduler(new LotteryRepository(createDb(pool)));
 // Fin des saisons : à minuit, les récompenses du passe pas récupérées sont données (avec une notification)
 startSeasonScheduler(new SeasonsRepository(createDb(pool)));
+// Parties de puzzle abandonnées : effacées de la base au bout d'un mois
+startPuzzleSavesCleanup();
 // Notifications en direct : les onglets ouverts sont prévenus dès qu'une notification arrive
 const stopNotificationStream = startNotificationStream(pool);
 // Notifications push : envoie aux appareils abonnés ce qui arrive dans la cloche (si les clés sont configurées)

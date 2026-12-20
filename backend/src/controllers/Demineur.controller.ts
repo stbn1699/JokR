@@ -1,3 +1,4 @@
+import {shownTime} from "../services/PuzzleStore.js";
 import {randomInt} from "node:crypto";
 import type {Request, Response} from "express";
 import {asyncHandler} from "../AsyncRouteHandlerMiddleware.js";
@@ -61,7 +62,7 @@ export function createDemineurController(progression: ProgressionService, games:
                 res.status(404).json({status: "error", message: "Partie introuvable ou expirée"});
                 return;
             }
-            res.status(200).json({status: "ok", data: {grid: publicPuzzle(game.puzzle), elapsedMs: Date.now() - game.createdAt}});
+            res.status(200).json({status: "ok", data: {grid: publicPuzzle(game.puzzle), elapsedMs: shownTime(game)}});
         }),
 
         reveal: asyncHandler(async (req: Request, res: Response) => {
@@ -80,7 +81,7 @@ export function createDemineurController(progression: ProgressionService, games:
                 // Défis : la grille est connue d'avance, une partie perdue ne doit pas pouvoir se rejouer
                 // en connaissant les mines. La mine reste visible et le chrono prend du temps en plus.
                 game.puzzle.blown.add(outcome.cell);
-                game.createdAt -= DEMINEUR_DAILY_PENALTY_MS;
+                game.playedMs += DEMINEUR_DAILY_PENALTY_MS;
                 tracker.failed(gameId);
                 res.status(200).json({status: "ok", data: {kind: "penalty", cell: outcome.cell, penaltyMs: DEMINEUR_DAILY_PENALTY_MS}});
                 return;

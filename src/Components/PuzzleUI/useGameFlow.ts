@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {useRef, useState} from "react";
 import {sound, useSoundScene} from "../../Services/sound.ts";
 import {useAuth} from "../../Context/authContext.ts";
 import type {Progress} from "../SuccessPopup/SuccessPopup.tsx";
@@ -6,6 +6,8 @@ import type {WinResult} from "../../Models/gameResult.model.ts";
 import {rewardFx} from "../../Services/rewardFx.ts";
 import {useActivity} from "../../Services/useActivity.ts";
 import {currentSeason} from "../../Services/seasons.ts";
+import {loadGame} from "./savedGame.ts";
+import {useServerClock} from "./useServerClock.ts";
 
 export type ValidationResult =
     | { ok: true; result: WinResult }
@@ -35,7 +37,7 @@ export type Clock = { startedAt: number | null; finalMs: number | null };
  *
  * - generate(fn) : ferme la popup de paramètres, lance la génération (fn renvoie une erreur ou null)
  *   puis démarre le chrono
- * - resume(elapsedMs) : ferme la popup et reprend le chrono d'une partie déjà commencée
+ * - resume(elapsedMs, gameId) : ferme la popup et reprend le chrono d'une partie déjà commencée (ou lance un défi)
  * - submit(fn) : valide la grille ; en cas d'échec, le message s'affiche dans `notice`
  *   (`validating` est vrai pendant que le serveur vérifie)
  * - stop() : arrête le chrono d'une partie perdue
@@ -59,12 +61,18 @@ export function useGameFlow(gameCode: string, challenge = false) {
     useActivity({page: "puzzle", gameCode, challenge, startedAt: playingSince});
     // Sons du jeu (kit du jeu, même sur une page dont l'adresse ne le dit pas : niveau de saison, défi d'ami)
     useSoundScene(gameCode);
+    // Temps compté par le serveur. Partie libre qui vient d'être générée : son identifiant est dans sa sauvegarde
+    const gameId = useRef<string | null>(null);
+    const over = useRef(false);
+    useServerClock(playingSince !== null, () => gameId.current ?? loadGame(gameCode)?.gameId ?? null, over, setClock);
 
     const generate = async (run: () => Promise<string | null>) => {
         setShowSettings(false);
         setVictory(null);
         setNotice(null);
         setClock({startedAt: null, finalMs: null});
+        gameId.current = null;
+        over.current = false;
         const error = await run();
         if (error) {
             setNotice(error);
@@ -75,7 +83,9 @@ export function useGameFlow(gameCode: string, challenge = false) {
         }
     };
 
-    const resume = (elapsedMs: number) => {
+    const resume = (elapsedMs: number, id: string) => {
+        gameId.current = id;
+        over.current = false;
         setShowSettings(false);
         setVictory(null);
         setNotice(null);
@@ -111,6 +121,7 @@ export function useGameFlow(gameCode: string, challenge = false) {
         }
 
         const {result} = outcome;
+        over.current = true;
         // Le temps officiel est celui mesuré par le serveur
         setClock(c => ({...c, finalMs: result.durationMs}));
         // Met à jour niveau / XP dans le header, qui garde les anciennes valeurs jusqu'à
@@ -140,6 +151,7 @@ export function useGameFlow(gameCode: string, challenge = false) {
 
     // Partie perdue (ex. mine du Démineur) : le chrono s'arrête, pas de victoire
     const stop = () => {
+        over.current = true;
         sound.game("lose");
         setClock(c => (c.startedAt !== null && c.finalMs === null ? {...c, finalMs: Math.max(0, Date.now() - c.startedAt)} : c));
     };

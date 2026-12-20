@@ -42,7 +42,7 @@ export default function Liens({daily = false, replayDate, challengeId, level, le
         emptySave: gameId => ({gameId, paths: []}),
         onLoad: (grid, saved, elapsedMs) => {
             restore(grid, saved);
-            flow.resume(elapsedMs);
+            flow.resume(elapsedMs, saved.gameId);
         },
     });
     const {resumable, dismissResumable} = useResumableGame<Saved, LiensPuzzle>(challenge.saveKey, liensService.getGame, !challenge.challenge);
@@ -98,7 +98,7 @@ export default function Liens({daily = false, replayDate, challengeId, level, le
     const handleResume = () => {
         if (!resumable) return;
         restore(resumable.grid, resumable.saved);
-        flow.resume(resumable.elapsedMs + Date.now() - resumable.checkedAt);
+        flow.resume(resumable.elapsedMs, resumable.saved.gameId);
         dismissResumable();
     };
 

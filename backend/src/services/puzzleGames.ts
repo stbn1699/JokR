@@ -1,4 +1,4 @@
-import type {SeasonLevelRef} from "./PuzzleStore.js";
+import type {PuzzleOptions, PuzzleStore} from "./PuzzleStore.js";
 import {countClues} from "./Sudoku.service.js";
 import {toApiGrid} from "./Binero.service.js";
 import {type BineroGrid, countBineroClues} from "../utils/binero.js";
@@ -26,11 +26,10 @@ export const isPuzzleGame = (code: string): code is PuzzleGameCode => (PUZZLE_GA
 // Range la grille dans la mémoire du jeu. Options : `daily` = date si la partie compte pour le classement du jour,
 // `level` = numéro du niveau (mode Niveaux), `aid` = aide donnée quand elle ne se lit pas dans la grille
 // (ex. numéros donnés en plus au Tracé)
-// `season` = niveau de saison (voir utils/seasonLevels.ts)
-export function startPuzzle(code: PuzzleGameCode, puzzle: unknown, {daily, level, season, aid = 0}: {
-    daily?: string; level?: number; season?: SeasonLevelRef; aid?: number;
-} = {}): { gameId: string; grid: unknown } {
-    const options = {...(daily ? {daily} : {}), ...(level ? {level} : {}), ...(season ? {season} : {})};
+// `season` = niveau de saison (voir utils/seasonLevels.ts), `userId` et `slot` : voir PuzzleStore.ts
+export function startPuzzle(code: PuzzleGameCode, puzzle: unknown, {aid = 0, ...options}: PuzzleOptions & { aid?: number } = {}): {
+    gameId: string; grid: unknown;
+} {
     if (isGridGame(code)) {
         // aide = valeur du curseur de la partie libre
         const game = gridGame(code);
@@ -73,6 +72,21 @@ export function startPuzzle(code: PuzzleGameCode, puzzle: unknown, {daily, level
     }
 }
 
+const STORES = {
+    SUDOKU: sudokuStore, BINERO: bineroStore, RIKUDO: rikudoStore, TECTONIC: tectonicStore,
+    GALAXIES: galaxiesStore, SHIKAKU: shikakuStore, QUEENS: queensStore, TRACE: traceStore,
+} as const;
+
+// Mémoire des parties d'un jeu (sans le type précis de sa grille)
+export const storeOf = (code: PuzzleGameCode) =>
+    (isGridGame(code) ? gridGame(code).store : STORES[code]) as unknown as PuzzleStore<unknown>;
+
+// Ce que le joueur reçoit d'une partie déjà commencée
+export function puzzleView(code: PuzzleGameCode, puzzle: unknown): unknown {
+    if (isGridGame(code)) return gridGame(code).view(puzzle);
+    return code === "BINERO" ? toApiGrid(puzzle as BineroGrid) : puzzle;
+}
+
 // Grille d'une partie gagnée il y a moins de 24 h (null si elle n'est plus en mémoire)
 export function finishedPuzzle(code: PuzzleGameCode, gameId: string): unknown {
     if (isGridGame(code)) {
@@ -80,9 +94,5 @@ export function finishedPuzzle(code: PuzzleGameCode, gameId: string): unknown {
         const finished = game.store.getFinished(gameId);
         return finished ? game.save(finished.puzzle) : null;
     }
-    const stores = {
-        SUDOKU: sudokuStore, BINERO: bineroStore, RIKUDO: rikudoStore, TECTONIC: tectonicStore,
-        GALAXIES: galaxiesStore, SHIKAKU: shikakuStore, QUEENS: queensStore, TRACE: traceStore,
-    } as const;
-    return stores[code].getFinished(gameId)?.puzzle ?? null;
+    return STORES[code].getFinished(gameId)?.puzzle ?? null;
 }

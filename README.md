@@ -31,7 +31,7 @@ En jeu :
 - **Annuler / Rétablir** (boutons ou Ctrl+Z / Ctrl+Y).
 - **Montrer les erreurs** (option) : les cases qui contredisent déjà les règles passent en rouge.
 - **Notes au crayon** au Sudoku (bouton ✏ ou touche N).
-- **Reprise** d'une partie après un rafraîchissement de la page (tant que le serveur la garde en mémoire).
+- **Reprise** d'une partie plus tard : le temps passé sur la grille est compté et gardé par le serveur (en pause quand on quitte la page), et un défi ou un niveau commencé garde son temps sur tous les appareils du joueur.
 - Jouable à la souris et au doigt (panneau des chiffres), mise en page adaptée aux téléphones.
 
 Autour des jeux :
@@ -222,7 +222,7 @@ Le conteneur reste dans le projet compose `jokr` : Container Manager et Portaine
    reste ouverte aux administrateurs pendant ce temps, pour pouvoir rouvrir le site sans redémarrer.
 4. Container Manager → Projet → `jokr` → Arrêter, puis Créer (Build) : le conteneur est recréé avec la
    nouvelle image et les nouvelles migrations sont appliquées au démarrage. Les comptes et l'XP sont conservés ;
-   seules les parties en cours (gardées en mémoire) sont perdues, d'où l'étape 3.
+   les parties de puzzle en cours sont gardées en base (table `puzzle_saves`), les salons multijoueur sont perdus.
    Pendant le redémarrage, les joueurs déjà venus sur le site voient le même écran « Mise à jour en cours »
    (gardé par leur navigateur, `public/sw.js`) au lieu de la page d'erreur du NAS, puis reviennent à l'accueil
    tout seuls. Le redémarrage rouvre le site : rien à faire après.

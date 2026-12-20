@@ -8,7 +8,8 @@ import {SeasonLevelsRepository} from "../repository/SeasonLevels.repository.js";
 import {LevelsRepository} from "../repository/Levels.repository.js";
 import {LEVEL_GAMES} from "../utils/levels.js";
 import {isSlotHidden, isSlotPlayable, isWorldOpen, SEASON_GAMES, SEASON_WORLDS, seasonSlot, seasonSlots, worldProgress} from "../utils/seasonLevels.js";
-import {isPuzzleGame, startPuzzle} from "../services/puzzleGames.js";
+import {isPuzzleGame} from "../services/puzzleGames.js";
+import {openPuzzle} from "../services/puzzleSaves.js";
 import {routeParam} from "../utils/validation.js";
 import {tracker} from "../services/tracker.js";
 import {SEASON_MAX_LEVEL, seasonAt} from "../utils/seasons.js";
@@ -107,9 +108,10 @@ router.post("/levels/:slot/start", asyncHandler(async (req: Request, res: Respon
     const game = LEVEL_GAMES[slot.game]!;
     const puzzle = game.levels[slot.level - 1];
     const {size, hints} = game.describe(puzzle);
-    const {gameId, grid} = startPuzzle(slot.game, puzzle, {aid: hints, season: {id: season.id, slot: slot.slot}});
-    tracker.started(req, {gameId, gameCode: slot.game, mode: "free", gridSize: size, emptyCells: hints});
-    res.status(200).json({status: "ok", data: {date: "", alreadyDone: false, gameId, grid, size, emptyCells: hints}});
+    const {gameId, grid, elapsedMs, resumed} = await openPuzzle(slot.game, puzzle, {aid: hints, season: {id: season.id, slot: slot.slot}},
+        res.locals.ghost ? undefined : res.locals.userId, `season:${season.id}:${slot.slot}`);
+    if (!resumed) tracker.started(req, {gameId, gameCode: slot.game, mode: "free", gridSize: size, emptyCells: hints});
+    res.status(200).json({status: "ok", data: {date: "", alreadyDone: false, gameId, grid, size, emptyCells: hints, elapsedMs}});
 }));
 
 export default router;

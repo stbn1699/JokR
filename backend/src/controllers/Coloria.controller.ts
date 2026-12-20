@@ -1,3 +1,4 @@
+import {shownTime} from "../services/PuzzleStore.js";
 import {randomInt} from "node:crypto";
 import type {Request, Response} from "express";
 import {asyncHandler} from "../AsyncRouteHandlerMiddleware.js";
@@ -50,7 +51,7 @@ export function createColoriaController(progression: ProgressionService, games: 
                 res.status(404).json({status: "error", message: "Partie introuvable ou expirée"});
                 return;
             }
-            res.status(200).json({status: "ok", data: {grid: publicPuzzle(game.puzzle), elapsedMs: Date.now() - game.createdAt}});
+            res.status(200).json({status: "ok", data: {grid: publicPuzzle(game.puzzle), elapsedMs: shownTime(game)}});
         }),
 
         validate: asyncHandler(async (req: Request, res: Response<unknown, AuthLocals>) => {

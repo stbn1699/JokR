@@ -4,7 +4,7 @@ import type {AuthLocals} from "../middleware/auth.js";
 import {DAILY_GAMES, DAILY_REWARD_MULTIPLIER, type DailyGameCode, type DailyService, isDailyGame} from "../services/Daily.service.js";
 import {dailyDate, nextDailyChange} from "../utils/dailyDate.js";
 import {tracker} from "../services/tracker.js";
-import {startPuzzle} from "../services/puzzleGames.js";
+import {openPuzzle} from "../services/puzzleSaves.js";
 import {isDateKey, routeParam} from "../utils/validation.js";
 
 const MONTH_KEY = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -58,9 +58,9 @@ export function createDailyController(service: DailyService, friendIds: (userId:
 
             const challenge = await service.challenge(code, date);
             const {size, emptyCells} = DAILY_GAMES[code];
-            const {gameId, grid} = startPuzzle(code, challenge.puzzle, {daily: date, aid: challenge.empty_cells});
-            tracker.started(req, {gameId, gameCode: code, mode: "daily", gridSize: size, emptyCells});
-            res.status(200).json({status: "ok", data: {date, alreadyDone: false, gameId, grid, size, emptyCells}});
+            const {gameId, grid, elapsedMs, resumed} = await openPuzzle(code, challenge.puzzle, {daily: date, aid: challenge.empty_cells}, userId, `daily:${code}:${date}`);
+            if (!resumed) tracker.started(req, {gameId, gameCode: code, mode: "daily", gridSize: size, emptyCells});
+            res.status(200).json({status: "ok", data: {date, alreadyDone: false, gameId, grid, size, emptyCells, elapsedMs}});
         }),
 
         history: asyncHandler(async (req: Request, res: Response<unknown, AuthLocals>) => {
@@ -73,7 +73,7 @@ export function createDailyController(service: DailyService, friendIds: (userId:
             res.status(200).json({status: "ok", data: await service.month(month, today, res.locals.userId)});
         }),
 
-        replay: asyncHandler(async (req: Request, res: Response) => {
+        replay: asyncHandler(async (req: Request, res: Response<unknown, AuthLocals>) => {
             const code = gameParam(req);
             const date = routeParam(req.params, "date") ?? "";
             if (!code || !isDateKey(date)) {
@@ -90,11 +90,12 @@ export function createDailyController(service: DailyService, friendIds: (userId:
                 return;
             }
             // Pas de date "daily" : la validation la traite comme une partie normale
-            const {gameId, grid} = startPuzzle(code, challenge.puzzle, {aid: challenge.empty_cells});
-            tracker.started(req, {gameId, gameCode: code, mode: "replay", gridSize: challenge.grid_size, emptyCells: challenge.empty_cells});
+            const userId = res.locals.ghost ? undefined : res.locals.userId;
+            const {gameId, grid, elapsedMs, resumed} = await openPuzzle(code, challenge.puzzle, {aid: challenge.empty_cells}, userId, `replay:${code}:${date}`);
+            if (!resumed) tracker.started(req, {gameId, gameCode: code, mode: "replay", gridSize: challenge.grid_size, emptyCells: challenge.empty_cells});
             res.status(200).json({
                 status: "ok",
-                data: {date, gameId, grid, size: challenge.grid_size, emptyCells: challenge.empty_cells},
+                data: {date, gameId, grid, size: challenge.grid_size, emptyCells: challenge.empty_cells, elapsedMs},
             });
         }),
 

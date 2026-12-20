@@ -5,7 +5,7 @@ import {loadGame, clearSavedGame} from "./savedGame.ts";
 
 /*
  * Jour du défi sauvegardé dans le navigateur, à côté de la partie : une partie commencée la veille
- * (encore gardée quelques heures par le serveur) ne doit pas être reprise à la place du défi du jour.
+ * (encore gardée par le serveur) ne doit pas être reprise à la place du défi du jour.
  */
 const dayKey = (saveKey: string) => `jokr:daily-date:${saveKey}`;
 
@@ -28,7 +28,7 @@ function rememberDay(saveKey: string, date: string) {
 /**
  * Défi du jour : au chargement de la page,
  * - reprend le défi déjà commencé aujourd'hui (sauvegardé dans le navigateur et encore connu du serveur),
- * - sinon commence le défi du jour,
+ * - sinon commence le défi du jour, ou retrouve la partie que le joueur a commencée sur un autre appareil (même temps),
  * - ou signale qu'il est déjà réussi aujourd'hui (`done`).
  * `onLoad` reçoit la grille de départ, la sauvegarde (saisies) et le temps déjà écoulé.
  * `start` permet de charger autre chose que le défi du jour (ex. rejouer un jour passé).
@@ -63,13 +63,11 @@ export function useDailyGame<Saved extends { gameId: string }, Grid>(options: {
 
         const start = async () => {
             // Défi déjà commencé sur ce navigateur ? (pour le défi du jour : seulement s'il date d'aujourd'hui)
-            let saved = loadGame<Saved>(options.saveKey);
+            const stored = loadGame<Saved>(options.saveKey);
+            let saved = stored;
             if (saved && overview) {
                 const today = await overview.then(o => o.date).catch(() => null);
-                if (!today || savedDay(options.saveKey) !== today) {
-                    clearSavedGame(options.saveKey);
-                    saved = null;
-                }
+                if (!today || savedDay(options.saveKey) !== today) saved = null;
             }
             if (saved) {
                 try {
@@ -77,7 +75,7 @@ export function useDailyGame<Saved extends { gameId: string }, Grid>(options: {
                     if (!cancelled) options.onLoad(status.grid, saved, status.elapsedMs);
                     return;
                 } catch {
-                    clearSavedGame(options.saveKey);
+                    // partie terminée, ou d'un autre joueur : le serveur dit laquelle jouer
                 }
             }
 
@@ -85,8 +83,14 @@ export function useDailyGame<Saved extends { gameId: string }, Grid>(options: {
             if (cancelled) return;
             setDate(started.date);
             if (!options.start) rememberDay(options.saveKey, started.date);
-            if (started.alreadyDone) setDone(started.result);
-            else options.onLoad(started.grid, options.emptySave(started.gameId), 0);
+            if (started.alreadyDone) {
+                clearSavedGame(options.saveKey);
+                setDone(started.result);
+                return;
+            }
+            // Même partie que la sauvegarde : les saisies sont gardées
+            const save = stored?.gameId === started.gameId ? stored : options.emptySave(started.gameId);
+            options.onLoad(started.grid, save, started.elapsedMs);
         };
 
         start()

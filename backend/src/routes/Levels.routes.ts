@@ -5,7 +5,8 @@ import {asyncHandler} from "../AsyncRouteHandlerMiddleware.js";
 import {optionalAuth, type AuthLocals} from "../middleware/auth.js";
 import {LevelsRepository} from "../repository/Levels.repository.js";
 import {isLevelUnlocked, LEVEL_GAMES, levelGame, levelPuzzle} from "../utils/levels.js";
-import {isPuzzleGame, startPuzzle} from "../services/puzzleGames.js";
+import {isPuzzleGame} from "../services/puzzleGames.js";
+import {openPuzzle} from "../services/puzzleSaves.js";
 import {routeParam} from "../utils/validation.js";
 import {tracker} from "../services/tracker.js";
 
@@ -63,9 +64,9 @@ router.post("/:game/:level/start", optionalAuth, asyncHandler(async (req: Reques
     }
 
     const {size, hints} = levelGame(code)!.describe(puzzle);
-    const {gameId, grid} = startPuzzle(code, puzzle, {aid: hints, level});
-    tracker.started(req, {gameId, gameCode: code, mode: "free", gridSize: size, emptyCells: hints});
-    res.status(200).json({status: "ok", data: {date: "", alreadyDone: false, gameId, grid, size, emptyCells: hints}});
+    const {gameId, grid, elapsedMs, resumed} = await openPuzzle(code, puzzle, {aid: hints, level}, userId, `level:${code}:${level}`);
+    if (!resumed) tracker.started(req, {gameId, gameCode: code, mode: "free", gridSize: size, emptyCells: hints});
+    res.status(200).json({status: "ok", data: {date: "", alreadyDone: false, gameId, grid, size, emptyCells: hints, elapsedMs}});
 }));
 
 export default router;

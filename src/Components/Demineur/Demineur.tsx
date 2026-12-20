@@ -55,7 +55,7 @@ export default function Demineur({daily = false, replayDate, challengeId, level,
         emptySave: gameId => ({gameId, flags: []}),
         onLoad: (grid, saved, elapsedMs) => {
             restore(grid, saved);
-            flow.resume(elapsedMs);
+            flow.resume(elapsedMs, saved.gameId);
         },
     });
     const {resumable, dismissResumable} = useResumableGame<Saved, DemineurPuzzle>(challenge.saveKey, demineurService.getGame, !challenge.challenge);
@@ -117,7 +117,7 @@ export default function Demineur({daily = false, replayDate, challengeId, level,
     const handleResume = () => {
         if (!resumable) return;
         restore(resumable.grid, resumable.saved);
-        flow.resume(resumable.elapsedMs + Date.now() - resumable.checkedAt);
+        flow.resume(resumable.elapsedMs, resumable.saved.gameId);
         dismissResumable();
     };
 

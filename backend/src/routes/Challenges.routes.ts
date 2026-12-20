@@ -9,7 +9,8 @@ import {isUuid, routeParam} from "../utils/validation.js";
 import {dailyDate} from "../utils/dailyDate.js";
 import {ChallengesRepository} from "../repository/Challenges.repository.js";
 import {FriendsRepository} from "../repository/Friends.repository.js";
-import {finishedPuzzle, isPuzzleGame, startPuzzle} from "../services/puzzleGames.js";
+import {finishedPuzzle, isPuzzleGame} from "../services/puzzleGames.js";
+import {openPuzzle} from "../services/puzzleSaves.js";
 import {tracker} from "../services/tracker.js";
 
 /*
@@ -136,13 +137,14 @@ router.post("/:id/start", asyncHandler(async (req: Request, res: Response<unknow
     if (challenge.duration_ms !== null) {
         return void res.status(409).json({status: "error", message: "Tu as déjà relevé ce défi"});
     }
-    const {gameId, grid} = startPuzzle(challenge.game_code, challenge.puzzle, {aid: challenge.empty_cells});
+    const {gameId, grid, elapsedMs, resumed} = await openPuzzle(challenge.game_code, challenge.puzzle, {aid: challenge.empty_cells},
+        res.locals.ghost ? undefined : res.locals.userId, `friend:${challenge.id}`);
     await challenges.setGame(challenge.id, res.locals.userId!, gameId);
-    tracker.started(req, {gameId, gameCode: challenge.game_code, mode: "free", gridSize: challenge.grid_size, emptyCells: challenge.empty_cells});
+    if (!resumed) tracker.started(req, {gameId, gameCode: challenge.game_code, mode: "free", gridSize: challenge.grid_size, emptyCells: challenge.empty_cells});
     res.status(200).json({
         status: "ok",
         // même forme qu'un défi du jour (le site le charge de la même façon)
-        data: {date: dailyDate(challenge.created_at), alreadyDone: false, gameId, grid, size: challenge.grid_size, emptyCells: challenge.empty_cells},
+        data: {date: dailyDate(challenge.created_at), alreadyDone: false, gameId, grid, size: challenge.grid_size, emptyCells: challenge.empty_cells, elapsedMs},
     });
 }));
 

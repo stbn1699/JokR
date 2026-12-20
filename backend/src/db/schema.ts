@@ -536,7 +536,22 @@ export type UserAchievementStatsTable = {
     value: ColumnType<string, number, number>;
 };
 
+// Parties de puzzle en cours (voir services/puzzleSaves.ts)
+export type PuzzleSavesTable = {
+    game_id: string;
+    game_code: string;
+    user_id: string | null;
+    slot: string | null;
+    state: ColumnType<unknown, string, string>;
+    // bigint : lu en texte
+    played_ms: ColumnType<string, number, number>;
+    seen_at: Date;
+    paused: boolean;
+    created_at: Date;
+};
+
 export type DB = {
+    puzzle_saves: PuzzleSavesTable;
 	games: GamesTable;
 	users: UsersTable;
     user_identities: UserIdentitiesTable;

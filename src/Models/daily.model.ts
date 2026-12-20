@@ -27,10 +27,10 @@ export interface DailyOverview {
     }[];
 }
 
-// POST /daily/:game/start
+// POST /daily/:game/start (elapsedMs : temps déjà passé, si le joueur avait commencé la partie)
 export type DailyStart<Grid> =
     | { date: string; alreadyDone: true; result: DailyResult }
-    | { date: string; alreadyDone: false; gameId: string; grid: Grid; size: number; emptyCells: number };
+    | { date: string; alreadyDone: false; gameId: string; grid: Grid; size: number; emptyCells: number; elapsedMs: number };
 
 // GET /daily/:game/leaderboard
 export interface DailyLeaderboard {
