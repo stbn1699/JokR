@@ -20,9 +20,9 @@
  * Hors des pages Puzzle (/) et Hasard (/hasard), il s'efface quand on descend dans la page et revient dès qu'on
  * remonte (voir useHideOnScroll).
  *
- * Sur téléphone (useMobileLayout) : header sur une ligne (logo, flamme, crédits, classements, cloche, profil) ;
- * les catégories et la saison passent dans la barre du bas (BottomNav), le calendrier de l'avent, la boutique et
- * l'administration dans le menu du profil.
+ * Sur téléphone (useMobileLayout) : header sur une ligne (logo, flamme, crédits, cloche, profil), le même partout ;
+ * les catégories et la saison passent dans la barre du bas (BottomNav), les classements, la boutique, le calendrier
+ * de l'avent et l'administration dans le menu du profil. Pas plus de choses sur cette ligne : à 320 px, elle est pleine.
  *
  * Les infos viennent de l'AuthContext : le header se met à jour dès qu'elles changent.
  */
@@ -339,12 +339,14 @@ export default function Header() {
                                   aria-label={`${fullCredits(credits)} crédits, ouvrir la boutique`}>
                                 <FaCoins aria-hidden/>
                                 <span aria-hidden>{formatCredits(credits)}</span>
+                                {mobile && <FaShoppingBag className="credits-shop" aria-hidden/>}
                             </Link>
-                            <span className="credits-tip">
+                            {/* (pas de survol au doigt : la pub est en haut de la boutique) */}
+                            {!mobile && <span className="credits-tip">
                                 <span aria-hidden><b>{fullCredits(credits)}</b> crédits</span>
                                 <small aria-hidden>À miser au Hasard, à dépenser dans la boutique</small>
                                 {!adminMode && <AdRewardButton/>}
-                            </span>
+                            </span>}
                         </span>
 
                         {/* calendrier de l'avent (décembre) : un point tant qu'une case attend d'être ouverte */}
@@ -356,10 +358,12 @@ export default function Header() {
                                 {advent.pending && <span className="header-icon-dot" aria-hidden/>}
                             </Link>
                         )}
-                        <Link to="/classements" className={`header-icon ${pathname.startsWith("/classements") ? "active" : ""}`}
-                              title="Classements" aria-label="Classements">
-                            <FaTrophy aria-hidden/>
-                        </Link>
+                        {!mobile && (
+                            <Link to="/classements" className={`header-icon ${pathname.startsWith("/classements") ? "active" : ""}`}
+                                  title="Classements" aria-label="Classements">
+                                <FaTrophy aria-hidden/>
+                            </Link>
+                        )}
                         {!mobile && (
                             <Link to="/boutique" className={`header-icon ${pathname.startsWith("/boutique") ? "active" : ""}`}
                                   title="Boutique" aria-label="Boutique">
@@ -377,6 +381,8 @@ export default function Header() {
                         <ProfileMenu level={level} xp={xp} xpNextLevel={xpNextLevel}
                                      mobileLinks={mobile ? {advent} : undefined}/>
                     </div>
+                ) : mobile ? (
+                    <Link to="/login" className="header-login"><FaUser aria-hidden/> Se connecter</Link>
                 ) : (
                     <FaUser title="Se connecter" onClick={() => navigate("/login")}/>
                 )}

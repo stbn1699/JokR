@@ -5,15 +5,15 @@
  * - Paramètres sonores : ouvre la fenêtre des sons (activés, interface, jeux, volumes ; voir Components/SoundSettings)
  * - Code cadeau : ouvre la fenêtre où taper un code cadeau ou promo (voir Components/GiftCode)
  * - Administrateurs : mode admin (Stats a son icône dans le header)
- * - Téléphone (mobileLinks) : en plus, Calendrier de l'avent (pendant l'événement, avec un point sur la photo tant
- *   qu'une case attend), Boutique et Administration, qui n'ont plus d'icône dans le header
+ * - Téléphone (mobileLinks) : le Calendrier de l'avent d'abord (pendant l'événement ; un point sur la photo tant
+ *   qu'une case attend), puis quatre tuiles (Boutique, Classements, Succès, Personnaliser), et Administration
  * Se ferme au clic dehors, avec Échap, et en choisissant une entrée.
  */
 
 import {useEffect, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 import {Link, useLocation} from "react-router-dom";
-import {FaChartBar, FaCommentDots, FaGift, FaMedal, FaPalette, FaRegCalendarAlt, FaRegNewspaper, FaShoppingBag, FaUser, FaUserShield, FaVolumeMute, FaVolumeUp} from "react-icons/fa";
+import {FaChartBar, FaCommentDots, FaGift, FaMedal, FaPalette, FaRegCalendarAlt, FaRegNewspaper, FaShoppingBag, FaTrophy, FaUser, FaUserShield, FaVolumeMute, FaVolumeUp} from "react-icons/fa";
 import {useSoundEnabled} from "../../Services/sound.ts";
 import SoundSettingsDialog from "../SoundSettings/SoundSettingsDialog.tsx";
 import {ADVENT_PATH} from "../../Services/advent.service.ts";
@@ -69,6 +69,10 @@ export default function ProfileMenu({level, xp, xpNextLevel, mobileLinks}: Profi
 
     const close = () => setOpen(false);
 
+    // en tuiles sur téléphone, dans la liste sur ordinateur
+    const achievements = <Link to="/succes" role="menuitem" onClick={close}><FaMedal aria-hidden/> Succès</Link>;
+    const customize = <Link to="/personnaliser" role="menuitem" onClick={close}><FaPalette aria-hidden/> Personnaliser</Link>;
+
     return (
         <div className="profile-menu" ref={rootRef}>
             <button type="button" className="header-avatar" aria-haspopup="menu" aria-expanded={open}
@@ -90,14 +94,22 @@ export default function ProfileMenu({level, xp, xpNextLevel, mobileLinks}: Profi
 
                     {mobileLinks?.advent.shown && (
                         <Link to={ADVENT_PATH} role="menuitem" onClick={close} className="profile-menu-advent">
-                            <FaRegCalendarAlt aria-hidden/> Calendrier de l'avent
-                            {mobileLinks.advent.pending && <span className="profile-menu-dot" aria-label="(une case à ouvrir)"/>}
+                            <FaRegCalendarAlt aria-hidden/>
+                            <span>Calendrier de l'avent{mobileLinks.advent.pending && <small>Une case t'attend</small>}</span>
+                            {mobileLinks.advent.pending && <span className="profile-menu-dot" aria-hidden/>}
                         </Link>
                     )}
+                    {mobileLinks && (
+                        <div className="profile-menu-tiles" role="none">
+                            <Link to="/boutique" role="menuitem" onClick={close}><FaShoppingBag aria-hidden/> Boutique</Link>
+                            <Link to="/classements" role="menuitem" onClick={close}><FaTrophy aria-hidden/> Classements</Link>
+                            {achievements}
+                            {customize}
+                        </div>
+                    )}
                     <Link to="/profile" role="menuitem" onClick={close}><FaUser aria-hidden/> Mon profil</Link>
-                    <Link to="/succes" role="menuitem" onClick={close}><FaMedal aria-hidden/> Succès</Link>
-                    <Link to="/personnaliser" role="menuitem" onClick={close}><FaPalette aria-hidden/> Personnaliser</Link>
-                    {mobileLinks && <Link to="/boutique" role="menuitem" onClick={close}><FaShoppingBag aria-hidden/> Boutique</Link>}
+                    {!mobileLinks && achievements}
+                    {!mobileLinks && customize}
                     <Link to="/nouveautes" role="menuitem" onClick={close}><FaRegNewspaper aria-hidden/> Nouveautés</Link>
                     <Link to="/retour" state={{from: pathname + search}} role="menuitem" onClick={close}>
                         <FaCommentDots aria-hidden/> Un bug ? Une idée ?

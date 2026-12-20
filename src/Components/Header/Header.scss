@@ -902,45 +902,170 @@ body:has([aria-modal="true"]) .header.scrolled-away {
 }
 
 // ---------- Téléphone (Header.tsx : classe « mobile », voir useMobileLayout) ----------
-// Une seule ligne : logo à gauche, zone joueur à droite ; les catégories et la saison sont dans la barre du bas
-// (BottomNav), le calendrier, la boutique et l'administration dans le menu du profil
+// Une seule ligne, la même sur toutes les pages : logo à gauche ; flamme, crédits, cloche et profil à droite, chacun
+// avec une zone à toucher d'environ 44 px. Si la place manque, c'est le logo qui rétrécit, jamais la zone joueur.
 .header.mobile {
-	flex-wrap  : nowrap;
-	height     : 3.4rem;
-	min-height : 0;
-	padding    : 0 0.75rem;
+	flex-wrap       : nowrap;
+	gap             : 0.4rem;
+	height          : 3.4rem;
+	min-height      : 0;
+	margin          : 0.5rem;
+	padding         : 0 0.3rem 0 0.6rem;
 
 	.header-start {
-		flex      : none;
+		flex      : 0 1 5.4rem;
 		min-width : 0;
 	}
 
 	.logo {
-		height : 2rem;
+		width      : 100%;
+		height     : auto;
+		max-height : 2rem;
 	}
 
 	.usersection {
-		flex            : 1 1 auto;
+		flex            : 0 0 auto;
 		min-width       : 0;
 		justify-content : flex-end;
 
 		.user-section {
 			flex            : none;
 			justify-content : flex-end;
-			gap             : 0.45rem;
+			gap             : 0.1rem;
+		}
+
+		// le niveau est dans le menu du profil (et sur le contour de la photo)
+		.level-badge, .user-divider { display : none; }
+
+		.header-streak {
+			min-height : 2.75rem;
+			margin     : 0;
+			padding    : 0 0.5rem;
+			font-size  : 1.15rem;
+		}
+
+		// crédits : une pastille, avec le sac de la boutique qu'elle ouvre
+		.credits-wrap .credits {
+			min-height : 2.1rem;
+			margin     : 0;
+			padding    : 0 0.7rem;
+			border-radius : 999px;
+			background : rgba(180, 83, 9, 0.13);
+			font-size  : 1.1rem;
+			white-space : nowrap;
+
+			// la zone à toucher dépasse de la pastille
+			&::after {
+				content  : "";
+				position : absolute;
+				inset    : -0.35rem 0;
+			}
+		}
+
+		.credits-shop {
+			margin-left : 0.15rem;
+			font-size   : 0.95rem;
+			opacity     : 0.75;
+		}
+
+		.notif-bell {
+			width  : 2.6rem;
+			height : 2.75rem;
+		}
+
+		.profile-menu { margin-left : 0; }
+
+		.header-avatar {
+			position        : relative;
+			align-items     : center;
+			justify-content : center;
+			width           : 2.75rem;
+			height          : 2.75rem;
+
+			.avatar-frame { --avatar-size : 2.1rem; }
+
+			// point du calendrier de l'avent, sur la photo de profil
+			.header-icon-dot {
+				top   : 0;
+				right : 0;
+			}
 		}
 	}
 
-	// point du calendrier de l'avent, sur la photo de profil
-	.header-avatar {
-		position : relative;
+	.header-login {
+		display         : flex;
+		align-items     : center;
+		gap             : 0.5rem;
+		min-height      : 2.5rem;
+		margin-right    : 0.2rem;
+		padding         : 0 1rem;
+		border-radius   : 999px;
+		background      : #374151;
+		color           : #F4E5CB;
+		font-size       : 1.05rem;
+		font-weight     : 700;
+		text-decoration : none;
+	}
 
-		.header-icon-dot {
-			top   : -0.15rem;
-			right : -0.15rem;
+	// petit téléphone : la place va aux chiffres
+	@media (max-width : 374px) {
+		.usersection .credits-shop { display : none; }
+		.usersection .header-streak { padding : 0 0.35rem; }
+	}
+
+	// panneaux (notifications, menu du profil) : calés sur l'écran, sous le header, jamais coupés
+	.notif-panel, .profile-menu-panel {
+		position   : fixed;
+		top        : 4.5rem;
+		right      : 0.5rem;
+		box-sizing : border-box;
+		max-height : calc(100dvh - 4.5rem - var(--nav-space, 0rem) - 1.2rem);
+	}
+
+	.notif-panel {
+		left  : 0.5rem;
+		width : auto;
+	}
+
+	.profile-menu-panel {
+		width               : min(21rem, calc(100vw - 1rem));
+		padding             : 0.6rem;
+		overflow-y          : auto;
+		overscroll-behavior : contain;
+
+		a, button { min-height : 2.75rem; }
+	}
+
+	.profile-menu-tiles {
+		display               : grid;
+		grid-template-columns : 1fr 1fr;
+		gap                   : 0.5rem;
+		margin                : 0.3rem 0 0.4rem;
+
+		a {
+			padding    : 0.7rem 0.75rem;
+			background : rgba(255, 255, 255, 0.07);
+
+			svg {
+				color   : #fbbf24;
+				opacity : 1;
+			}
+		}
+	}
+
+	.profile-menu-advent {
+		background : rgba(185, 28, 28, 0.28);
+
+		small {
+			display   : block;
+			color     : #fcd34d;
+			font-size : 0.95rem;
 		}
 	}
 }
+
+// la bulle « Un bug ? » ne passe pas par-dessus un panneau ouvert
+body:has(.header.mobile .notif-panel, .header.mobile .profile-menu-panel) .feedback-button { display : none; }
 
 // Menu du profil : point orange du calendrier de l'avent (téléphone)
 .profile-menu-dot {
