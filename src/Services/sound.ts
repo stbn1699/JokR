@@ -1,5 +1,5 @@
 import {useEffect, useSyncExternalStore} from "react";
-import {attachBus, audioBus, FX, INSTRUMENTS, pick, setLevel, setReverb, vary} from "./soundEngine.ts";
+import {attachBus, audioBus, canSchedule, FX, INSTRUMENTS, pick, resumeBus, setLevel, setReverb, vary, wakeBus} from "./soundEngine.ts";
 import {type GameEvent, KitPlayer, KITS} from "./soundKits.ts";
 
 /*
@@ -154,7 +154,8 @@ function ready(name: string, category: "ui" | "game"): KitPlayer | null {
     if (!userActivated()) return null;
     const bus = audioBus(VOLUME);
     if (!bus) return null;
-    if (bus.ctx.state === "suspended") void bus.ctx.resume().catch(() => undefined);
+    resumeBus();
+    if (!canSchedule(bus)) return null;
     lastPlayed.set(name, now);
     // volumes au carré : le curseur suit mieux ce que l'oreille entend
     bus.out.gain.value = VOLUME * s.volume * s.volume;
@@ -384,6 +385,13 @@ let installed = false;
 export function installUiSounds() {
     if (installed || typeof document === "undefined") return;
     installed = true;
+
+    // iPhone : le son interrompu ne repart que pendant un geste (au doigt, l'appui n'en est pas un, le relâchement si)
+    const wake = () => wakeBus(VOLUME);
+    for (const type of ["pointerup", "touchend", "click", "keydown"]) document.addEventListener(type, wake, {capture: true, passive: true});
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) resumeBus();
+    });
 
     document.addEventListener("click", onClick, true);
     document.addEventListener("pointerdown", onPointerDown, true);

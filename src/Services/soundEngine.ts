@@ -61,7 +61,60 @@ export function audioBus(volume: number): Bus | null {
     tone.frequency.value = 6000;
     wet.connect(reverb).connect(tone).connect(out);
     bus = {ctx, dry, wet, out};
+    broken = false;
+    waiting = false;
     return bus;
+}
+
+/*
+ * Reprise du son. Safari sur iPhone interrompt le contexte audio (appel, verrouillage, Siri, autre application) : il
+ * passe à l'état « interrupted », ou reste « running » avec une horloge arrêtée. Il ne repart que pendant un geste du
+ * joueur, et parfois plus du tout : il faut alors en ouvrir un neuf.
+ */
+
+// délai laissé au contexte pour repartir après un geste
+const WAKE_CHECK_MS = 400;
+// le contexte n'est pas reparti : le prochain geste en ouvre un neuf
+let broken = false;
+let checking = false;
+// un son attend déjà la reprise du contexte
+let waiting = false;
+
+/** À appeler pendant un geste du joueur : relance le contexte audio arrêté, ou le remplace s'il ne repart pas. */
+export function wakeBus(volume: number) {
+    if (!bus) return;
+    if (broken) {
+        const old = bus.ctx;
+        bus = null;
+        if (old.state !== "closed") void old.close().catch(() => undefined);
+    }
+    const b = audioBus(volume);
+    if (!b) return;
+    resumeBus();
+    if (checking) return;
+    checking = true;
+    const {ctx} = b;
+    const before = ctx.currentTime;
+    setTimeout(() => {
+        checking = false;
+        // page cachée entre-temps : l'arrêt est normal
+        if (bus?.ctx === ctx && !document.hidden) broken = ctx.state !== "running" || ctx.currentTime === before;
+    }, WAKE_CHECK_MS);
+}
+
+export function resumeBus() {
+    if (bus && bus.ctx.state !== "running") void bus.ctx.resume().catch(() => undefined);
+}
+
+/** Faux si un son attend déjà la reprise : sans cela, tous les sons accumulés partiraient d'un coup. */
+export function canSchedule(b: Bus): boolean {
+    if (b.ctx.state === "running") {
+        waiting = false;
+        return true;
+    }
+    if (waiting) return false;
+    waiting = true;
+    return true;
 }
 
 export function setReverb(amount: number) {
@@ -98,12 +151,28 @@ function output(b: Bus, pan: number, wet = reverbSend): AudioNode {
         tail = p;
     }
     tail.connect(b.dry);
+    const ends: AudioNode[] = [tail];
     if (wet > 0) {
         const send = ctx.createGain();
+        ends.push(send);
         send.gain.value = wet;
         tail.connect(send).connect(b.wet);
     }
+    voices.set(node, {sources: 0, ends});
     return node;
+}
+
+// Sources encore en train de sonner dans chaque voix : la voix est débranchée à la fin de la dernière, pour que les
+// nœuds ne s'accumulent pas au fil de la partie
+const voices = new WeakMap<AudioNode, { sources: number; ends: AudioNode[] }>();
+
+function releaseAfter(source: AudioScheduledSourceNode, out: AudioNode) {
+    const v = voices.get(out);
+    if (!v) return;
+    v.sources++;
+    source.onended = () => {
+        if (--v.sources === 0) v.ends.forEach(n => n.disconnect());
+    };
 }
 
 type Osc = {
@@ -170,6 +239,7 @@ function osc(b: Bus, out: AudioNode, o: Osc) {
         chain = lp;
     }
     chain.connect(env).connect(out);
+    releaseAfter(node, out);
     for (const s of stops) {
         s.start(t);
         s.stop(t + o.dur + 0.05);
@@ -201,6 +271,7 @@ function noise(b: Bus, out: AudioNode, n: Noise) {
     env.gain.exponentialRampToValueAtTime(Math.max(0.0002, n.gain), t + attack);
     env.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(attack + 0.01, n.dur));
     src.connect(filter).connect(env).connect(out);
+    releaseAfter(src, out);
     src.start(t, offset);
     src.stop(t + n.dur + 0.05);
 }
