@@ -12,13 +12,17 @@
  * Les ami·e·s du joueur connecté sont mis en avant (ligne bleue, badge « Ami·e »).
  * Bouton « Amis » (joueur connecté, &amis=1 dans l'adresse) : seulement lui et ses amis, chacun avec
  * sa vraie place dans le classement complet (pas de limite aux 20 premiers).
+ *
+ * Écran étroit (téléphone) : tous les onglets visibles sur deux lignes, pas de podium (les trois premiers ont leur
+ * médaille dans la liste), lignes à deux étages (le pseudo a toute la place, flamme et détails dessous). Le jeu et le
+ * jour tiennent chacun sur une ligne et se choisissent dans une feuille (PhoneControls).
  */
 
 import "./Leaderboard.scss";
 import {Fragment, type ReactNode, useEffect, useMemo, useRef, useState} from "react";
 import {Link, useSearchParams} from "react-router-dom";
 import type {IconType} from "react-icons";
-import {FaCalendarDay, FaCoins, FaFire, FaMedal, FaPuzzlePiece, FaQuestionCircle, FaSnowflake, FaStar, FaUserFriends} from "react-icons/fa";
+import {FaCalendarDay, FaChevronDown, FaChevronLeft, FaChevronRight, FaCoins, FaFire, FaMedal, FaPuzzlePiece, FaQuestionCircle, FaSnowflake, FaStar, FaUserFriends} from "react-icons/fa";
 import {currentSeason} from "../../Services/seasons.ts";
 import {DAILY_GAME_NAMES} from "../../Services/dailyGames.ts";
 import {GAME_TYPE_ORDER, GAME_TYPES, gameType, type GameType} from "../../Services/gameTypes.ts";
@@ -32,25 +36,28 @@ import type {DailyLeaderboard} from "../../Models/daily.model.ts";
 import MonthPicker from "../DailyHistory/MonthPicker.tsx";
 import DayStrip from "../DailyHistory/DayStrip.tsx";
 import {useDailyMonth} from "../DailyHistory/useDailyMonth.ts";
-import {daysOfMonth, longDate} from "../DailyHistory/calendar.ts";
+import {daysOfMonth, longDate, shiftMonth} from "../DailyHistory/calendar.ts";
+import {useNarrowScreen} from "../../Services/useSmallScreen.ts";
+import GameGrid from "../Sheet/GameGrid.tsx";
+import Sheet from "../Sheet/Sheet.tsx";
 
 import Loader from "../Loader/Loader.tsx";
 import Avatar from "../Avatar/Avatar.tsx";
 import {currentLevel, levelInWorld, levelName, worldAt} from "../Levels/worlds.ts";
 import WorldBackdrop from "../Levels/WorldBackdrop.tsx";
 import StreakFlame from "../Streak/StreakFlame.tsx";
-// `short` : libellé sur téléphone ; `group` : joueurs ou jeux (séparés dans la barre) ; `hint` : comment on est classé
+// `short`, `hintShort` : textes sur téléphone ; `group` : joueurs ou jeux (séparés dans la barre) ; `hint` : comment on est classé
 // La saison en cours ouvre les classements ; entre deux saisons, son onglet disparaît et c'est l'XP globale.
 const SEASON = currentSeason();
-const TABS: { id: string; label: string; short: string; group: "joueurs" | "jeux"; icon: IconType; hint: string }[] = [
+const TABS: { id: string; label: string; short: string; group: "joueurs" | "jeux"; icon: IconType; hint: string; hintShort: string }[] = [
     ...SEASON ? [{id: "saison", label: `Saison ${SEASON.name}`, short: "Saison", group: "joueurs" as const, icon: FaSnowflake,
-        hint: "XP gagnée pendant la saison, puis niveaux d'hiver réussis"}] : [],
-    {id: "xp", label: "XP globale", short: "XP", group: "joueurs", icon: FaStar, hint: "Niveau global, puis XP"},
-    {id: "credits", label: "Crédits", short: "Crédits", group: "joueurs", icon: FaCoins, hint: "Crédits en poche"},
-    {id: "flamme", label: "Flamme", short: "Flamme", group: "joueurs", icon: FaFire, hint: "Jours de suite avec au moins une partie"},
-    {id: "jeu", label: "Par jeu", short: "Jeux", group: "jeux", icon: FaPuzzlePiece, hint: "Niveaux réussis, puis victoires"},
-    {id: "defi", label: "Défi du jour", short: "Défi", group: "jeux", icon: FaCalendarDay, hint: "Meilleur temps sur la grille du jour"},
-    {id: "quizz", label: "Quizz", short: "Quizz", group: "jeux", icon: FaQuestionCircle, hint: "Points cumulés, solo et duels"},
+        hint: "XP gagnée pendant la saison, puis niveaux d'hiver réussis", hintShort: "XP de la saison"}] : [],
+    {id: "xp", label: "XP globale", short: "XP", group: "joueurs", icon: FaStar, hint: "Niveau global, puis XP", hintShort: "Niveau global"},
+    {id: "credits", label: "Crédits", short: "Crédits", group: "joueurs", icon: FaCoins, hint: "Crédits en poche", hintShort: "Crédits en poche"},
+    {id: "flamme", label: "Flamme", short: "Flamme", group: "joueurs", icon: FaFire, hint: "Jours de suite avec au moins une partie", hintShort: "Jours de suite"},
+    {id: "jeu", label: "Par jeu", short: "Jeux", group: "jeux", icon: FaPuzzlePiece, hint: "Niveaux réussis, puis victoires", hintShort: "Niveaux réussis"},
+    {id: "defi", label: "Défi du jour", short: "Défi", group: "jeux", icon: FaCalendarDay, hint: "Meilleur temps sur la grille du jour", hintShort: "Meilleur temps"},
+    {id: "quizz", label: "Quizz", short: "Quizz", group: "jeux", icon: FaQuestionCircle, hint: "Points cumulés, solo et duels", hintShort: "Points cumulés"},
 ];
 type Tab = "saison" | "xp" | "credits" | "flamme" | "jeu" | "defi" | "quizz";
 
@@ -118,7 +125,14 @@ const ordinal = (rank: number) => <>{rank}<sup>{rank === 1 ? "er" : "e"}</sup></
 // Une ligne de classement, prête à afficher (XP, jeu ou défi)
 // userLevel : niveau global du joueur (contour de son icône) ; seasonLevel : niveau de saison (pastille)
 // Classement d'un jeu : niveau à faire (« Monde 2 - Niveau 1 » une fois le 50 réussi) ; count : niveaux du jeu
-const reached = (levels: number, count: number | undefined) => count ? levelName(currentLevel(levels, count)) : "Aucun niveau";
+// short (téléphone) : « M2 · N1 », le pseudo garde la place
+const reached = (levels: number, count: number | undefined, short = false) => {
+    if (!count) return short ? "—" : "Aucun niveau";
+    const level = currentLevel(levels, count);
+    if (!short) return levelName(level);
+    const {world, number} = levelInWorld(level);
+    return `M${world} · N${number}`;
+};
 // Monde de ce niveau (à partir de 0), pour le décor derrière la ligne
 const reachedWorld = (levels: number, count: number | undefined) =>
     count ? levelInWorld(currentLevel(levels, count)).world - 1 : undefined;
@@ -140,7 +154,51 @@ function RowWorld({index}: { index: number }) {
     );
 }
 
+/**
+ * Téléphone : le jeu (et le jour, pour le défi) en une ligne chacun ; on touche la ligne pour choisir dans une feuille.
+ * Les flèches passent au défi précédent ou suivant, d'un mois à l'autre aussi.
+ */
+function PhoneControls({game, onGame, date}: {
+    game: GameId;
+    onGame: (id: GameId) => void;
+    // défi du jour : le jour affiché, et le choix du mois et du jour (contenu de la feuille)
+    date?: { label: string; note?: string; picker: ReactNode; previous?: () => void; next?: () => void };
+}) {
+    const [sheet, setSheet] = useState<"jeu" | "jour" | null>(null);
+    const current = GAMES.find(g => g.id === game)!;
+    const close = () => setSheet(null);
+    return (
+        <div className="leaderboard-phone-controls">
+            <button type="button" className="phone-control" aria-haspopup="dialog" onClick={() => setSheet("jeu")}>
+                <img src={`/gameIcons/${current.code}.svg`} alt=""/>
+                <strong>{current.label}</strong>
+                <span className="phone-control-more">Changer <FaChevronDown aria-hidden/></span>
+            </button>
+            {date && (
+                <div className="phone-control-day">
+                    <button type="button" aria-label="Défi précédent" disabled={!date.previous} onClick={date.previous}><FaChevronLeft aria-hidden/></button>
+                    <button type="button" className="phone-control" aria-haspopup="dialog" onClick={() => setSheet("jour")}>
+                        <strong>{date.label}</strong>
+                        {date.note && <small>{date.note}</small>}
+                    </button>
+                    <button type="button" aria-label="Défi suivant" disabled={!date.next} onClick={date.next}><FaChevronRight aria-hidden/></button>
+                </div>
+            )}
+            {sheet === "jeu" && (
+                <Sheet label="Choisir un jeu" title="Choisir un jeu" onClose={close}>
+                    <GameGrid games={GAMES.map(g => ({code: g.code, name: g.label}))} selected={current.code} onSelect={code => {
+                        onGame(code.toLowerCase());
+                        close();
+                    }}/>
+                </Sheet>
+            )}
+            {sheet === "jour" && date && <Sheet label="Choisir un jour" title="Choisir un jour" onClose={close}>{date.picker}</Sheet>}
+        </div>
+    );
+}
+
 export default function Leaderboard() {
+    const narrow = useNarrowScreen();
     const {username, userId} = useAuth();
     const {friends} = useFriends(userId);
     const friendNames = useMemo(() => new Set(friends.map(f => f.username)), [friends]);
@@ -239,18 +297,18 @@ export default function Leaderboard() {
     const rowClass = (name: string) => (isMe(name) ? "me" : friendNames.has(name) ? "friend" : "");
     const friendBadge = (name: string) => friendNames.has(name) && <span className="friend-badge">Ami·e</span>;
 
-    // Lignes à afficher, quel que soit l'onglet
+    // Lignes à afficher, quel que soit l'onglet (téléphone : un seul détail, il tient sous le pseudo)
     const rows: Row[] | null = board && tab === "saison"
         ? board.entries.map(e => ({
             rank: e.rank, username: e.username, avatar: e.avatar, userLevel: e.userLevel, seasonLevel: e.seasonLevel, streak: e.streak,
             main: <>Niveau {e.level}</>,
-            detail: <>{e.xp.toLocaleString("fr-FR")} XP · {plural(e.levels ?? 0, "niveau d'hiver", "niveaux d'hiver")}</>,
+            detail: <>{e.xp.toLocaleString("fr-FR")} XP{!narrow && <> · {plural(e.levels ?? 0, "niveau d'hiver", "niveaux d'hiver")}</>}</>,
         }))
         : board && tab === "quizz"
         ? board.entries.map(e => ({
             rank: e.rank, username: e.username, avatar: e.avatar, userLevel: e.userLevel, seasonLevel: e.seasonLevel, streak: e.streak,
             main: <span className="leaderboard-points">{(e.points ?? 0).toLocaleString("fr-FR")} <small>pts</small></span>,
-            detail: <>{plural(e.games ?? 0, "partie")} · {plural(e.duelsWon ?? 0, "duel gagné", "duels gagnés")}</>,
+            detail: <>{plural(e.games ?? 0, "partie")}{!narrow && <> · {plural(e.duelsWon ?? 0, "duel gagné", "duels gagnés")}</>}</>,
         }))
         : board && tab === "flamme"
         ? board.entries.map(e => ({
@@ -268,7 +326,7 @@ export default function Leaderboard() {
         ? board.entries.map(e => ({
             rank: e.rank, username: e.username, avatar: e.avatar, userLevel: e.userLevel, seasonLevel: e.seasonLevel, streak: e.streak,
             // Classé par niveaux réussis (mode Niveaux), puis par victoires
-            main: <>{reached(e.levels ?? 0, board.levelCount)}</>,
+            main: <>{reached(e.levels ?? 0, board.levelCount, narrow)}</>,
             world: reachedWorld(e.levels ?? 0, board.levelCount),
         }))
         : board
@@ -298,6 +356,29 @@ export default function Leaderboard() {
             ? <>Ta place : <strong>{ordinal(daily.me.rank)}</strong> sur {daily.me.total} · {formatDuration(daily.me.durationMs)}</>
             : null;
 
+    const dayPicker = month && (
+        <>
+            <MonthPicker month={month.month} firstMonth={month.firstMonth} currentMonth={month.currentMonth}
+                         onChange={m => select({onglet: "defi", jeu: game, mois: m})}/>
+            <DayStrip days={days} available={available} completed={completed} allDone={allDone} today={month.today}
+                      selected={selectedDate}
+                      onSelect={d => select({onglet: "defi", jeu: game, mois: d.slice(0, 7), date: d})}/>
+        </>
+    );
+    // Téléphone : défi d'avant ou d'après, dans le mois, sinon le mois voisin
+    const stepDay = (delta: 1 | -1) => {
+        if (!month) return undefined;
+        const dates = [...available].sort();
+        const next = selectedDate ? dates[dates.indexOf(selectedDate) + delta] : undefined;
+        if (next) return () => select({onglet: "defi", jeu: game, mois: next.slice(0, 7), date: next});
+        const other = shiftMonth(month.month, delta);
+        if (other < month.firstMonth || other > month.currentMonth) return undefined;
+        // le dernier jour du mois d'avant est pris tout seul ; pour le mois d'après, on demande le premier
+        return () => select({onglet: "defi", jeu: game, mois: other, ...(delta > 0 ? {date: `${other}-01`} : {})});
+    };
+    const previousDay = stepDay(-1), nextDay = stepDay(1);
+    const meListed = rows?.some(r => isMe(r.username)) ?? false;
+
     return (
         <main className="leaderboard">
             <section className="leaderboard-card">
@@ -321,12 +402,12 @@ export default function Leaderboard() {
 
                 {/* Comment on est classé, et le filtre : tout le monde, ou seulement mes amis (et moi) */}
                 <div className="leaderboard-toolbar">
-                    <p className="leaderboard-hint">{tabInfo.hint}</p>
+                    <p className="leaderboard-hint">{narrow ? tabInfo.hintShort : tabInfo.hint}</p>
                     {userId && (
                         <div className="leaderboard-scope" role="radiogroup" aria-label="Joueurs affichés">
                             <button type="button" role="radio" aria-checked={!friendsOnly} className={!friendsOnly ? "selected" : ""}
                                     onClick={() => friendsOnly && toggleFriends()}>
-                                Tout le monde
+                                {narrow ? "Tous" : "Tout le monde"}
                             </button>
                             <button type="button" role="radio" aria-checked={friendsOnly} className={friendsOnly ? "selected" : ""}
                                     onClick={() => !friendsOnly && toggleFriends()}>
@@ -336,22 +417,29 @@ export default function Leaderboard() {
                     )}
                 </div>
 
-                {tab === "jeu" && (
+                {narrow && tab === "jeu" && <PhoneControls game={game} onGame={id => select({onglet: "jeu", jeu: id})}/>}
+                {narrow && tab === "defi" && (
+                    <PhoneControls game={game} onGame={id => select(dailyParams({jeu: id}))} date={dayPicker ? {
+                        label: selectedDate ? longDate(selectedDate) : "Pas de défi ce mois-ci",
+                        ...(selectedDate === month?.today ? {note: "Aujourd'hui"} : {}),
+                        picker: dayPicker,
+                        ...(previousDay ? {previous: previousDay} : {}),
+                        ...(nextDay ? {next: nextDay} : {}),
+                    } : undefined}/>
+                )}
+
+                {!narrow && tab === "jeu" && (
                     <div className="leaderboard-controls">
                         <GameSelector selected={game} onSelect={id => select({onglet: "jeu", jeu: id})}/>
                     </div>
                 )}
 
-                {tab === "defi" && (
+                {!narrow && tab === "defi" && (
                     <div className="leaderboard-controls">
                         <GameSelector daily selected={game} onSelect={id => select(dailyParams({jeu: id}))}/>
                         {month && (
                             <>
-                                <MonthPicker month={month.month} firstMonth={month.firstMonth} currentMonth={month.currentMonth}
-                                             onChange={m => select({onglet: "defi", jeu: game, mois: m})}/>
-                                <DayStrip days={days} available={available} completed={completed} allDone={allDone} today={month.today}
-                                          selected={selectedDate}
-                                          onSelect={d => select({onglet: "defi", jeu: game, mois: d.slice(0, 7), date: d})}/>
+                                {dayPicker}
                                 {selectedDate
                                     ? <p className="leaderboard-date">
                                         {longDate(selectedDate)}{selectedDate === month.today && " · aujourd'hui"}
@@ -383,7 +471,7 @@ export default function Leaderboard() {
                     </p>
                 )}
 
-                {!loading && !error && podium.length > 0 && (
+                {!narrow && !loading && !error && podium.length > 0 && (
                     <ol className="podium fade-in">
                         {/* Ordre d'affichage : 2e, 1er, 3e (le 1er au centre, plus haut) */}
                         {[podium[1], podium[0], podium[2]].map((row, i) => row && (
@@ -404,21 +492,40 @@ export default function Leaderboard() {
                     </ol>
                 )}
 
+                {/* Téléphone : ta place avant la liste, si tu n'y es pas */}
+                {narrow && !loading && !error && me && !meListed && <p className="leaderboard-me">{me}</p>}
+
                 {/* Classement complet, trois premiers compris (le podium n'en montre que l'essentiel) */}
                 {!loading && !error && rows && rows.length > 0 && (
                     <ol className="leaderboard-list fade-in">
                         {rows.map(row => (
                             <li key={row.rank + row.username} className={`${rowClass(row.username)} ${row.world !== undefined ? "has-world" : ""}`}>
                                 {row.world !== undefined && <RowWorld index={row.world}/>}
-                                <span className="leaderboard-rank">{ordinal(row.rank)}</span>
+                                {narrow && row.rank <= 3
+                                    ? <FaMedal className={`leaderboard-rank medal-${row.rank}`} role="img" aria-label={row.rank === 1 ? "1er" : `${row.rank}e`}/>
+                                    : <span className="leaderboard-rank">{ordinal(row.rank)}</span>}
                                 <Link to={playerPath(row.username)} className="leaderboard-player" title={`Voir le profil de ${row.username}`}>
-                                    <Avatar seed={row.avatar} fallback={row.username} size={2.7}
-                                            level={row.userLevel} season={row.seasonLevel} showLevel className="leaderboard-avatar"/>
-                                    <span className="leaderboard-name">{row.username}</span>
-                                    <StreakFlame days={row.streak}/>
-                                    {friendBadge(row.username)}
+                                    {/* téléphone : pas de pastille du niveau de saison, à côté d'un score qui est souvent un autre niveau */}
+                                    <Avatar seed={row.avatar} fallback={row.username} size={narrow ? 2.5 : 2.7}
+                                            level={row.userLevel} season={row.seasonLevel} showLevel={!narrow} className="leaderboard-avatar"/>
+                                    {narrow ? (
+                                        <span className="leaderboard-who">
+                                            <span className="leaderboard-name">{row.username}</span>
+                                            <span className="leaderboard-sub">
+                                                <StreakFlame days={row.streak}/>
+                                                {friendBadge(row.username)}
+                                                {row.detail && <span className="leaderboard-detail">{row.detail}</span>}
+                                            </span>
+                                        </span>
+                                    ) : (
+                                        <>
+                                            <span className="leaderboard-name">{row.username}</span>
+                                            <StreakFlame days={row.streak}/>
+                                            {friendBadge(row.username)}
+                                        </>
+                                    )}
                                 </Link>
-                                {row.detail && <span className="leaderboard-detail">{row.detail}</span>}
+                                {!narrow && row.detail && <span className="leaderboard-detail">{row.detail}</span>}
                                 <span className="leaderboard-main">{row.main}</span>
                             </li>
                         ))}
@@ -426,7 +533,7 @@ export default function Leaderboard() {
                 )}
 
                 {/* Place du joueur connecté, utile quand il n'est pas dans le haut du classement */}
-                {!loading && me && <p className="leaderboard-me">{me}</p>}
+                {!narrow && !loading && me && <p className="leaderboard-me">{me}</p>}
             </section>
         </main>
     );
