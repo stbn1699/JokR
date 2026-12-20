@@ -202,6 +202,14 @@ export default function Mastermind({daily = false, replayDate, challengeId, leve
     const used = puzzle?.guesses.length ?? 0;
     // défis : des essais en plus (avec du temps de pénalité) une fois les essais prévus épuisés
     const rows = puzzle ? Math.max(puzzle.maxAttempts, used + (playing ? 1 : 0)) : 0;
+    // plateau plus haut que l'écran (essais en plus d'un défi, petit téléphone) : la ligne en cours reste visible
+    const board = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const el = board.current;
+        const current = el?.querySelector<HTMLElement>(".mm-row.current");
+        if (!el || !current || el.scrollHeight <= el.clientHeight) return;
+        el.scrollTo({top: current.offsetTop - el.clientHeight + current.offsetHeight + 8});
+    }, [used, puzzle]);
     const palette = MASTERMIND_COLORS.slice(0, puzzle?.colors ?? MASTERMIND_COLORS.length);
 
     const rules = (
@@ -222,10 +230,10 @@ export default function Mastermind({daily = false, replayDate, challengeId, leve
             className="mastermind" gameCode={CODE} gameName="Mastermind" flow={flow} clock={lostClock ?? flow.clock} rules={rules}
             info={puzzle ? (
                 <>
-                    <p><strong>{puzzle.size}</strong> pions · <strong>{puzzle.colors}</strong> couleurs</p>
+                    <p className="mm-sizes"><strong>{puzzle.size}</strong> pions · <strong>{puzzle.colors}</strong> couleurs</p>
                     <p>Essai <strong>{playing ? used + 1 : used}</strong> / {puzzle.maxAttempts}</p>
-                    <p className="mm-legend"><span className="mm-score placed">2</span> bien placés</p>
-                    <p className="mm-legend"><span className="mm-score misplaced">1</span> mal placés</p>
+                    <p className="mm-legend"><span className="mm-score placed" aria-hidden/> bien placés</p>
+                    <p className="mm-legend"><span className="mm-score misplaced" aria-hidden/> mal placés</p>
                     <p className="word-hint">Choisis une couleur pour chaque pion, puis valide. Touche un pion pour le changer.</p>
                 </>
             ) : <p>–</p>}
@@ -233,13 +241,13 @@ export default function Mastermind({daily = false, replayDate, challengeId, leve
             settings={
                 <WordSettingsPopup open={flow.showSettings && !challenge.challenge} load={mastermindService.getSettings} onGenerate={handleGenerate}
                                    resume={resumable ? {elapsedMs: resumable.elapsedMs, onResume: handleResume} : undefined}
-                                   sizeLegend="Taille de la combinaison" sizeLabel={s => `${s} pions`}
+                                   sizeLegend="Nombre de pions" sizeLabel={s => String(s)}
                                    amountLabel="Couleurs"/>
             }
         >
             {puzzle && (
                 <>
-                    <div className="mm-board" style={{"--pegs": puzzle.size} as CSSProperties}>
+                    <div className="mm-board" ref={board} style={{"--pegs": puzzle.size, "--rows": puzzle.maxAttempts} as CSSProperties}>
                         {Array.from({length: rows}, (_, row) => {
                             const guess = puzzle.guesses[row];
                             const isCurrent = row === used && playing;
@@ -285,22 +293,26 @@ export default function Mastermind({daily = false, replayDate, challengeId, leve
                     {coach.bubble}
 
                     {secret === null && coach.controls && (
-                        <div className="mm-palette" role="group" aria-label="Couleurs">
-                            {palette.map((color, index) => (
-                                <button type="button" key={color.name} className="mm-peg mm-color" disabled={!canPlay || busy}
-                                        style={pegStyle(index)} aria-label={color.name} title={`${color.name} (${index + 1})`}
-                                        onClick={() => changeDraft(placeColor(draft, index))}>
-                                    <span>{index + 1}</span>
+                        <div className={`mm-palette ${coach.locked ? "waiting" : ""}`} role="group" aria-label="Couleurs" style={{"--colors": palette.length} as CSSProperties}>
+                            <div className="mm-colors">
+                                {palette.map((color, index) => (
+                                    <button type="button" key={color.name} className="mm-peg mm-color" disabled={!canPlay || busy}
+                                            style={pegStyle(index)} aria-label={color.name} title={`${color.name} (${index + 1})`}
+                                            onClick={() => changeDraft(placeColor(draft, index))}>
+                                        <span>{index + 1}</span>
+                                    </button>
+                                ))}
+                            </div>
+                            <div className="mm-actions">
+                                <button type="button" className="mm-action" disabled={!canPlay || busy} aria-label="Effacer"
+                                        onClick={() => changeDraft(erase(draft))}>
+                                    <FaBackspace aria-hidden/>
                                 </button>
-                            ))}
-                            <button type="button" className="mm-action" disabled={!canPlay || busy} aria-label="Effacer"
-                                    onClick={() => changeDraft(erase(draft))}>
-                                <FaBackspace aria-hidden/>
-                            </button>
-                            <button type="button" className="mm-action mm-submit" disabled={!canPlay || busy || !isComplete(draft)}
-                                    onClick={() => void submit()}>
-                                Valider
-                            </button>
+                                <button type="button" className="mm-action mm-submit" disabled={!canPlay || busy || !isComplete(draft)}
+                                        onClick={() => void submit()}>
+                                    Valider
+                                </button>
+                            </div>
                         </div>
                     )}
                 </>

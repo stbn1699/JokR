@@ -2,8 +2,8 @@
 .word-game.mastermind {
 	--word-accent : #a855f7;
 
-	// la largeur d'un pion : la ligne (numéro, pions, réponse) tient dans l'écran du téléphone
-	--peg-size    : min(3.4rem, calc((100vw - 11rem) / (var(--pegs, 4) + 2)));
+	// un pion ; sur téléphone, réglé sur la place libre (en bas du fichier)
+	--peg-size    : 3.4rem;
 
 	.mm-board {
 		display        : flex;
@@ -110,6 +110,9 @@
 			width     : 1.8rem;
 			height    : 1.8rem;
 			font-size : 1rem;
+
+			// le noir se perd sur le fond sombre de la page
+			&.placed { border : 1px solid #f8fafc; }
 		}
 	}
 
@@ -122,6 +125,9 @@
 		justify-content : center;
 		gap             : 0.5rem;
 	}
+
+	// ordinateur : couleurs, effacer et valider à la suite ; téléphone : deux lignes
+	.mm-colors, .mm-actions { display : contents; }
 
 	.mm-color {
 		--peg-size      : 3.4rem;
@@ -176,4 +182,126 @@
 			color      : #022c22;
 		}
 	}
+}
+
+// ---------- Téléphone et tablette : progression en haut, plateau, couleurs et « Valider » en bas. Les pions prennent la
+// taille qui fait tenir toutes les lignes (--rows) et toute la largeur (--pegs) dans la zone de jeu (cqw / cqh).
+@media (max-width: 999px) {
+	.puzzle-layout.word-game.mastermind {
+		// place gardée sous le plateau : couleurs, boutons et marges (bulle et commandes pendant une leçon)
+		--mm-below : 8rem;
+
+		&.in-lesson { --mm-below : 22rem; }
+		&:has(.word-lost) { --mm-below : 8.8rem; }
+
+		.options {
+			order : 0;
+
+			.mm-sizes, .word-hint { display : none; }
+		}
+
+		.options .word-info { gap : 0.2rem 0.75rem; font-size : 1rem; }
+		.mm-legend { gap : 0.35rem; }
+		.mm-legend .mm-score { width : 1rem; height : 1rem; border-radius : 0.25rem; }
+
+		.mm-board {
+			--peg-size : clamp(1.4rem,
+				min(calc((100cqw - 4.6rem - var(--pegs) * 0.35rem) / (var(--pegs) + 1.8)),
+					calc((100cqh - var(--mm-below) - 1rem) / var(--rows) - 0.45rem)),
+				3rem);
+
+			position            : relative;
+			flex                : 0 1 auto;
+			box-sizing          : border-box;
+			min-height          : 0;
+			max-width           : 100%;
+			margin              : auto 0;
+			padding             : 0.4rem;
+			gap                 : 0.15rem;
+			align-items         : stretch;
+			overflow-y          : auto;
+			overscroll-behavior : contain;
+		}
+
+		.mm-row { flex : none; gap : 0.5rem; padding : 0.15rem 0.4rem; }
+
+		.mm-index { width : 1.2rem; font-size : 0.9rem; }
+
+		.mm-pegs { gap : 0.35rem; }
+
+		// on touche un peu autour du pion, qui peut être petit
+		button.mm-peg { position : relative; touch-action : manipulation; }
+		.mm-row button.mm-peg::after { content : ""; position : absolute; inset : -0.35rem -0.2rem; }
+
+		.mm-feedback {
+			gap       : 0.25rem;
+			min-width : calc(var(--peg-size) * 1.8 + 0.25rem);
+
+			.mm-score {
+				width     : calc(var(--peg-size) * 0.9);
+				height    : calc(var(--peg-size) * 0.9);
+				font-size : calc(var(--peg-size) * 0.55);
+			}
+		}
+
+		// la place de la réponse, avant l'essai
+		.mm-row:not(.played) .mm-feedback {
+			&::before, &::after {
+				content       : "";
+				box-sizing    : border-box;
+				width         : calc(var(--peg-size) * 0.9);
+				height        : calc(var(--peg-size) * 0.9);
+				border        : 2px dashed var(--board-line);
+				border-radius : 0.5rem;
+				opacity       : 0.4;
+			}
+		}
+
+		.mm-palette {
+			flex           : none;
+			flex-direction : column;
+			flex-wrap      : nowrap;
+			gap            : 0.6rem;
+			width          : 100%;
+		}
+
+		// explication d'une leçon : rien à jouer, la place va au plateau
+		.mm-palette.waiting { display : none; }
+
+		.mm-colors, .mm-actions {
+			display         : flex;
+			justify-content : center;
+			gap             : 0.5rem;
+			width           : min(30rem, 100%);
+		}
+
+		.mm-color {
+			--peg-size : min(3.2rem, calc((100cqw - (var(--colors) - 1) * 0.5rem) / var(--colors)));
+
+			flex : none;
+
+			// numéro de la touche du clavier : inutile au doigt
+			span { display : none; }
+		}
+
+		.mm-action {
+			height       : 3rem;
+			touch-action : manipulation;
+
+			&.mm-submit { flex : 1; }
+		}
+
+		.word-lost {
+			flex      : none;
+			gap       : 0.4rem;
+			font-size : 1.2rem;
+		}
+
+		.mm-secret .mm-peg { --peg-size : 2.4rem; }
+	}
+}
+
+// très petit écran : le nom du jeu ne passe pas sous le chrono
+@media (max-width: 345px) {
+	.puzzle-layout.word-game.mastermind .game-toolbar-title strong { font-size : 1.15rem; }
 }
