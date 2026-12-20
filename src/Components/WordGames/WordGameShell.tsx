@@ -26,6 +26,8 @@ type WordGameShellProps = {
     settings: ReactNode;
     // défis (du jour, passé ou d'un·e ami·e) : voir useGridChallenge
     challenge: ReturnType<typeof useGridChallenge>;
+    // sous les règles : crédit du dictionnaire par défaut (null pour un jeu sans mots, comme le Mastermind)
+    credit?: ReactNode;
     children: ReactNode;
 };
 
@@ -41,12 +43,12 @@ const wordCredit = (
 
 // Mise en page commune aux jeux de mots : progression à gauche, jeu au centre, actions et règles à droite
 // (leçon du tutoriel : le jeu seul, voir useGridChallenge)
-export default function WordGameShell({className, gameCode, gameName, flow, clock = flow.clock, rules, info, history, settings, challenge, children}: WordGameShellProps) {
+export default function WordGameShell({className, gameCode, gameName, flow, clock = flow.clock, rules, info, history, settings, challenge, credit = wordCredit, children}: WordGameShellProps) {
     return (
         <div className={`puzzle-layout word-game ${className} ${challenge.layoutClass}`}>
             <GameToolbar gameName={gameName} label={challenge.toolbarLabel} clock={clock}
                          canUndo={history?.canUndo ?? false} canRedo={history?.canRedo ?? false}
-                         onUndo={history?.onUndo ?? noop} onRedo={history?.onRedo ?? noop} rules={<>{rules}{wordCredit}</>}/>
+                         onUndo={history?.onUndo ?? noop} onRedo={history?.onRedo ?? noop} rules={<>{rules}{credit}</>}/>
 
             <div className="options">
                 <h2 className="title">{gameName}</h2>
@@ -69,7 +71,7 @@ export default function WordGameShell({className, gameCode, gameName, flow, cloc
                 <div className="rules">
                     <h3>Règles</h3>
                     {rules}
-                    {wordCredit}
+                    {credit}
                 </div>
             </div>
 

@@ -1,6 +1,7 @@
+import {createHash} from "node:crypto";
 import {describe, expect, it} from "vitest";
 import {LEVEL_GAMES} from "./levels.js";
-import {isSlotHidden, isSlotPlayable, isWorldOpen, SEASON_LEVEL_COUNT, seasonBadges, seasonSlot, seasonSlots, WORLD_SIZE} from "./seasonLevels.js";
+import {isSlotHidden, isSlotPlayable, isWorldOpen, SEASON_GAMES, SEASON_LEVEL_COUNT, seasonBadges, seasonSlot, seasonSlots, WORLD_SIZE} from "./seasonLevels.js";
 
 const slots = seasonSlots("hiver-2026");
 // place d'un niveau dans la banque de son jeu, de 0 (le plus doux) à 1 (le plus dur)
@@ -12,8 +13,9 @@ const rank = (game: string, level: number) => {
 describe("niveaux de saison", () => {
     it("200 niveaux : chaque monde a les 19 jeux une fois, puis un boss", () => {
         expect(slots).toHaveLength(SEASON_LEVEL_COUNT);
-        const games = Object.keys(LEVEL_GAMES).sort();
+        const games = [...SEASON_GAMES];
         expect(games).toHaveLength(19);
+        expect(games.every(game => LEVEL_GAMES[game])).toBe(true);
         for (let world = 1; world <= 10; world++) {
             const inWorld = slots.filter(s => s.world === world);
             expect(inWorld.map(s => s.index)).toEqual(Array.from({length: WORLD_SIZE}, (_, i) => i + 1));
@@ -21,6 +23,10 @@ describe("niveaux de saison", () => {
             expect(inWorld.at(-1)).toMatchObject({boss: true, index: WORLD_SIZE});
             expect(inWorld.filter(s => s.boss)).toHaveLength(1);
         }
+    });
+
+    it("le tirage de la saison Hiver publiée ne change jamais, même quand un jeu s'ajoute", () => {
+        expect(createHash("sha256").update(JSON.stringify(slots)).digest("hex").slice(0, 16)).toBe("8cccafb61a3b34c6");
     });
 
     it("grilles prises dans la banque, après le tutoriel, de plus en plus dures d'un monde à l'autre", () => {

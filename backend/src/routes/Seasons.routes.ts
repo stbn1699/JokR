@@ -7,7 +7,7 @@ import {SeasonsRepository} from "../repository/Seasons.repository.js";
 import {SeasonLevelsRepository} from "../repository/SeasonLevels.repository.js";
 import {LevelsRepository} from "../repository/Levels.repository.js";
 import {LEVEL_GAMES} from "../utils/levels.js";
-import {isSlotHidden, isSlotPlayable, isWorldOpen, SEASON_WORLDS, seasonSlot, seasonSlots, worldProgress} from "../utils/seasonLevels.js";
+import {isSlotHidden, isSlotPlayable, isWorldOpen, SEASON_GAMES, SEASON_WORLDS, seasonSlot, seasonSlots, worldProgress} from "../utils/seasonLevels.js";
 import {isPuzzleGame, startPuzzle} from "../services/puzzleGames.js";
 import {routeParam} from "../utils/validation.js";
 import {tracker} from "../services/tracker.js";
@@ -90,7 +90,7 @@ router.get("/levels", asyncHandler(async (_req: Request, res: Response<unknown, 
                 done: done.has(s.slot), bestMs: best.get(s.slot) ?? null, playable: isSlotPlayable(s, done),
             };
         }),
-        learn: Object.entries(LEVEL_GAMES).filter(([code, game]) => (highest.get(code) ?? 0) < game.tutorial).map(([code]) => code),
+        learn: SEASON_GAMES.filter(code => (highest.get(code) ?? 0) < LEVEL_GAMES[code]!.tutorial),
     }});
 }));
 

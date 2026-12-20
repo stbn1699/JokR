@@ -1,0 +1,179 @@
+// Mastermind (la mise en page commune est dans PuzzleUI/PuzzleLayout.scss, les panneaux dans WordGames.scss)
+.word-game.mastermind {
+	--word-accent : #a855f7;
+
+	// la largeur d'un pion : la ligne (numéro, pions, réponse) tient dans l'écran du téléphone
+	--peg-size    : min(3.4rem, calc((100vw - 11rem) / (var(--pegs, 4) + 2)));
+
+	.mm-board {
+		display        : flex;
+		flex-direction : column;
+		align-items    : center;
+		gap            : 0.35rem;
+		margin-bottom  : 1rem;
+		padding        : 0.6rem 0.8rem;
+		border         : 3px solid var(--board-frame);
+		border-radius  : 1rem;
+		background     : var(--board-paper);
+	}
+
+	.mm-row {
+		display     : flex;
+		align-items : center;
+		gap         : 0.7rem;
+		padding     : 0.2rem 0.4rem;
+		border-radius : 0.8rem;
+
+		&.current { background : var(--board-hover); }
+
+		&.shake { animation : word-shake 0.35s ease; }
+
+		// ombre des leçons : aux coins de la ligne
+		&.lesson-dim::after { border-radius : inherit; }
+	}
+
+	.mm-index {
+		width       : 1.6rem;
+		color       : var(--board-ink);
+		font-size   : 1rem;
+		text-align  : right;
+		opacity     : 0.5;
+	}
+
+	.mm-pegs {
+		display : flex;
+		gap     : 0.4rem;
+	}
+
+	.mm-peg {
+		box-sizing    : border-box;
+		width         : var(--peg-size);
+		height        : var(--peg-size);
+		padding       : 0;
+		border        : 2px solid rgba(15, 23, 42, 0.45);
+		border-radius : 50%;
+		background    : radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.55), transparent 45%), var(--peg);
+		box-shadow    : inset 0 -3px 5px rgba(15, 23, 42, 0.25);
+
+		&.empty {
+			border     : 2px dashed var(--board-line);
+			background : var(--board-muted);
+			box-shadow : inset 0 2px 4px rgba(15, 23, 42, 0.2);
+		}
+	}
+
+	button.mm-peg {
+		cursor : pointer;
+
+		&.selected { outline : 3px solid var(--board-focus); outline-offset : 2px; }
+
+		&:disabled { cursor : default; }
+	}
+
+	// les deux nombres de la réponse, à droite de la ligne
+	.mm-feedback {
+		display   : flex;
+		gap       : 0.3rem;
+		min-width : calc(2 * 2.2rem + 0.3rem);
+	}
+
+	.mm-score {
+		display         : inline-flex;
+		align-items     : center;
+		justify-content : center;
+		box-sizing      : border-box;
+		width           : 2.2rem;
+		height          : 2.2rem;
+		border-radius   : 0.5rem;
+		font-size       : 1.2rem;
+		font-weight     : 700;
+
+		// comme les fiches du jeu en bois : noir = bien placé, blanc = mal placé
+		&.placed {
+			background : #0f172a;
+			color      : #f8fafc;
+		}
+
+		&.misplaced {
+			border     : 2px solid #0f172a;
+			background : #f8fafc;
+			color      : #0f172a;
+		}
+	}
+
+	.mm-legend {
+		display     : flex;
+		align-items : center;
+		gap         : 0.6rem;
+
+		.mm-score {
+			width     : 1.8rem;
+			height    : 1.8rem;
+			font-size : 1rem;
+		}
+	}
+
+	.mm-secret .mm-peg { --peg-size : 3rem; }
+
+	.mm-palette {
+		display         : flex;
+		flex-wrap       : wrap;
+		align-items     : center;
+		justify-content : center;
+		gap             : 0.5rem;
+	}
+
+	.mm-color {
+		--peg-size      : 3.4rem;
+
+		display         : flex;
+		align-items     : flex-end;
+		justify-content : flex-end;
+		cursor          : pointer;
+
+		// numéro de la touche du clavier, discret
+		span {
+			margin      : 0 0.1rem 0.1rem 0;
+			padding     : 0 0.3rem;
+			border-radius : 0.4rem;
+			background  : rgba(15, 23, 42, 0.65);
+			color       : #f8fafc;
+			font-size   : 0.8rem;
+			font-weight : 700;
+		}
+
+		@media (hover: hover) {
+			&:hover:not(:disabled) { transform : translateY(-2px); }
+		}
+
+		&:disabled {
+			cursor  : default;
+			opacity : 0.6;
+		}
+	}
+
+	.mm-action {
+		height        : 3.4rem;
+		min-width     : 3.4rem;
+		padding       : 0 1rem;
+		border        : 1px solid var(--board-wall);
+		border-radius : 0.6rem;
+		background    : var(--board-paper);
+		color         : var(--board-given);
+		font          : inherit;
+		font-size     : 1.2rem;
+		font-weight   : 700;
+		cursor        : pointer;
+
+		&:disabled {
+			cursor  : default;
+			opacity : 0.5;
+		}
+
+		&.mm-submit {
+			border     : none;
+			background : #10b981;
+			color      : #022c22;
+		}
+	}
+}

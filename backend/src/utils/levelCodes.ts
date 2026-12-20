@@ -12,6 +12,7 @@ import {type BouchonPuzzle, decodeParking} from "./bouchon.js";
 import type {PaturagesPuzzle} from "./paturages.js";
 import type {BouclePuzzle} from "./boucle.js";
 import type {DevimotPuzzle} from "./devimot.js";
+import type {MastermindPuzzle} from "./mastermind.js";
 import type {EchellePuzzle} from "./echelle.js";
 import type {MotsMelesPuzzle} from "./motsMeles.js";
 import {type MotsACaserPuzzle, wordSlots} from "./motsACaser.js";
@@ -169,6 +170,13 @@ export function decodeDemineur(line: string): { size: number; mineCount: number;
 export function decodeDevimot(line: string): DevimotPuzzle {
     const [secret, answer, attempts] = line.split(":") as [string, string, string];
     return {length: secret.length as WordLength, maxAttempts: Number(attempts), secret, answer, guesses: []};
+}
+
+// "<couleurs>:<combinaison>:<essais en tout>:<essais déjà joués>", un chiffre par pion
+export function decodeMastermind(line: string): MastermindPuzzle {
+    const [colors, secret, attempts, given] = line.split(":") as [string, string, string, string];
+    const pegs = (text: string) => Array.from(text, Number);
+    return {size: secret.length, colors: Number(colors), maxAttempts: Number(attempts), secret: pegs(secret), guesses: [], given: given ? given.split(",").map(pegs) : []};
 }
 
 // "<départ>:<arrivée>:<étapes>"

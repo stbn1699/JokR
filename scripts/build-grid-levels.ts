@@ -21,6 +21,7 @@ import {generateTuyaux} from "../backend/src/utils/tuyaux.ts";
 import {generatePaturages} from "../backend/src/utils/paturages.ts";
 import {generateBoucle, type BouclePuzzle} from "../backend/src/utils/boucle.ts";
 import {placeMines} from "../backend/src/utils/demineur.ts";
+import {scoreMastermind} from "../backend/src/utils/mastermind.ts";
 import {BOUCHON_BANK} from "../backend/src/utils/bouchonBankData.ts";
 import {decodeParking} from "../backend/src/utils/bouchon.ts";
 import {isAcceptedWord, ladderWords, solutionWords, type WordLength} from "../backend/src/utils/words.ts";
@@ -235,6 +236,72 @@ function bouchonLines(): Candidate[] {
         }
     }
     return out.sort((a, b) => a.score - b.score);
+}
+
+/* ---------- Mastermind ---------- */
+
+const codeSpaces = new Map<string, number[][]>();
+
+// Toutes les combinaisons de `size` pions à `colors` couleurs
+function allCodes(size: number, colors: number): number[][] {
+    const key = `${size}:${colors}`;
+    let codes = codeSpaces.get(key);
+    if (!codes) {
+        codes = [[]];
+        for (let i = 0; i < size; i++) codes = codes.flatMap(c => Array.from({length: colors}, (_, color) => [...c, color]));
+        codeSpaces.set(key, codes);
+    }
+    return codes;
+}
+
+// Combinaisons qui auraient donné la même réponse à cet essai
+function stillPossible(codes: number[][], secret: number[], guess: number[]): number[][] {
+    const {placed, misplaced} = scoreMastermind(secret, guess);
+    return codes.filter(code => {
+        const s = scoreMastermind(code, guess);
+        return s.placed === placed && s.misplaced === misplaced;
+    });
+}
+
+// Essais joués d'avance jusqu'à ce qu'il reste entre left[0] et left[1] combinaisons. Nombre d'essais : le pire de
+// douze parties d'un joueur qui tient compte de tous les indices (il propose toujours une combinaison possible), plus `spare`.
+function mastermind(sizes: [number, number], colorRange: [number, number], left: [number, number], maxGiven: number, spare: number): Band["make"] {
+    return random => {
+        const size = between(random, ...sizes), colors = between(random, ...colorRange);
+        const all = allCodes(size, colors);
+        const secret = pick(random, all);
+        let codes = all;
+        const given: number[][] = [];
+        while (codes.length > left[1] || (given.length === 0 && maxGiven > 0)) {
+            if (given.length === maxGiven) return null;
+            const guess = pick(random, all);
+            if (guess.every((c, i) => c === secret[i])) return null;
+            const next = stillPossible(codes, secret, guess);
+            // un essai qui n'apprend rien ne sert pas d'indice
+            if (next.length === codes.length) continue;
+            codes = next;
+            given.push(guess);
+        }
+        if (codes.length < left[0]) return null;
+        let worst = 0;
+        for (let game = 0; game < 12; game++) {
+            let options = codes;
+            for (let tries = 1; ; tries++) {
+                const guess = pick(random, options);
+                if (guess.every((c, i) => c === secret[i])) {
+                    worst = Math.max(worst, tries);
+                    break;
+                }
+                options = stillPossible(options, secret, guess);
+            }
+        }
+        const attempts = given.length + worst + spare;
+        if (attempts > 10) return null;
+        return {
+            line: `${colors}:${secret.join("")}:${attempts}:${given.map(g => g.join("")).join(",")}`,
+            score: size * Math.log(colors) * 6 + Math.log(codes.length) * 5,
+        };
+    };
 }
 
 /* ---------- Devimot ---------- */
@@ -734,6 +801,26 @@ const GAMES: Record<string, () => Game> = {
             "Chaque niveau : \"<côté>:<coups de la solution la plus courte>:<véhicules>\" (même code que la banque, le taxi en premier).",
         ],
         bands: [{count: 997, make: () => null}],
+    }),
+    MASTERMIND: () => ({
+        file: "mastermindLevelData.ts", constant: "MASTERMIND_LEVEL_DATA",
+        header: [
+            "Niveaux 4 à 1000 du Mastermind (mode Niveaux), générés par scripts/build-grid-levels.ts, du plus doux au plus dur :",
+            "3 pions avec presque tout à déduire des essais déjà joués, puis plus de pions, plus de couleurs et moins d'indices.",
+            "Chaque niveau : \"<couleurs>:<combinaison>:<essais en tout>:<essais déjà joués>\", un chiffre par pion (couleurs : voir mastermind.ts).",
+            "Difficulté mesurée par le nombre de combinaisons encore possibles au départ. Les essais suffisent à qui tient",
+            "compte de tous les indices.",
+        ],
+        bands: [
+            {count: 60, make: mastermind([3, 3], [3, 4], [1, 3], 3, 3)},
+            {count: 100, make: mastermind([3, 3], [4, 6], [1, 8], 3, 3)},
+            {count: 140, make: mastermind([4, 4], [4, 4], [1, 10], 4, 3)},
+            {count: 150, make: mastermind([4, 4], [5, 5], [3, 30], 3, 2)},
+            {count: 150, make: mastermind([4, 4], [6, 6], [8, 250], 2, 2)},
+            {count: 150, make: mastermind([5, 5], [5, 6], [5, 120], 3, 2)},
+            {count: 130, make: mastermind([5, 5], [6, 6], [60, 1500], 2, 1)},
+            {count: 117, make: mastermind([6, 6], [6, 6], [60, 8000], 2, 1)},
+        ],
     }),
     DEVIMOT: () => ({
         file: "devimotLevelData.ts", constant: "DEVIMOT_LEVEL_DATA",

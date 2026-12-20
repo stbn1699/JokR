@@ -31,6 +31,7 @@ const TYPE_BY_GAME: Record<string, GameType> = {
     PATURAGES: "grille",
     BOUCLE: "grille",
     DEMINEUR: "grille",
+    MASTERMIND: "grille",
     DEVIMOT: "mots",
     ECHELLE: "mots",
     MOTSMELES: "mots",

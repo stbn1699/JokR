@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 import {
-    BOUCHON_LESSONS, BOUCLE_LESSONS, COLORIA_LESSONS, DEMINEUR_LESSONS, DEVIMOT_LESSONS, ECHELLE_LESSONS, LIENS_LESSONS,
+    BOUCHON_LESSONS, BOUCLE_LESSONS, COLORIA_LESSONS, DEMINEUR_LESSONS, DEVIMOT_LESSONS, ECHELLE_LESSONS, LIENS_LESSONS, MASTERMIND_LESSONS,
     MOTS_A_CASER_LESSONS, MOTS_MELES_LESSONS, PATURAGES_LESSONS, TUYAUX_LESSONS,
 } from "./gridLessons.js";
 import {LEVEL_GAMES, levelPuzzle} from "./levels.js";
@@ -14,6 +14,7 @@ import {neighbours} from "./demineur.js";
 import {isAcceptedWord, ladderWords, type WordLength} from "./words.js";
 import {isMotsACaserSolution, wordSlots} from "./motsACaser.js";
 import {readLine} from "./motsMeles.js";
+import {scoreMastermind} from "./mastermind.js";
 import {GRID_GAMES} from "../services/gridGames.js";
 
 const side = (size: number) => (cell: number) => {
@@ -178,6 +179,25 @@ describe("leçons des jeux ajoutés depuis 3.3", () => {
             }
             expect(open.size).toBe(size * size - mineCount);
         }
+    });
+
+    it("Mastermind : ce que disent les bulles est vrai", () => {
+        const [one, two, three] = MASTERMIND_LESSONS as [typeof MASTERMIND_LESSONS[0], typeof MASTERMIND_LESSONS[0], typeof MASTERMIND_LESSONS[0]];
+        // combinaisons encore possibles après ces essais
+        const left = (p: typeof one, tried: number[][]) => {
+            let codes: number[][] = [[]];
+            for (let i = 0; i < p.size; i++) codes = codes.flatMap(c => Array.from({length: p.colors}, (_, color) => [...c, color]));
+            return codes.filter(code => tried.every(g => JSON.stringify(scoreMastermind(code, g)) === JSON.stringify(scoreMastermind(p.secret, g))));
+        };
+        expect(scoreMastermind(one.secret, [0, 1, 2])).toEqual({placed: 1, misplaced: 1});
+        // leçon 2 : bleu à gauche, vert à droite, ni blanc ni rouge au milieu
+        expect(two.given!.map(g => scoreMastermind(two.secret, g).placed)).toEqual([1, 2, 1]);
+        expect(left(two, two.given!)).toEqual([[2, 1, 1], [2, 2, 1], [2, 4, 1]]);
+        // leçon 3 : deux rouges, au début, puis une seule possibilité
+        expect(scoreMastermind(three.secret, three.given![0]!)).toEqual({placed: 1, misplaced: 2});
+        expect(scoreMastermind(three.secret, [3, 3, 3, 3])).toEqual({placed: 2, misplaced: 0});
+        expect(scoreMastermind(three.secret, [3, 3, 0, 0])).toEqual({placed: 2, misplaced: 0});
+        expect(left(three, [...three.given!, [3, 3, 3, 3], [3, 3, 0, 0]])).toEqual([three.secret]);
     });
 
     it("Devimot : des mots du dictionnaire", () => {

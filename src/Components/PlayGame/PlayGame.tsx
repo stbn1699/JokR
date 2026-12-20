@@ -28,6 +28,7 @@ import Devimot from "../WordGames/Devimot.tsx";
 import Echelle from "../WordGames/Echelle.tsx";
 import MotsMeles from "../WordGames/MotsMeles.tsx";
 import MotsACaser from "../WordGames/MotsACaser.tsx";
+import Mastermind from "../Mastermind/Mastermind.tsx";
 import DailyLoginRequired from "../PuzzleUI/DailyLoginRequired.tsx";
 import {useAuth} from "../../Context/authContext.ts";
 
@@ -101,6 +102,8 @@ export default function PlayGame({daily = false, challengeGame, challengeId}: { 
                 return <MotsMeles daily={daily && !date} replayDate={date} challengeId={challengeId}/>;
             case "MOTSACASER":
                 return <MotsACaser daily={daily && !date} replayDate={date} challengeId={challengeId}/>;
+            case "MASTERMIND":
+                return <Mastermind daily={daily && !date} replayDate={date} challengeId={challengeId}/>;
             default:
                 // Si le code ne correspond à aucun jeu, on n'affiche rien
                 return null;

@@ -22,6 +22,13 @@ export const SEASON_LEVEL_COUNT = SEASON_WORLDS * WORLD_SIZE;
 export const BOSS_XP_MULTIPLIER = 2;
 export const BOSS_CHEST_CREDITS = 100;
 
+// Les 19 jeux des saisons, figés : en ajouter un changerait le tirage (et donc les niveaux déjà publiés) et la taille des
+// mondes. Un jeu ajouté au mode Niveaux après coup (Mastermind) n'est donc pas dans les saisons.
+export const SEASON_GAMES: readonly string[] = [
+    "BINERO", "BOUCHON", "BOUCLE", "COLORIA", "DEMINEUR", "DEVIMOT", "ECHELLE", "GALAXIES", "LIENS", "MOTSACASER", "MOTSMELES", "PATURAGES",
+    "QUEENS", "RIKUDO", "SHIKAKU", "SUDOKU", "TECTONIC", "TRACE", "TUYAUX",
+];
+
 export type SeasonSlot = {
     // numéro du niveau de saison, de 1 à 200
     slot: number;
@@ -63,10 +70,9 @@ export function seasonSlots(seasonId: string): SeasonSlot[] {
     const known = cache.get(seasonId);
     if (known) return known;
     const random = seeded(`niveaux:${seasonId}`);
-    const games = Object.keys(LEVEL_GAMES).sort();
     const slots: SeasonSlot[] = [];
     for (let world = 1; world <= SEASON_WORLDS; world++) {
-        const order = [...games];
+        const order = [...SEASON_GAMES];
         for (let i = order.length - 1; i > 0; i--) {
             const j = random(i + 1);
             [order[i], order[j]] = [order[j]!, order[i]!];

@@ -8,6 +8,7 @@ import type {DevimotPuzzle} from "./devimot.js";
 import type {EchellePuzzle} from "./echelle.js";
 import type {MotsMelesPuzzle} from "./motsMeles.js";
 import type {MotsACaserPuzzle} from "./motsACaser.js";
+import type {MastermindPuzzle} from "./mastermind.js";
 
 /*
  * Leçons du tutoriel guidé des jeux ajoutés depuis 3.3 (les 3 premiers niveaux de leur mode Niveaux).
@@ -147,4 +148,15 @@ export const MOTS_A_CASER_LESSONS: MotsACaserPuzzle[] = [
     caser(5, "##M##PLAGER#I##E#N#######", ["PRE", "MAIN", "PLAGE"]),
     caser(4, "CHAT#E#R#R#OLOUP", ["CHAT", "HERO", "LOUP", "TROP"]),
     caser(5, "SALONA###EPARMII###GNAPPE", ["NAPPE", "NEIGE", "PARMI", "SALON", "SAPIN"]),
+];
+
+const mastermind = (colors: number, maxAttempts: number, secret: number[], given: number[][]): MastermindPuzzle =>
+    ({size: secret.length, colors, maxAttempts, secret, guesses: [], given});
+
+// Mastermind (0 blanc, 1 vert, 2 bleu, 3 rouge, 4 orange) : 1. les deux nombres 2. comparer deux essais (déjà joués)
+// 3. les couleurs en double
+export const MASTERMIND_LESSONS: MastermindPuzzle[] = [
+    mastermind(4, 6, [1, 3, 2], []),
+    mastermind(5, 7, [2, 4, 1], [[2, 0, 3], [2, 0, 1], [3, 0, 1]]),
+    mastermind(4, 7, [3, 3, 2, 1], [[0, 1, 2, 3]]),
 ];

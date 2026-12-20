@@ -11,7 +11,8 @@ import type {DailyStart} from "../Models/daily.model.ts";
 export const LEVEL_GAMES = new Set([
     "QUEENS", "GALAXIES", "BINERO", "SUDOKU", "SHIKAKU", "TECTONIC", "RIKUDO", "TRACE",
     // jeux ajoutés depuis 3.3 : pour l'instant, les 3 leçons du tutoriel guidé
-    "COLORIA", "TUYAUX", "LIENS", "BOUCHON", "PATURAGES", "BOUCLE", "DEMINEUR", "DEVIMOT", "ECHELLE", "MOTSMELES", "MOTSACASER",
+    "COLORIA", "TUYAUX", "LIENS", "BOUCHON", "PATURAGES", "BOUCLE", "DEMINEUR", "MASTERMIND", "DEVIMOT", "ECHELLE", "MOTSMELES",
+    "MOTSACASER",
 ]);
 
 export type LevelInfo = { level: number; size: number; hints: number; done: boolean; bestMs: number | null };

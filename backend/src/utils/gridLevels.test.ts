@@ -1,12 +1,13 @@
 import {describe, expect, it} from "vitest";
 import {
     BOUCHON_LEVELS, BOUCLE_LEVELS, COLORIA_LEVELS, DEMINEUR_LEVELS, DEVIMOT_LEVELS, ECHELLE_LEVELS, GRID_TUTORIAL, LIENS_LEVELS,
-    MOTS_A_CASER_LEVELS, MOTS_MELES_LEVELS, PATURAGES_LEVELS, TUYAUX_LEVELS,
+    MASTERMIND_LEVELS, MOTS_A_CASER_LEVELS, MOTS_MELES_LEVELS, PATURAGES_LEVELS, TUYAUX_LEVELS,
 } from "./gridLevels.js";
 import {LEVEL_GAMES, levelPuzzle} from "./levels.js";
 import {GRID_GAMES} from "../services/gridGames.js";
 import {isColoriaSolution} from "./coloria.js";
 import {isTuyauxSolution, isTuyauxSolved, rotateTile} from "./tuyaux.js";
+import {givenGuesses, isMastermindGuess, MASTERMIND_SIZES} from "./mastermind.js";
 import {isLiensSolution} from "./liens.js";
 import {exploreParking} from "./bouchon.js";
 import {isPaturagesSolution} from "./paturages.js";
@@ -25,7 +26,7 @@ import {coloriaTier, demineurTier, liensTier, motsACaserTier, paturagesTier, typ
 
 const ALL = {
     COLORIA: COLORIA_LEVELS, TUYAUX: TUYAUX_LEVELS, LIENS: LIENS_LEVELS, BOUCHON: BOUCHON_LEVELS, PATURAGES: PATURAGES_LEVELS,
-    BOUCLE: BOUCLE_LEVELS, DEMINEUR: DEMINEUR_LEVELS, DEVIMOT: DEVIMOT_LEVELS, ECHELLE: ECHELLE_LEVELS, MOTSMELES: MOTS_MELES_LEVELS,
+    BOUCLE: BOUCLE_LEVELS, DEMINEUR: DEMINEUR_LEVELS, MASTERMIND: MASTERMIND_LEVELS, DEVIMOT: DEVIMOT_LEVELS, ECHELLE: ECHELLE_LEVELS, MOTSMELES: MOTS_MELES_LEVELS,
     MOTSACASER: MOTS_A_CASER_LEVELS,
 } as const;
 
@@ -128,6 +129,27 @@ describe("niveaux des jeux ajoutés depuis 3.3", () => {
         expectTiers(DEMINEUR_LEVELS, demineurTier, 550);
         expectRising(blockAverages(DEMINEUR_LEVELS, p => p.size));
     }, 120_000);
+
+    it("Mastermind : des essais de départ utiles, qui ne donnent pas la réponse, et de la place pour jouer", () => {
+        for (const p of MASTERMIND_LEVELS) {
+            const limits = MASTERMIND_SIZES.find(s => s.size === p.size)!;
+            expect(p.colors).toBeGreaterThanOrEqual(limits.min);
+            expect(p.colors).toBeLessThanOrEqual(limits.max);
+            expect(isMastermindGuess(p.size, p.colors, p.secret)).toBe(true);
+            const given = givenGuesses(p);
+            expect(given.every(g => isMastermindGuess(p.size, p.colors, g.colors) && g.placed < p.size)).toBe(true);
+            expect(new Set(given.map(g => g.colors.join(""))).size).toBe(given.length);
+            expect(p.maxAttempts).toBeLessThanOrEqual(10);
+            expect(p.maxAttempts - given.length).toBeGreaterThanOrEqual(2);
+        }
+        // les premiers niveaux : petits et avec des indices, comme la leçon 2
+        for (const p of MASTERMIND_LEVELS.slice(GRID_TUTORIAL, 63)) {
+            expect(p.size).toBe(3);
+            expect(p.given!.length).toBeGreaterThan(0);
+        }
+        // de plus en plus de combinaisons possibles
+        expectRising(blockAverages(MASTERMIND_LEVELS, p => p.size * Math.log(p.colors)));
+    });
 
     it("Devimot : des mots du dictionnaire, tous différents, de moins en moins d'essais", () => {
         for (const p of DEVIMOT_LEVELS) {

@@ -40,6 +40,7 @@ export const SEO_GAMES: Record<string, { name: string; at: string; pitch: string
     PATURAGES: {name: "Pâturages", at: "aux Pâturages", pitch: "Découpe le pré en carrés, avec exactement une vache dans chacun."},
     BOUCLE: {name: "Boucle", at: "à la Boucle", pitch: "Trace une seule boucle fermée qui passe par toutes les cases."},
     DEMINEUR: {name: "Démineur", at: "au Démineur", pitch: "Découvre toutes les cases sans tomber sur une mine, en lisant les nombres."},
+    MASTERMIND: {name: "Mastermind", at: "au Mastermind", pitch: "Trouve la combinaison de couleurs cachée grâce aux pions bien et mal placés."},
     DEVIMOT: {name: "Devimot", at: "au Devimot", pitch: "Devine le mot caché en quelques essais, grâce aux lettres bien ou mal placées."},
     ECHELLE: {name: "Échelle", at: "à l'Échelle", pitch: "Passe d'un mot à l'autre en changeant une seule lettre à chaque marche."},
     MOTSMELES: {name: "Mots mêlés", at: "aux Mots mêlés", pitch: "Retrouve tous les mots cachés dans la grille de lettres."},

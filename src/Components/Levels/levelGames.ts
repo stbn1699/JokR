@@ -14,6 +14,7 @@ import Bouchon from "../Bouchon/Bouchon.tsx";
 import Paturages from "../Paturages/Paturages.tsx";
 import Boucle from "../Boucle/Boucle.tsx";
 import Demineur from "../Demineur/Demineur.tsx";
+import Mastermind from "../Mastermind/Mastermind.tsx";
 import Devimot from "../WordGames/Devimot.tsx";
 import Echelle from "../WordGames/Echelle.tsx";
 import MotsMeles from "../WordGames/MotsMeles.tsx";
@@ -40,6 +41,7 @@ export const GAMES: Record<string, ComponentType<LevelGameProps>> = {
     PATURAGES: Paturages,
     BOUCLE: Boucle,
     DEMINEUR: Demineur,
+    MASTERMIND: Mastermind,
     DEVIMOT: Devimot,
     ECHELLE: Echelle,
     MOTSMELES: MotsMeles,

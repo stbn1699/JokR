@@ -15,6 +15,7 @@ import {BINERO_LEVELS, BINERO_TUTORIAL} from "./bineroLevels.js";
 import {type BineroGrid, countBineroClues} from "./binero.js";
 import {
     BOUCHON_LEVELS, BOUCLE_LEVELS, COLORIA_LEVELS, DEMINEUR_LEVELS, DEVIMOT_LEVELS, ECHELLE_LEVELS, GRID_TUTORIAL, LIENS_LEVELS,
+    MASTERMIND_LEVELS,
     MOTS_A_CASER_LEVELS, MOTS_MELES_LEVELS, PATURAGES_LEVELS, TUYAUX_LEVELS,
 } from "./gridLevels.js";
 import {wordSlots} from "./motsACaser.js";
@@ -93,6 +94,7 @@ Object.assign(LEVEL_GAMES, {
     PATURAGES: gridLevels(PATURAGES_LEVELS, p => ({size: p.size, hints: p.given.length})),
     BOUCLE: gridLevels(BOUCLE_LEVELS, p => ({size: p.size, hints: p.walls.length})),
     DEMINEUR: gridLevels(DEMINEUR_LEVELS, p => ({size: p.size, hints: p.mineCount})),
+    MASTERMIND: gridLevels(MASTERMIND_LEVELS, p => ({size: p.size, hints: p.colors})),
     DEVIMOT: gridLevels(DEVIMOT_LEVELS, p => ({size: p.length, hints: p.maxAttempts})),
     ECHELLE: gridLevels(ECHELLE_LEVELS, p => ({size: p.length, hints: p.par})),
     MOTSMELES: gridLevels(MOTS_MELES_LEVELS, p => ({size: p.size, hints: p.words.length})),

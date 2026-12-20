@@ -1,9 +1,9 @@
 import {
     BOUCHON_LESSONS, BOUCLE_LESSONS, COLORIA_LESSONS, DEMINEUR_LESSONS, DEVIMOT_LESSONS, ECHELLE_LESSONS, LIENS_LESSONS,
-    MOTS_A_CASER_LESSONS, MOTS_MELES_LESSONS, PATURAGES_LESSONS, TUYAUX_LESSONS,
+    MASTERMIND_LESSONS, MOTS_A_CASER_LESSONS, MOTS_MELES_LESSONS, PATURAGES_LESSONS, TUYAUX_LESSONS,
 } from "./gridLessons.js";
 import {
-    decodeBouchon, decodeBoucle, decodeColoria, decodeDemineur, decodeDevimot, decodeEchelle, decodeLiens, decodeMotsACaser,
+    decodeBouchon, decodeBoucle, decodeColoria, decodeDemineur, decodeDevimot, decodeEchelle, decodeLiens, decodeMastermind, decodeMotsACaser,
     decodeMotsMeles, decodePaturages, decodeTuyaux,
 } from "./levelCodes.js";
 import {COLORIA_LEVEL_DATA} from "./coloriaLevelData.js";
@@ -13,6 +13,7 @@ import {BOUCHON_LEVEL_DATA} from "./bouchonLevelData.js";
 import {PATURAGES_LEVEL_DATA} from "./paturagesLevelData.js";
 import {BOUCLE_LEVEL_DATA} from "./boucleLevelData.js";
 import {DEMINEUR_LEVEL_DATA} from "./demineurLevelData.js";
+import {MASTERMIND_LEVEL_DATA} from "./mastermindLevelData.js";
 import {DEVIMOT_LEVEL_DATA} from "./devimotLevelData.js";
 import {ECHELLE_LEVEL_DATA} from "./echelleLevelData.js";
 import {MOTS_MELES_LEVEL_DATA} from "./motsMelesLevelData.js";
@@ -36,6 +37,7 @@ export const BOUCHON_LEVELS = [...BOUCHON_LESSONS, ...BOUCHON_LEVEL_DATA.map(dec
 export const PATURAGES_LEVELS = [...PATURAGES_LESSONS, ...PATURAGES_LEVEL_DATA.map(decodePaturages)];
 export const BOUCLE_LEVELS = [...BOUCLE_LESSONS, ...BOUCLE_LEVEL_DATA.map(decodeBoucle)];
 export const DEMINEUR_LEVELS = [...DEMINEUR_LESSONS, ...DEMINEUR_LEVEL_DATA.map(decodeDemineur)];
+export const MASTERMIND_LEVELS = [...MASTERMIND_LESSONS, ...MASTERMIND_LEVEL_DATA.map(decodeMastermind)];
 export const DEVIMOT_LEVELS = [...DEVIMOT_LESSONS, ...DEVIMOT_LEVEL_DATA.map(decodeDevimot)];
 export const ECHELLE_LEVELS = [...ECHELLE_LESSONS, ...ECHELLE_LEVEL_DATA.map(decodeEchelle)];
 export const MOTS_MELES_LEVELS = [...MOTS_MELES_LESSONS, ...MOTS_MELES_LEVEL_DATA.map(decodeMotsMeles)];

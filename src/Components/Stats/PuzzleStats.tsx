@@ -19,7 +19,7 @@ import {dateTime, duration, fmt, longDay, pct, shortDay} from "./statsFormat.ts"
 import {type StatsFilter, timelineTitle} from "./statsFilter.ts";
 
 // Une couleur fixe par jeu (vérifiée lisible et distincte, daltonisme compris) ; les autres jeux en gris
-const GAME_COLORS: Record<string, string> = {SUDOKU: "#3987e5", BINERO: "#e46f24", RIKUDO: "#1baf7a", TECTONIC: "#9085e9", GALAXIES: "#d55181", SHIKAKU: "#c98500", QUEENS: "#008300", TRACE: "#0ea5e9", DEVIMOT: "#ec4899", ECHELLE: "#db2777", MOTSMELES: "#f472b6", MOTSACASER: "#be185d", COLORIA: "#14b8a6", TUYAUX: "#0284c7", LIENS: "#7c3aed", BOUCHON: "#ca8a04", PATURAGES: "#65a30d", BOUCLE: "#2563eb", DEMINEUR: "#dc2626"};
+const GAME_COLORS: Record<string, string> = {SUDOKU: "#3987e5", BINERO: "#e46f24", RIKUDO: "#1baf7a", TECTONIC: "#9085e9", GALAXIES: "#d55181", SHIKAKU: "#c98500", QUEENS: "#008300", TRACE: "#0ea5e9", DEVIMOT: "#ec4899", ECHELLE: "#db2777", MOTSMELES: "#f472b6", MOTSACASER: "#be185d", COLORIA: "#14b8a6", TUYAUX: "#0284c7", LIENS: "#7c3aed", BOUCHON: "#ca8a04", PATURAGES: "#65a30d", BOUCLE: "#2563eb", DEMINEUR: "#dc2626", MASTERMIND: "#9333ea"};
 const OTHER_COLOR = "#94a3b8";
 const gameColor = (code: string) => GAME_COLORS[code] ?? OTHER_COLOR;
 
@@ -31,7 +31,7 @@ const DEVICE_KEYS = Object.keys(DEVICE_LABELS) as (keyof typeof DEVICE_LABELS)[]
 const CONFIG_LABELS: Record<string, string> = {
     GALAXIES: "Murs donnés", SHIKAKU: "Rectangles donnés", QUEENS: "Dames données", TRACE: "Numéros en plus", DEVIMOT: "Essais",
     ECHELLE: "Étapes", MOTSMELES: "Mots", MOTSACASER: "Mots placés", COLORIA: "Couleurs", TUYAUX: "Cases données", LIENS: "Paires",
-    BOUCHON: "Coups", PATURAGES: "Carrés donnés", BOUCLE: "Murs", DEMINEUR: "Mines",
+    BOUCHON: "Coups", PATURAGES: "Carrés donnés", BOUCLE: "Murs", DEMINEUR: "Mines", MASTERMIND: "Couleurs",
 };
 
 // Page de statistiques des puzzles : en-tête, filtres, chargement partagé

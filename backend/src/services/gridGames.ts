@@ -1,6 +1,6 @@
 import type {PuzzleStore} from "./PuzzleStore.js";
 import {
-    boucleStore, bouchonStore, coloriaStore, demineurStore, devimotStore, echelleStore, liensStore, motsACaserStore, motsMelesStore,
+    boucleStore, bouchonStore, coloriaStore, demineurStore, devimotStore, echelleStore, liensStore, mastermindStore, motsACaserStore, motsMelesStore,
     paturagesStore, tuyauxStore,
 } from "./stores.js";
 import {boucleCredits, boucleXp, generateBoucle} from "../utils/boucle.js";
@@ -14,6 +14,7 @@ import {devimotCredits, type DevimotPuzzle, devimotXp, generateDevimot} from "..
 import {echelleCredits, echelleXp, generateEchelle} from "../utils/echelle.js";
 import {generateMotsMeles, motsMelesCredits, motsMelesXp} from "../utils/motsMeles.js";
 import {generateMotsACaser, motsACaserCredits, motsACaserXp} from "../utils/motsACaser.js";
+import {generateMastermind, givenGuesses, mastermindCredits, type MastermindPuzzle, mastermindXp} from "../utils/mastermind.js";
 import type {WordLength} from "../utils/words.js";
 
 type Random = (max: number) => number;
@@ -176,6 +177,19 @@ export const GRID_GAMES = {
         xp: (base, p, placed) => motsACaserXp(base, p.size, placed),
         credits: (p, placed) => motsACaserCredits(p.size, placed),
     } satisfies GridGame<ReturnType<typeof generateMotsACaser>>,
+    MASTERMIND: {
+        store: mastermindStore,
+        // taille = nombre de pions, curseur = couleurs utilisables
+        daily: {size: 4, amount: 6},
+        generate: generateMastermind,
+        // partie neuve (aucun essai, sauf ceux donnés au départ d'un niveau), et la combinaison ne se perd pas : les essais en trop coûtent du temps
+        load: (stored): MastermindPuzzle => ({...(stored as MastermindPuzzle), guesses: givenGuesses(stored as MastermindPuzzle), forgiving: true}),
+        save: (p): unknown => ({...p, guesses: [], forgiving: undefined}),
+        view: ({size, colors, maxAttempts, guesses}) => ({size, colors, maxAttempts, guesses}),
+        gridSize: p => p.size,
+        xp: (base, p) => mastermindXp(base, p.size, p.colors),
+        credits: p => mastermindCredits(p.size, p.colors),
+    } satisfies GridGame<MastermindPuzzle>,
 } as const;
 
 export type GridGameCode = keyof typeof GRID_GAMES;

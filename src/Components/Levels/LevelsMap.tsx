@@ -73,9 +73,9 @@ function smoothPath(points: [number, number][]): string {
     return d;
 }
 
-// Taille d'un niveau sous son rond : lettres des jeux de mots, zones du Coloria, sinon la grille
+// Taille d'un niveau sous son rond : lettres des jeux de mots, zones du Coloria, pions du Mastermind, sinon la grille
 const sizeLabel = (code: string, size: number) =>
-    code === "DEVIMOT" || code === "ECHELLE" ? `${size} lettres` : code === "COLORIA" ? `${size} zones` : `${size}×${size}`;
+    code === "DEVIMOT" || code === "ECHELLE" ? `${size} lettres` : code === "COLORIA" ? `${size} zones` : code === "MASTERMIND" ? `${size} pions` : `${size}×${size}`;
 
 export default function LevelsMap() {
     const {gameCode = ""} = useParams<{ gameCode: string }>();
