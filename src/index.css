@@ -27,6 +27,10 @@ html{
 	background-attachment: fixed;
 	color:#f9fafb;
 	font-family: 'Josefin Slab', serif;
+
+	/* Téléphone : pas de rectangle bleu (Android) ou gris (iPhone) qui clignote sur ce qu'on touche. Hérité par tout
+	   le site ; sur un plateau de jeu, c'est la grille entière qui clignotait à chaque coup */
+	-webkit-tap-highlight-color: transparent;
 }
 
 @media (max-width: 999px){

@@ -12,6 +12,8 @@
 		outline       : none;
 		// glisser trace des murs : pas de défilement ni de zoom sous le doigt
 		touch-action  : none;
+		-webkit-user-select : none;
+		user-select   : none;
 
 		&:focus-visible {
 			box-shadow : 0 0 0 3px var(--board-focus);
