@@ -4,12 +4,13 @@
  * Le serveur garde la main (sabot, carte cachée) : le site envoie la mise puis chaque coup (tirer, rester, doubler,
  * séparer) et affiche ce qu'il reçoit. Une main pas finie est reprise en revenant sur la page.
  * À la fin, les cartes du croupier se retournent une à une, puis le résultat et le nouveau solde s'affichent.
+ * Téléphone : pendant une main, les coups (Tirer, Rester…) remplacent les jetons dans la barre du bas.
  * Réglages à gauche, table au milieu, dernières mains à droite (dessous sur les écrans plus étroits).
  */
 
 import {playPayout, sound} from "../../../Services/sound.ts";
 import "./Blackjack.scss";
-import {useCallback, useEffect, useState} from "react";
+import {type CSSProperties, useCallback, useEffect, useState} from "react";
 import {Link, Navigate} from "react-router-dom";
 import {FaChevronLeft, FaCoins} from "react-icons/fa";
 import {BLACKJACK_BETS, type BlackjackAction, type BlackjackView, type HandOutcome} from "../../../../backend/src/utils/blackjack.ts";
@@ -19,6 +20,7 @@ import {type BlackjackTable, casinoService} from "../../../Services/casino.servi
 import {useChipImage} from "../../../Services/chipSets.ts";
 import {useMaintenance} from "../../../Services/maintenance.ts";
 import {useActivity} from "../../../Services/useActivity.ts";
+import {useNarrowScreen} from "../../../Services/useSmallScreen.ts";
 import RulesButton from "../RulesButton.tsx";
 import {TOURS} from "../tours.ts";
 import BlackjackRules from "./BlackjackRules.tsx";
@@ -38,7 +40,11 @@ const OUTCOMES: Record<HandOutcome, string> = {
 
 type Recent = BlackjackTable["recent"][number];
 
+// Nombre de cartes, pour les serrer quand la place manque (téléphone, voir CasinoMobile.scss)
+const cardCount = (n: number) => ({"--cards": n}) as CSSProperties;
+
 export default function BlackjackPage() {
+    const narrow = useNarrowScreen();
     const auth = useAuth();
     const chipImage = useChipImage();
     const updating = useMaintenance().on;
@@ -124,6 +130,24 @@ export default function BlackjackPage() {
     const dealerCards = hand ? (hand.finished ? hand.dealer.slice(0, Math.max(1, revealed)).concat(revealed < 2 ? [null] : []) : hand.dealer) : [];
     const net = over && hand ? hand.payout - hand.bet : 0;
 
+    // coups possibles : sur la table, ou (téléphone) dans la barre du bas à la place des jetons, toujours sous le pouce
+    const actions = playing && (
+        <div className="bj-actions">
+            <button type="button" disabled={sending} onClick={() => act("hit")}>Tirer</button>
+            <button type="button" disabled={sending} onClick={() => act("stand")}>Rester</button>
+            {hand.canDouble && (
+                <button type="button" disabled={sending || auth.credits < extraBet} onClick={() => act("double")}>
+                    Doubler · <FaCoins aria-hidden/> {extraBet}
+                </button>
+            )}
+            {hand.canSplit && (
+                <button type="button" disabled={sending || auth.credits < extraBet} onClick={() => act("split")}>
+                    Séparer · <FaCoins aria-hidden/> {extraBet}
+                </button>
+            )}
+        </div>
+    );
+
     return (
         <main className="blackjack">
             <div className="bj-layout">
@@ -134,30 +158,34 @@ export default function BlackjackPage() {
                         <RulesButton tour={TOURS.BLACKJACK} title="Règles du blackjack"><BlackjackRules/></RulesButton>
                     </div>
 
-                    <span className="bj-label">Mise</span>
-                    <div className="bj-bets" role="radiogroup" aria-label="Mise">
-                        {BLACKJACK_BETS.map(b => (
-                            <button key={b} type="button" role="radio" aria-checked={bet === b} aria-label={`Miser ${b}`}
-                                    className={`bj-bet ${bet === b ? "active" : ""}`} disabled={auth.credits < b || playing || revealing}
-                                    onClick={() => setBet(b)}>
-                                <img src={chipImage(b)} alt="" draggable={false}/>
-                            </button>
-                        ))}
-                    </div>
+                    {narrow && playing ? actions : (
+                        <>
+                            <span className="bj-label">Mise</span>
+                            <div className="bj-bets" role="radiogroup" aria-label="Mise">
+                                {BLACKJACK_BETS.map(b => (
+                                    <button key={b} type="button" role="radio" aria-checked={bet === b} aria-label={`Miser ${b}`}
+                                            className={`bj-bet ${bet === b ? "active" : ""}`} disabled={auth.credits < b || playing || revealing}
+                                            onClick={() => setBet(b)}>
+                                        <img src={chipImage(b)} alt="" draggable={false}/>
+                                    </button>
+                                ))}
+                            </div>
 
-                    <button type="button" className="bj-deal" disabled={!canDeal} onClick={deal}>
-                        {updating ? "Mise à jour imminente"
-                            : playing ? "Main en cours"
-                                : auth.credits < bet ? "Pas assez de crédits"
-                                    : <>{hand ? "Rejouer" : "Distribuer"} · <FaCoins aria-hidden/> {bet}</>}
-                    </button>
+                            <button type="button" className="bj-deal" disabled={!canDeal} onClick={deal}>
+                                {updating ? "Mise à jour imminente"
+                                    : playing ? "Main en cours"
+                                        : auth.credits < bet ? "Pas assez de crédits"
+                                            : <>{hand ? "Rejouer" : "Distribuer"} · <FaCoins aria-hidden/> {bet}</>}
+                            </button>
+                        </>
+                    )}
                     {error && <p className="bj-error" role="alert">{error}</p>}
                 </section>
 
                 <section className="bj-table" aria-label="Table de blackjack">
                     <div className="bj-row dealer">
                         <span className="bj-who">Croupier{hand && <strong>{over ? hand.dealerTotal : hand.finished ? "…" : hand.dealerTotal}</strong>}</span>
-                        <div className="bj-cards">
+                        <div className="bj-cards" style={cardCount(dealerCards.length)}>
                             {dealerCards.map((c, i) => <PlayingCard key={`${i}-${c ? c.rank + c.suit : "x"}`} card={c} index={i}/>)}
                         </div>
                     </div>
@@ -172,7 +200,7 @@ export default function BlackjackPage() {
                     <div className={`bj-hands ${hand && hand.hands.length > 1 ? "split" : ""}`}>
                         {hand?.hands.map((h, i) => (
                             <div key={i} className={`bj-row player ${playing && hand.hands.length > 1 && i === hand.active ? "active" : ""} ${over ? h.outcome : ""}`}>
-                                <div className="bj-cards">
+                                <div className="bj-cards" style={cardCount(h.cards.length)}>
                                     {h.cards.map((c, j) => <PlayingCard key={j} card={c} index={j}/>)}
                                 </div>
                                 <span className="bj-who">
@@ -184,22 +212,7 @@ export default function BlackjackPage() {
                         ))}
                     </div>
 
-                    {playing && (
-                        <div className="bj-actions">
-                            <button type="button" disabled={sending} onClick={() => act("hit")}>Tirer</button>
-                            <button type="button" disabled={sending} onClick={() => act("stand")}>Rester</button>
-                            {hand.canDouble && (
-                                <button type="button" disabled={sending || auth.credits < extraBet} onClick={() => act("double")}>
-                                    Doubler · <FaCoins aria-hidden/> {extraBet}
-                                </button>
-                            )}
-                            {hand.canSplit && (
-                                <button type="button" disabled={sending || auth.credits < extraBet} onClick={() => act("split")}>
-                                    Séparer · <FaCoins aria-hidden/> {extraBet}
-                                </button>
-                            )}
-                        </div>
-                    )}
+                    {!narrow && actions}
                 </section>
 
                 {/* dernières mains : à droite de la table (dessous sur les écrans plus étroits) */}

@@ -7,6 +7,7 @@
  * Le tirage se voit étape par étape : les cartes non gardées s'envolent, de nouvelles arrivent face cachée puis se
  * retournent une à une ; ensuite un bandeau donne le résultat, les cartes de la combinaison s'allument (ou, main
  * perdue, on explique pourquoi), puis le solde se met à jour.
+ * Téléphone : les cartes en haut de la table, le tableau des gains dessous (ordre dans CasinoMobile.scss).
  * Réglages à gauche, table au milieu (tableau des gains et cartes), dernières mains à droite.
  */
 
@@ -32,6 +33,7 @@ import {casinoService, type PokerTable} from "../../../Services/casino.service.t
 import {useChipImage} from "../../../Services/chipSets.ts";
 import {useMaintenance} from "../../../Services/maintenance.ts";
 import {useActivity} from "../../../Services/useActivity.ts";
+import {useNarrowScreen} from "../../../Services/useSmallScreen.ts";
 import {confetti} from "../../Confetti/Confetti.tsx";
 import RulesButton from "../RulesButton.tsx";
 import {TOURS} from "../tours.ts";
@@ -51,6 +53,7 @@ type Recent = PokerTable["recent"][number];
 type Phase = "idle" | "hold" | "toss" | "backs" | "reveal" | "done";
 
 export default function PokerPage() {
+    const narrow = useNarrowScreen();
     const auth = useAuth();
     const chipImage = useChipImage();
     const updating = useMaintenance().on;
@@ -195,9 +198,10 @@ export default function PokerPage() {
         return {card: hand.cards[i]!, state: "flip"};
     };
 
+    // (téléphone : textes d'une ligne, le bouton dit déjà combien de cartes changent)
     const status = !hand ? "Mise, puis distribue tes 5 cartes."
-        : holding ? (toReplace === 5 ? "Clique les cartes à garder (aucune gardée : les 5 seront changées)."
-            : toReplace === 0 ? "Tu gardes tout : aucune carte ne sera changée."
+        : holding ? (toReplace === 5 ? (narrow ? "Touche les cartes à garder." : "Clique les cartes à garder (aucune gardée : les 5 seront changées).")
+            : toReplace === 0 ? (narrow ? "Tu gardes tout." : "Tu gardes tout : aucune carte ne sera changée.")
                 : `${5 - toReplace} gardée${5 - toReplace > 1 ? "s" : ""}, ${toReplace} à changer.`)
             : drawing ? (toReplace === 0 ? "Tu gardes ta main…" : `Nouvelle${toReplace > 1 ? "s" : ""} carte${toReplace > 1 ? "s" : ""}…`)
                 : "";

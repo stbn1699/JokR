@@ -240,18 +240,195 @@
 			display         : flex;
 			flex-direction  : column;
 			justify-content : space-between;
-			gap             : 0.4rem;
+			gap             : 0.3rem;
 			min-height      : 0;
+			// la taille des cartes suit la hauteur et la largeur de la table (cqh, cqw)
+			container-type  : size;
 		}
 
+		.blackjack {
+			// textes et espaces de la table : 8.2rem ; le reste pour deux rangées de cartes
+			.bj-cards {
+				--card-h : clamp(3.6rem, calc((100cqh - 8.2rem) / 2), 8.5rem);
+				--room   : 92cqw;
+				// main longue : cartes plus petites, pour que chaque valeur reste lisible
+				--card-w : min(var(--card-h) * 0.71, var(--room) / (1 + (max(2, var(--cards, 2)) - 1) * 0.72));
+				// écart entre deux cartes : côte à côte tant qu'il y a la place, puis elles se chevauchent
+				--step   : min(var(--card-w) + 0.3rem, (var(--room) - var(--card-w)) / max(1, var(--cards, 2) - 1));
+
+				align-items : center;
+				min-height  : var(--card-h);
+				padding    : 0;
+			}
+
+			.bj-card {
+				flex         : none;
+				width        : var(--card-w);
+				height       : calc(var(--card-w) * 1.41);
+				margin-right : calc(var(--step) - var(--card-w));
+
+				&:last-child { margin-right : 0; }
+			}
+
+			.bj-row { gap : 0.3rem; }
+			.bj-row.player { padding : 0.25rem; }
+			.bj-message { margin : 0; min-height : 1.3em; font-size : 1.3rem; }
+
+			// mains séparées : côte à côte
+			.bj-hands.split {
+				flex-wrap : nowrap;
+				gap       : 0.3rem;
+				width     : 100%;
+
+				.bj-row.player { flex : 1; min-width : 0; }
+				.bj-cards {
+					--card-h : clamp(3.2rem, calc((100cqh - 9.4rem) / 2), 5.6rem);
+					--room   : 41cqw;
+				}
+				.bj-who { flex-wrap : wrap; justify-content : center; gap : 0.2rem 0.4rem; font-size : 1rem; }
+
+				// main en attente ou perdue : assombrie, pas transparente (les cartes se chevauchent)
+				.bj-row.player:not(.active):not(.win):not(.blackjack):not(.push) {
+					opacity : 1;
+
+					.bj-card { filter : brightness(0.65); }
+				}
+			}
+
+			// petite table (téléphone court) : le croupier et ses cartes sur la même ligne
+			@container (max-height : 15rem) {
+				.bj-row.dealer { flex-direction : row; justify-content : center; }
+				.bj-cards { --card-h : clamp(3.2rem, calc((100cqh - 5.6rem) / 2), 8.5rem); }
+				.bj-hands.split .bj-cards { --card-h : 3.3rem; }
+				.bj-row.dealer .bj-cards { --room : 50cqw; }
+				.bj-hands.split .bj-who { font-size : 0.9rem; gap : 0.1rem 0.3rem; }
+				.bj-hands.split .bj-who strong { font-size : 1rem; }
+				.bj-hands.split .bj-outcome { font-size : 0.85rem; }
+				.bj-message { font-size : 1.15rem; }
+			}
+
+			// les coups, dans la barre du bas : même hauteur que les jetons et « Distribuer », la table ne bouge pas
+			.bj-controls .bj-actions {
+				display               : grid;
+				grid-template-columns : 1fr 1fr;
+				gap                   : 0.4rem;
+				min-height            : 6.3rem;
+				margin                : 0;
+
+				button {
+					justify-content : center;
+					min-height      : 2.9rem;
+					padding         : 0.2rem 0.4rem;
+					border-radius   : 14px;
+					font-size       : 1.15rem;
+					touch-action    : manipulation;
+
+					// trois coups : le dernier prend toute la ligne
+					&:last-child:nth-child(odd) { grid-column : 1 / -1; }
+				}
+			}
+		}
+
+		// les cartes d'abord (on les choisit), le tableau des gains dessous
 		.poker-table {
 			display         : flex;
 			flex-direction  : column;
 			justify-content : space-between;
-			gap             : 0.5rem;
+			gap             : 0.4rem;
+			container-type  : size;
 		}
 
-		.poker-pays { font-size : 0.82rem; }
+		.poker {
+			.poker-stage { order : 0; flex : none; gap : 0.6rem; padding-top : 0; }
+
+			// message ou résultat : même place, les cartes ne bougent pas
+			.poker-message, .poker-banner {
+				display         : flex;
+				align-items     : center;
+				justify-content : center;
+				box-sizing      : border-box;
+				min-height      : 3.7rem;
+			}
+
+			.poker-message { font-size : 1.2rem; line-height : 1.2; }
+
+			.poker-banner {
+				gap     : 0;
+				padding : 0.15rem 1rem;
+
+				strong { font-size : 1.15rem; }
+				span { font-size : 0.88rem; line-height : 1.1; }
+				.poker-banner-gain { font-size : 1.1rem !important; }
+			}
+
+			.poker-cards { gap : 0.35rem; }
+
+			.poker-card {
+				gap          : 0.25rem;
+				touch-action : manipulation;
+
+				.bj-card {
+					width  : min(6rem, calc((100cqw - 1.4rem) / 5));
+					height : calc(min(6rem, calc((100cqw - 1.4rem) / 5)) * 1.41);
+				}
+
+				&.held, &.scoring { transform : translateY(-0.35rem); }
+
+				// il faut bien lire les cartes pour choisir : elles ne s'effacent pas
+				&.to-change .bj-card { opacity : 1; filter : none; transform : none; }
+
+				// cartes opaques : le tapis ne se voit pas à travers
+				&.empty .bj-card { opacity : 1; filter : brightness(0.8); }
+				&.dim .bj-card { opacity : 1; filter : brightness(0.6); }
+			}
+
+			.poker-hold { min-height : 1.2em; font-size : 0.8rem; letter-spacing : 0; text-transform : none; }
+
+			.poker-pays {
+				order       : 1;
+				flex        : none;
+				// neuf lignes dans la place laissée par les cartes
+				font-size   : clamp(0.8rem, calc((100cqh - 13.5rem) / 14), 1.05rem);
+				line-height : 1.25;
+
+				td { padding : 0.08em 0.5rem; }
+			}
+
+			// table moyenne : gains sur deux colonnes, sans le multiplicateur (il est dans les règles)
+			@container (max-height : 25rem) {
+				.poker-pays {
+					display     : block;
+					width       : 100%;
+					font-size   : min(0.85rem, 4.1cqw);
+
+					tbody {
+						display               : grid;
+						grid-template-columns : 1fr 1fr;
+						column-gap            : 0.9rem;
+					}
+
+					tr {
+						display         : flex;
+						justify-content : space-between;
+
+						&:last-child { grid-column : 1 / -1; justify-content : center; }
+					}
+
+					td { padding : 0.05rem 0.2rem; white-space : nowrap; }
+					td:nth-child(2) { display : none; }
+					svg { display : none; }
+
+					tr.won { border-radius : 6px; background : #fbbf24; }
+					tr.won td { background : none; animation : none; }
+				}
+			}
+
+			// téléphone court : seulement les cartes, les gains sont dans « Règles »
+			@container (max-height : 15rem) {
+				.poker-pays { display : none; }
+				.poker-stage { margin : auto 0; }
+			}
+		}
 
 		// ---------- Roulette : petite roue, jetons et tapis dans l'écran
 		.roulette-page {
