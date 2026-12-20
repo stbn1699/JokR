@@ -1,5 +1,5 @@
 /**
- * Améliorations d'un jeu dans la boutique (/boutique/ameliorations…) : les améliorations en vignettes, avec le niveau
+ * Améliorations d'un jeu dans la boutique (/boutique/ameliorations…) : les améliorations en lignes, avec le niveau
  * atteint, et la fiche de celle regardée : tous ses niveaux (ce qu'apporte chacun), et l'achat du suivant.
  * Colonnes et lignes ont un aperçu dessiné : celui du niveau suivant, ou du niveau cliqué dans la liste.
  * Les niveaux s'achètent dans l'ordre (voir backend/src/utils/upgrades.ts) ; achetés, ils comptent tout de suite
@@ -17,6 +17,8 @@ import {upgrade as findUpgrade, type Upgrade, upgradeItemId, type UpgradeLevels,
 import type {Category} from "./shopItems.tsx";
 import {UpgradeIcon} from "./UpgradeArt.tsx";
 import BuyButton from "./BuyButton.tsx";
+import ItemDetail from "./ItemDetail.tsx";
+import {useShownItem} from "./useShownItem.ts";
 
 // Où on se sert de chaque jeu
 const PLAY_URL: Record<string, string> = {
@@ -35,21 +37,21 @@ function Pips({level, max}: { level: number; max: number }) {
 
 type Props = {
     category: Category;
-    preselect?: string;
     levels: UpgradeLevels;
     onBought: (itemId: string) => void;
 };
 
-export default function UpgradesView({category, preselect, levels, onBought}: Props) {
+export default function UpgradesView({category, levels, onBought}: Props) {
     const auth = useAuth();
     const upgrades = category.items.map(i => findUpgrade(i.id)).filter((u): u is Upgrade => u !== undefined);
-    const [picked, setPicked] = useState(() => upgrades.find(u => u.id === preselect)?.id ?? upgrades[0]?.id);
+    const {narrow, shown: shownId, show, close} = useShownItem();
     // niveau montré dans l'aperçu (0 : au départ) ; null : le niveau suivant (le dernier une fois tout acheté)
     const [viewed, setViewed] = useState<number | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const selected = upgrades.find(u => u.id === picked) ?? upgrades[0];
+    const asked = upgrades.find(u => u.id === shownId);
+    const selected = asked ?? upgrades[0];
     const levelOf = (u: Upgrade) => levels[u.id] ?? 0;
     const shown = selected ? viewed ?? Math.min(levelOf(selected) + 1, selected.levels.length) : 0;
     const shownLabel = selected ? (shown === 0 ? selected.base.label : selected.levels[shown - 1]!.label) : "";
@@ -80,7 +82,7 @@ export default function UpgradesView({category, preselect, levels, onBought}: Pr
 
     return (
         <>
-            <section className="shop-panel shop-catalog">
+            <section className="shop-catalog">
                 <header className="shop-catalog-head">
                     <div>
                         <h1>{category.name}</h1>
@@ -88,27 +90,23 @@ export default function UpgradesView({category, preselect, levels, onBought}: Pr
                     </div>
                 </header>
 
-                <div className="shop-grid" role="listbox" aria-label={category.name}>
+                <div className="shop-upgrades" role="listbox" aria-label={category.name}>
                     {upgrades.map(u => {
                         const level = levelOf(u);
                         return (
-                            <button key={u.id} type="button" role="option" aria-selected={u === selected} title={u.name}
-                                    className={`shop-tile upgrade-tile ${u === selected ? "selected" : ""} ${level >= u.levels.length ? "worn" : ""}`}
+                            <button key={u.id} type="button" role="option" aria-selected={u === selected}
+                                    className={`shop-upgrade ${u === selected ? "selected" : ""}`}
                                     onClick={() => {
-                                        setPicked(u.id);
+                                        show(u.id);
                                         setViewed(null);
                                     }}>
-                                <span className="shop-tile-art">
-                                    <UpgradeIcon id={u.id} value={upgradeValue(u.id, level)}/>
-                                    <span className="upgrade-tile-level">
-                                        <b>{level === 0 ? u.base.label : u.levels[level - 1]!.label}</b>
-                                        <Pips level={level} max={u.levels.length}/>
-                                    </span>
+                                <span className="shop-upgrade-art"><UpgradeIcon id={u.id} value={upgradeValue(u.id, level)}/></span>
+                                <span className="shop-upgrade-text">
+                                    <strong>{u.name}</strong>
+                                    <small>{level === 0 ? u.base.label : u.levels[level - 1]!.label}</small>
+                                    <Pips level={level} max={u.levels.length}/>
                                 </span>
-                                <span className="shop-tile-foot">
-                                    <span className="shop-tile-name">{u.name}</span>
-                                    {status(u)}
-                                </span>
+                                {status(u)}
                             </button>
                         );
                     })}
@@ -116,7 +114,20 @@ export default function UpgradesView({category, preselect, levels, onBought}: Pr
             </section>
 
             {selected && (
-                <aside className="shop-panel shop-detail" aria-label="Amélioration choisie">
+                <ItemDetail label="Amélioration choisie" crumb={`Améliorations · ${category.name}`} narrow={narrow} open={asked !== undefined} onClose={close} buy={
+                    <>
+                        {!auth.isLoggedIn ? (
+                            <Link to="/login" className="shop-button">Connecte-toi pour acheter</Link>
+                        ) : levelOf(selected) >= selected.levels.length ? (
+                            <button type="button" className="shop-button" disabled><FaCrown aria-hidden/> Niveau maximum</button>
+                        ) : (
+                            <BuyButton label={`Passer au niveau ${levelOf(selected) + 1}`} price={selected.levels[levelOf(selected)]!.price}
+                                       credits={auth.credits} busy={busy} onBuy={() => void buy(selected)}/>
+                        )}
+                        {levelOf(selected) > 0 && <Link to={PLAY_URL[selected.game]!} className="shop-button use">Aller jouer</Link>}
+                        {error && <p className="shop-error" role="alert">{error}</p>}
+                    </>
+                }>
                     <div className="shop-detail-preview">
                         <div className="shop-reels-stage">
                             <UpgradeIcon id={selected.id} value={upgradeValue(selected.id, shown)} big/>
@@ -150,20 +161,7 @@ export default function UpgradesView({category, preselect, levels, onBought}: Pr
                             );
                         })}
                     </ol>
-
-                    <div className="shop-detail-buy">
-                        {!auth.isLoggedIn ? (
-                            <Link to="/login" className="shop-button">Connecte-toi pour acheter</Link>
-                        ) : levelOf(selected) >= selected.levels.length ? (
-                            <button type="button" className="shop-button" disabled><FaCrown aria-hidden/> Niveau maximum</button>
-                        ) : (
-                            <BuyButton label={`Passer au niveau ${levelOf(selected) + 1}`} price={selected.levels[levelOf(selected)]!.price}
-                                       credits={auth.credits} busy={busy} onBuy={() => void buy(selected)}/>
-                        )}
-                        {levelOf(selected) > 0 && <Link to={PLAY_URL[selected.game]!} className="shop-button use">Aller jouer</Link>}
-                        {error && <p className="shop-error" role="alert">{error}</p>}
-                    </div>
-                </aside>
+                </ItemDetail>
             )}
         </>
     );

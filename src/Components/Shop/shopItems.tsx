@@ -57,6 +57,10 @@ export const STYLE_OF: Partial<Record<Kind, StyleKind>> = {
     "dice": "dice-skin", "yams-felt": "yams-felt", "pool-table": "pool-table", "pool-balls": "pool-balls", "pool-cue": "pool-cue",
 };
 
+// Vignettes en largeur : ce qui couvre un écran ou une table (billes, jetons, dés… ont une vignette plus haute)
+const WIDE: Kind[] = ["background", "pattern", "victory", "pool-table", "pool-cue"];
+export const isWide = (kind: Kind) => WIDE.includes(kind);
+
 export type Item = {
     id: string;
     name: string;
@@ -86,8 +90,6 @@ export type Category = {
     cover: ReactNode;
     kind: Kind;
     items: Item[];
-    // vignettes au format des images (drapeaux) plutôt que carrées
-    wide?: boolean;
     // collection annoncée, pas encore ouverte
     soon?: boolean;
 };
@@ -133,7 +135,7 @@ export function buildCategories(
 
     for (const set of imageSets ?? []) {
         categories.push({
-            key: `fonds/${set.set}`, section: "fonds", name: set.name, kind: "background", wide: true,
+            key: `fonds/${set.set}`, section: "fonds", name: set.name, kind: "background",
             hint: `${set.backgrounds.length} fonds en images · ${set.price} crédits chacun`,
             cover: <Mosaic grid layers={set.backgrounds.slice(0, 6).map(b => imageCss(b.file))}/>,
             items: set.backgrounds.map(b => ({

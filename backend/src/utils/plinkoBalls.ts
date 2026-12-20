@@ -22,6 +22,10 @@ const SETS: Record<string, { name: string; price: number; order: number }> = {
     hiver: {name: "d'hiver", price: 0, order: 50},
 };
 const DEFAULT_PRICE = 10;
+// Nom écrit des autres séries (au prix par défaut)
+const SET_NAMES: Record<string, string> = {
+    effets: "à effets", metaux: "de métal", planetes: "planètes", sports: "de sport", verre: "de verre",
+};
 
 // Noms des couleurs (d'après le nom du fichier, sans son numéro)
 const COLORS: Record<string, string> = {
@@ -35,6 +39,13 @@ const COLORS: Record<string, string> = {
     queergender: "Queergender", trans: "Trans", gay: "Gay", nonbinary: "Non-binaire", non_binary: "Non-binaire",
     pride: "Fierté", progress: "Progress", queer: "Queer",
     snowball: "Boule de neige",
+    // noms de fichiers sans accents (billes et fonds en images)
+    arc_en_ciel: "Arc-en-ciel", fantome: "Fantôme", neant: "Néant", pasteque: "Pastèque", amethyste: "Améthyste", emeraude: "Émeraude",
+    venus: "Vénus", foot: "Football", basket: "Basketball", ocean: "Océan", oeil_de_chat: "Œil-de-chat",
+    ciel_etoile: "Ciel étoilé", eclipse: "Éclipse", lever_de_planete: "Lever de planète", nebuleuse: "Nébuleuse",
+    // (« Aurore boréale » est le fond animé du passe de saison)
+    aurore_boreale: "Aurore polaire",
+    desert: "Désert", foret_brumeuse: "Forêt brumeuse", ocean_nuit: "Océan la nuit", ete: "Été", noel: "Noël",
 };
 
 // event : bille d'un passe de saison, qui se gagne
@@ -64,7 +75,7 @@ export function plinkoBallSets(): PlinkoBallSet[] {
         sets = readdirSync(dir)
             .filter(set => statSync(join(dir, set)).isDirectory())
             .map(set => {
-                const info = SETS[set] ?? {name: set.replace(/_/g, " "), price: DEFAULT_PRICE, order: 99};
+                const info = SETS[set] ?? {name: SET_NAMES[set] ?? set.replace(/_/g, " "), price: DEFAULT_PRICE, order: 99};
                 const balls = readdirSync(join(dir, set))
                     .filter(f => f.endsWith(".svg") || f.endsWith(".png"))
                     // dans l'ordre des numéros (1_red, 2_orange… 10_purple)

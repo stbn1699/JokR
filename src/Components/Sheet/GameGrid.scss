@@ -1,0 +1,47 @@
+// Choix d'un jeu dans une feuille (GameGrid.tsx)
+.game-grid {
+	display        : flex;
+	flex-direction : column;
+	gap            : 0.9rem;
+
+	h4 {
+		display     : flex;
+		align-items : center;
+		gap         : 0.4rem;
+		margin      : 0 0 0.35rem;
+		font-size   : 0.95rem;
+		font-weight : 600;
+		color       : #F4E5CB;
+
+		svg { font-size : 0.8rem; opacity : 0.7; }
+	}
+}
+
+.game-grid-games {
+	display               : grid;
+	grid-template-columns : repeat(4, minmax(0, 1fr));
+	gap                   : 0.5rem;
+
+	button {
+		display        : flex;
+		flex-direction : column;
+		align-items    : center;
+		gap            : 0.25rem;
+		padding        : 0.45rem 0;
+		border         : 2px solid transparent;
+		border-radius  : 10px;
+		background     : rgba(249, 250, 251, 0.06);
+		color          : #f9fafb;
+		font-family    : inherit;
+		font-size      : 0.8rem;
+		line-height    : 1.1;
+		cursor         : pointer;
+
+		&.selected {
+			border-color : #F4E5CB;
+			background   : rgba(244, 229, 203, 0.15);
+		}
+	}
+
+	img { width : 2.6rem; height : 2.6rem; }
+}

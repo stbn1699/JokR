@@ -39,3 +39,13 @@ const subscribeMobile = (onChange: () => void) => {
  */
 export const useMobileLayout = () =>
     useSyncExternalStore(subscribeMobile, () => window.matchMedia(MOBILE).matches, () => false);
+
+const subscribeNarrow = (onChange: () => void) => {
+    const query = window.matchMedia(NARROW);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+};
+
+/** Écran étroit, tactile ou non : pour un composant qui change de forme en même temps que les styles (max-width: 999px) */
+export const useNarrowScreen = () =>
+    useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);

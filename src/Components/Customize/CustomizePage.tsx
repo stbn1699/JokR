@@ -3,7 +3,7 @@
  * - À gauche, les rubriques (fond du site, bille de Plinko, jetons, effet de victoire), avec ce qui est utilisé
  * - Au centre, les objets possédés de la rubrique : un clic les met en place tout de suite ; la dernière case
  *   mène à la rubrique de la boutique
- * - À droite, l'aperçu de ce qui est utilisé
+ * - À droite, l'aperçu de ce qui est utilisé ; sur téléphone, il est sous les objets, et les rubriques sont en cartes
  * Les vignettes et les aperçus sont ceux de la boutique (shopItems.tsx). ?rubrique=bille ouvre une rubrique.
  */
 
@@ -21,7 +21,7 @@ import {useChipSets, useMyChipSet} from "../../Services/chipSets.ts";
 import {useImageBackgrounds} from "../../Services/imageBackgrounds.ts";
 import {useMyVictoryEffect} from "../../Services/victoryEffects.ts";
 import {useMyStyles} from "../../Services/gameStyles.ts";
-import {buildCategories, equip, type Item, type Kind, type SectionKey, STYLE_OF} from "../Shop/shopItems.tsx";
+import {buildCategories, equip, isWide, type Item, type Kind, type SectionKey, STYLE_OF} from "../Shop/shopItems.tsx";
 import {Previews} from "../Shop/ShopPreviews.tsx";
 import Loader from "../Loader/Loader.tsx";
 
@@ -118,21 +118,21 @@ export default function CustomizePage() {
     let content: ReactNode;
     if (!auth.isLoggedIn) {
         content = (
-            <section className="shop-panel shop-empty">
+            <section className="shop-empty">
                 <Link to="/login" className="shop-button buy shop-login">Connecte-toi pour personnaliser JokR</Link>
             </section>
         );
     } else {
         content = (
             <>
-                <section className="shop-panel shop-catalog">
+                <section className="shop-catalog">
                     <header className="shop-catalog-head">
                         <div>
-                            <h1>{rubric.name}</h1>
+                            <h2>{rubric.name}</h2>
                             <p>{loading ? "Chargement…" : `${items.length} à toi · un clic pour l'utiliser`}</p>
                         </div>
                     </header>
-                    <div className="shop-grid" role="listbox" aria-label={rubric.name}>
+                    <div className={`shop-grid ${isWide(rubric.kind) ? "wide" : ""}`} role="listbox" aria-label={rubric.name}>
                         {loading && <Loader label="Chargement de tes objets…"/>}
                         {!loading && items.map(item => {
                             const isWorn = item.id === wornId(rubric);
@@ -163,33 +163,29 @@ export default function CustomizePage() {
                 </section>
 
                 <aside className="shop-panel shop-detail" aria-label="Utilisé en ce moment">
-                    {worn ? (
-                        <>
-                            <div className="shop-detail-preview">{worn.preview}</div>
-                            <div className="shop-detail-info">
-                                <small>Utilisé en ce moment</small>
-                                <h2>{worn.name}</h2>
-                                {worn.description && <p>{worn.description}</p>}
-                            </div>
-                        </>
-                    ) : (
-                        <div className="shop-detail-info"><small>Utilisé en ce moment</small><h2>…</h2></div>
-                    )}
-                    {error && <p className="shop-error" role="alert">{error}</p>}
+                    <div className="shop-detail-body">
+                        {worn && <div className="shop-detail-preview">{worn.preview}</div>}
+                        <div className="shop-detail-info">
+                            <small>Utilisé en ce moment</small>
+                            <h2>{worn?.name ?? "…"}</h2>
+                            {worn?.description && <p>{worn.description}</p>}
+                        </div>
+                    </div>
                 </aside>
+                {error && <p className="shop-error customize-error" role="alert">{error}</p>}
             </>
         );
     }
 
     return (
         <main className="shop customize-page">
-            <header className="customize-head">
+            <header className="shop-top">
                 <h1>Personnaliser</h1>
-                <Link to="/boutique" className="customize-shop-link"><FaStore aria-hidden/> Boutique</Link>
+                <Link to="/boutique" className="shop-top-link"><FaStore aria-hidden/> <span>Boutique</span></Link>
             </header>
 
             <div className="shop-layout">
-                <aside className="shop-nav" aria-label="Rubriques">
+                <aside className="shop-panel shop-nav" aria-label="Rubriques">
                     <div className="shop-nav-list">
                         {rubrics.map(r => {
                             const current = itemsOf(r).find(i => i.id === wornId(r));

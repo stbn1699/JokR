@@ -26,7 +26,7 @@
 import "./App.css";
 import GameList from "./Components/GameList/GameList.tsx";
 import {Navigate, Route, Routes, useLocation, useNavigationType} from "react-router-dom";
-import {useEffect} from "react";
+import {useEffect, useRef} from "react";
 import {pageMeta} from "../backend/src/utils/seoPages.ts";
 import MaintenanceScreen from "./Components/Maintenance/MaintenanceScreen.tsx";
 import {markSent, showsUpdateScreen, useMaintenance} from "./Services/maintenance.ts";
@@ -120,9 +120,12 @@ function App() {
 
     // Nouvelle page : on repart du haut (sinon on garde la position de la page précédente, ex. le lien
     // Nouveautés tout en bas sur téléphone). Retour arrière / avant : le navigateur garde sa position.
+    // Même page avec une autre fin d'adresse (fiche d'un objet de la boutique, ?objet=…) : on ne bouge pas.
     const navigationType = useNavigationType();
+    const lastPathname = useRef(pathname);
     useEffect(() => {
-        if (navigationType !== "POP") window.scrollTo(0, 0);
+        if (lastPathname.current !== pathname && navigationType !== "POP") window.scrollTo(0, 0);
+        lastPathname.current = pathname;
     }, [pathname, navigationType]);
 
     // Titre de l'onglet et description de la page (le serveur les écrit déjà au premier chargement)

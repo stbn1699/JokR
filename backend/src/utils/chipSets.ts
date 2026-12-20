@@ -22,6 +22,11 @@ const SETS: Record<string, { name: string; price: number; order: number }> = {
     hiver: {name: "Cristal", price: 0, order: 50},
 };
 const DEFAULT_PRICE = 100;
+// Nom écrit des autres jeux, quand ce n'est pas celui du dossier (le dossier « japonnais » ne se renomme pas :
+// il est dans l'identifiant de ce que les joueurs ont acheté)
+const SET_NAMES: Record<string, string> = {
+    ceramique: "Céramique", japonnais: "Japonais", metaux: "Métaux", minimalist: "Minimaliste", neon: "Néon", planetes: "Planètes",
+};
 
 export type ChipSet = { id: string; set: string; name: string; price: number; chips: Record<string, string>; event?: "season" };
 
@@ -47,7 +52,7 @@ export function chipSets(): ChipSet[] {
                     const file = files.find(f => f === `${value}.svg` || f === `${value}.png`);
                     if (file) chips[value] = `/chips/${set}/${file}`;
                 }
-                const info = SETS[set] ?? {name: set.replace(/_/g, " ").replace(/^./, c => c.toUpperCase()), price: DEFAULT_PRICE, order: 99};
+                const info = SETS[set] ?? {name: SET_NAMES[set] ?? set.replace(/_/g, " ").replace(/^./, c => c.toUpperCase()), price: DEFAULT_PRICE, order: 99};
                 const id = `chips:${set}`;
                 return {id, set, name: info.name, price: info.price, chips, ...isSeasonItem(id) ? {event: "season" as const} : {}};
             })

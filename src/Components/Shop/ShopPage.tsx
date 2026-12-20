@@ -1,15 +1,13 @@
 /**
  * Boutique (/boutique/…) : une seule page, rangée comme un magasin de jeu.
  * - En haut, deux boutiques : « Cosmétiques » (l'apparence du site) et « Améliorations » (ce qui change le jeu)
- * - À gauche, les rubriques : Fonds, Billes Plinko, Jetons, Effets de victoire, Dés et Tapis du Yams, Tapis, Billes et
- *   Queues de billard ; côté améliorations, une par jeu
- *   (Machines à sous, Plinko, Keno, Roulette, Loterie, Roue du jour, Boutique), voir UpgradesView.
- *   Fonds et Billes Plinko s'ouvrent sur la liste de leurs collections (Dégradés, Couleurs de niveau, Drapeaux…) ;
- *   sans collection choisie, le centre montre tous les objets de la rubrique, les plus achetés d'abord
- * - Au centre, les objets de la collection, en vignettes, avec un filtre (tout, à acheter, possédés)
- * - À droite, la fiche de l'objet regardé : grand aperçu, prix, bouton acheter ou utiliser
- *
- * - En arrivant (/boutique), « À la une » : les meilleures ventes de la semaine, qui mènent chacune à leur objet
+ * - L'accueil (/boutique) est une vitrine : les meilleures ventes, puis tous les rayons en cartes
+ * - Un rayon (Fonds, Billes Plinko, Jetons, Effets de victoire, Dés et Tapis du Yams, billard ; côté améliorations,
+ *   un par jeu, voir UpgradesView) montre ses objets en vignettes, avec un filtre (tout, à acheter, possédés).
+ *   Fonds et Billes Plinko ont des collections (Dégradés, Couleurs de niveau, Drapeaux…) ; sans collection choisie,
+ *   on voit tous les objets du rayon, les plus achetés d'abord
+ * - Ordinateur : la liste des rayons à gauche, la fiche de l'objet regardé à droite ; elles suivent le défilement
+ * - Téléphone : un bouton ouvre la liste des rayons, et toucher un objet ouvre sa fiche (feuille en bas de l'écran)
  *
  * Adresses : /boutique/fonds(/<collection>), /boutique/plinko(/<série>), /boutique/jetons(/<jeu>),
  * /boutique/ameliorations(-plinko, -keno…). ?objet=<id> montre cet objet.
@@ -18,14 +16,17 @@
 
 import {sound} from "../../Services/sound.ts";
 import "./Shop.scss";
-import {useEffect, useState} from "react";
-import {Link, useParams, useSearchParams} from "react-router-dom";
-import {FaBolt, FaCheck, FaChevronLeft, FaChevronRight, FaCoins, FaExchangeAlt, FaFire, FaGift, FaLock, FaPalette, FaThLarge} from "react-icons/fa";
+import {type ReactNode, useEffect, useState} from "react";
+import {Link, useParams} from "react-router-dom";
+import {FaBolt, FaCheck, FaChevronDown, FaChevronLeft, FaChevronRight, FaCoins, FaExchangeAlt, FaFire, FaGift, FaLock, FaMagic, FaPalette, FaThLarge} from "react-icons/fa";
 import {discountedPrice, upgrade as findUpgrade} from "../../../backend/src/utils/upgrades.ts";
 import {addOwnedUpgrade, setOwnedItems, UPGRADE_SECTIONS, useUpgradeLevels} from "../../Services/upgrades.ts";
 import UpgradesView from "./UpgradesView.tsx";
 import AdRewardButton from "../Ads/AdRewardButton.tsx";
 import BuyButton from "./BuyButton.tsx";
+import ItemDetail from "./ItemDetail.tsx";
+import Sheet from "../Sheet/Sheet.tsx";
+import {useShownItem} from "./useShownItem.ts";
 import {useAuth} from "../../Context/authContext.ts";
 import {ApiError} from "../../api/api.ts";
 import {type BestSeller, shopService} from "../../Services/shop.service.ts";
@@ -40,17 +41,19 @@ import {
     patternBackgroundId,
     patternCss,
 } from "../../Services/shopCatalog.ts";
-import {useMyPlinkoBall, usePlinkoBalls} from "../../Services/plinkoBalls.ts";
+import {DEFAULT_BALL_FILE, useMyPlinkoBall, usePlinkoBalls} from "../../Services/plinkoBalls.ts";
 import {useChipSets, useMyChipSet} from "../../Services/chipSets.ts";
+import {chipImage} from "../../Services/chips.ts";
 import {useImageBackgrounds} from "../../Services/imageBackgrounds.ts";
 import {Previews} from "./ShopPreviews.tsx";
 import {useMyVictoryEffect} from "../../Services/victoryEffects.ts";
 import {useMyStyles} from "../../Services/gameStyles.ts";
+import {useNarrowScreen} from "../../Services/useSmallScreen.ts";
 import Loader from "../Loader/Loader.tsx";
-import {buildCategories, type Category, equip, type Item, type Kind, type SectionKey, STYLE_OF} from "./shopItems.tsx";
+import {buildCategories, type Category, equip, isWide, type Item, type Kind, type SectionKey, STYLE_OF} from "./shopItems.tsx";
 
 type ShopTab = "cosmetiques" | "ameliorations";
-// Les rubriques de la colonne de gauche
+// Les rayons
 // collections : la rubrique s'ouvre sur la liste de ses collections, et `all` nomme la liste de tous ses objets
 // beta : réservée aux administrateurs pour l'instant (styles des jeux du multijoueur, en test)
 type Section = { key: SectionKey; tab: ShopTab; name: string; collections: boolean; all?: string; beta?: boolean };
@@ -67,6 +70,12 @@ const SECTIONS: Section[] = [
     {key: "queues", tab: "cosmetiques", name: "Queues de billard", collections: false, beta: true},
     ...UPGRADE_SECTIONS.map(u => ({key: u.key as SectionKey, tab: "ameliorations" as const, name: u.name, collections: false})),
 ];
+
+// Image d'un rayon dont le catalogue n'est pas chargé (toujours, sans compte)
+const COVERS: Partial<Record<SectionKey, ReactNode>> = {
+    plinko: <span className="shop-art-balls"><img src={DEFAULT_BALL_FILE} alt=""/></span>,
+    jetons: <span className="shop-art-icon"><img src={chipImage(100)} alt=""/></span>,
+};
 
 // Mots selon ce qu'on achète : un fond, une bille, des jetons
 const WORDS: Record<Kind, { owned: string; worn: string; use: string; current: string; free: string }> = {
@@ -103,15 +112,15 @@ const APPLIES_TO: Record<Kind, string> = {
 type Filter = "all" | "buy" | "owned";
 const FILTERS: { id: Filter; label: string }[] = [{id: "all", label: "Tout"}, {id: "buy", label: "À acheter"}, {id: "owned", label: "Possédés"}];
 
-
 export default function ShopPage() {
     const {section: sectionParam, set: setParam} = useParams();
-    const [search] = useSearchParams();
     const auth = useAuth();
     const [owned, setOwned] = useState<string[]>([]);
     const [bestSellers, setBestSellers] = useState<BestSeller[] | null>(null);
     const [filter, setFilter] = useState<Filter>("all");
-    const [factsOpen, setFactsOpen] = useState(false);
+    const narrow = useNarrowScreen();
+    // téléphone : la liste des rayons est ouverte
+    const [navOpen, setNavOpen] = useState(false);
     const balls = usePlinkoBalls();
     const imageSets = useImageBackgrounds();
     const chipSets = useChipSets();
@@ -170,11 +179,11 @@ export default function ShopPage() {
     const category = section?.collections
         ? (setParam ? inSection.find(c => c.key === `${section.key}/${setParam}`) : all)
         : inSection.find(c => !c.soon);
-    // objet montré : ?objet=<id> (depuis « À la une »), ou /boutique/jetons/<jeu>
-    const preselect = search.get("objet") ?? (section?.key === "jetons" && setParam ? `chips:${setParam}` : undefined);
+    // objet montré d'abord : celui de /boutique/jetons/<jeu> (sinon ?objet=<id>, voir useShownItem)
+    const preselect = section?.key === "jetons" && setParam ? `chips:${setParam}` : undefined;
 
-    // Colonne de gauche : les rubriques, ou la liste des collections d'une rubrique (Fonds, Billes Plinko).
-    // Elle suit l'adresse ; « Retour » remonte aux rubriques sans changer ce qui est montré au centre.
+    // Liste des rayons : tous les rayons, ou la liste des collections d'une rubrique (Fonds, Billes Plinko).
+    // Elle suit l'adresse ; « Retour » remonte aux rayons sans changer ce qui est montré.
     const [browsing, setBrowsing] = useState<SectionKey | null>(section?.collections ? section.key : null);
     const [seen, setSeen] = useState(section?.key);
     if (seen !== section?.key) {
@@ -206,105 +215,146 @@ export default function ShopPage() {
         return auth.isLoggedIn && items.length > 0 && <Progress mine={items.filter(isOwned).length} total={items.length}/>;
     };
 
+    // les rayons, en liste : la colonne de gauche (ordinateur) ou la feuille « Rayons » (téléphone)
+    const closeNav = () => setNavOpen(false);
+    const nav = browsed ? (
+        // les collections d'un rayon (key : l'animation d'entrée rejoue à chaque changement de liste)
+        <div key={browsed.key} className="shop-nav-list sub">
+            <button type="button" className="shop-nav-back" onClick={() => setBrowsing(null)}>
+                <FaChevronLeft aria-hidden/> Tous les rayons
+            </button>
+            <h2>{browsed.name}</h2>
+            <Link to={`/boutique/${browsed.key}`} className={`shop-nav-item ${category?.key === browsed.key ? "active" : ""}`}
+                  aria-current={category?.key === browsed.key ? "page" : undefined} onClick={closeNav}>
+                <span className="shop-nav-icon" aria-hidden><span className="shop-art-icon"><FaThLarge/></span></span>
+                <span className="shop-nav-text">
+                    <span>{browsed.all}</span>
+                    {progress(categories.filter(c => c.section === browsed.key).flatMap(c => c.items))}
+                </span>
+            </Link>
+            {categories.filter(c => c.section === browsed.key).map(c => {
+                const body = (
+                    <>
+                        <span className="shop-nav-icon" aria-hidden>{c.cover}</span>
+                        <span className="shop-nav-text">
+                            <span>{c.name}</span>
+                            {c.soon ? <small><FaLock aria-hidden/> Bientôt</small> : progress(c.items)}
+                        </span>
+                    </>
+                );
+                return c.soon
+                    ? <span key={c.key} className="shop-nav-item soon" aria-disabled>{body}</span>
+                    : <Link key={c.key} to={`/boutique/${c.key}`} className={`shop-nav-item ${c === category ? "active" : ""}`}
+                            aria-current={c === category ? "page" : undefined} onClick={closeNav}>{body}</Link>;
+            })}
+        </div>
+    ) : (
+        <div key="root" className="shop-nav-list">
+            {sections.filter(s => s.tab === tab).map(s => {
+                const cats = categories.filter(c => c.section === s.key);
+                return (
+                    <Link key={s.key} to={`/boutique/${s.key}`} className={`shop-nav-item ${s === section ? "active" : ""}`}
+                          aria-current={s === section ? "page" : undefined}
+                          onClick={() => s.collections ? setBrowsing(s.key) : closeNav()}>
+                        <span className="shop-nav-icon" aria-hidden>{cats[0]?.cover ?? COVERS[s.key]}</span>
+                        <span className="shop-nav-text">
+                            <span>{s.name}</span>
+                            {progress(cats.flatMap(c => c.items))}
+                        </span>
+                        {s.collections && <FaChevronRight className="shop-nav-more" aria-hidden/>}
+                    </Link>
+                );
+            })}
+        </div>
+    );
+
+    // un groupe de rayons en cartes, sur l'accueil
+    const shelf = (of: ShopTab) => (
+        <div className={`shop-shelf ${of}`}>
+            {sections.filter(s => s.tab === of).map(s => {
+                const cats = categories.filter(c => c.section === s.key);
+                return (
+                    <Link key={s.key} to={`/boutique/${s.key}`} className="shop-shelf-card">
+                        <span className="shop-shelf-art" aria-hidden>{cats[0]?.cover ?? COVERS[s.key]}</span>
+                        <span className="shop-shelf-text">
+                            <strong>{s.name}</strong>
+                            {progress(cats.flatMap(c => c.items))}
+                        </span>
+                    </Link>
+                );
+            })}
+        </div>
+    );
+
     return (
-        // Téléphone : un appui sur le nom de l'objet déplie ses détails (voir Shop.scss)
-        <main className={`shop ${factsOpen ? "facts-open" : ""}`}
-              onClick={e => {
-                  if ((e.target as Element).closest(".shop-detail-info")) setFactsOpen(open => !open);
-              }}>
-            <nav className="shop-tabs" aria-label="Boutiques">
-                <Link to="/boutique" className={tab === "cosmetiques" ? "active" : ""}><FaPalette aria-hidden/> Cosmétiques</Link>
-                <Link to="/boutique/ameliorations" className={tab === "ameliorations" ? "active" : ""}><FaBolt aria-hidden/> Améliorations</Link>
-            </nav>
-
-            <div className="shop-layout">
-                <aside className="shop-nav" aria-label="Rubriques">
-                    {browsed ? (
-                        // les collections d'une rubrique (key : l'animation d'entrée rejoue à chaque changement de liste)
-                        <div key={browsed.key} className="shop-nav-list sub">
-                            <button type="button" className="shop-nav-back" onClick={() => setBrowsing(null)}>
-                                <FaChevronLeft aria-hidden/> Toutes les rubriques
-                            </button>
-                            <h2>{browsed.name}</h2>
-                            <Link to={`/boutique/${browsed.key}`} className={`shop-nav-item ${category?.key === browsed.key ? "active" : ""}`}
-                                  aria-current={category?.key === browsed.key ? "page" : undefined}>
-                                <span className="shop-nav-icon" aria-hidden><span className="shop-art-icon"><FaThLarge/></span></span>
-                                <span className="shop-nav-text">
-                                    <span>{browsed.all}</span>
-                                    {progress(categories.filter(c => c.section === browsed.key).flatMap(c => c.items))}
-                                </span>
-                            </Link>
-                            {categories.filter(c => c.section === browsed.key).map(c => {
-                                const body = (
-                                    <>
-                                        <span className="shop-nav-icon" aria-hidden>{c.cover}</span>
-                                        <span className="shop-nav-text">
-                                            <span>{c.name}</span>
-                                            {c.soon ? <small><FaLock aria-hidden/> Bientôt</small> : progress(c.items)}
-                                        </span>
-                                    </>
-                                );
-                                return c.soon
-                                    ? <span key={c.key} className="shop-nav-item soon" aria-disabled>{body}</span>
-                                    : <Link key={c.key} to={`/boutique/${c.key}`} className={`shop-nav-item ${c === category ? "active" : ""}`}
-                                            aria-current={c === category ? "page" : undefined}>{body}</Link>;
-                            })}
-                        </div>
-                    ) : (
-                        <div key="root" className="shop-nav-list">
-                            {tab === "cosmetiques" && (
-                                <Link to="/boutique" className={`shop-nav-item ${home ? "active" : ""}`} aria-current={home ? "page" : undefined}>
-                                    <span className="shop-nav-icon hot" aria-hidden><FaFire/></span>
-                                    <span className="shop-nav-text">
-                                        <span>À la une</span>
-                                        <small>Meilleures ventes</small>
-                                    </span>
-                                </Link>
-                            )}
-                            {sections.filter(s => s.tab === tab).map(s => {
-                                const cats = categories.filter(c => c.section === s.key);
-                                return (
-                                    <Link key={s.key} to={`/boutique/${s.key}`} className={`shop-nav-item ${s === section ? "active" : ""}`}
-                                          aria-current={s === section ? "page" : undefined}
-                                          onClick={() => s.collections && setBrowsing(s.key)}>
-                                        <span className="shop-nav-icon" aria-hidden>{cats[0]?.cover}</span>
-                                        <span className="shop-nav-text">
-                                            <span>{s.name}</span>
-                                            {progress(cats.flatMap(c => c.items))}
-                                        </span>
-                                        {s.collections && <FaChevronRight className="shop-nav-more" aria-hidden/>}
-                                    </Link>
-                                );
-                            })}
-                        </div>
-                    )}
-                    {loading && auth.isLoggedIn && <Loader label="Chargement…"/>}
-                </aside>
-
-                {home ? (
-                    <Featured bestSellers={bestSellers} categories={categories} loading={loading} isOwned={isOwned}/>
-                ) : category?.kind === "upgrade" ? (
-                    <UpgradesView key={category.key} category={category} preselect={preselect} levels={levels} onBought={bought}/>
-                ) : category?.kind === "pattern" ? (
-                    <PatternsView key={category.key} category={category} preselect={preselect} filter={filter} setFilter={setFilter}
-                                  isOwned={isOwned} ownsId={id => owned.includes(id)} onBought={bought}
-                                  colorPrice={discountedPrice(PATTERN_COLOR_PRICE, levels)}/>
-                ) : category ? (
-                    <CategoryView key={category.key} category={category} preselect={preselect} filter={filter} setFilter={setFilter}
-                                  isOwned={isOwned} isWorn={isWorn(category)} onBought={bought}/>
-                ) : (
-                    <section className="shop-panel shop-empty">
-                        {!auth.isLoggedIn ? <Link to="/login" className="shop-button buy shop-login">Connecte-toi pour voir la boutique</Link>
-                            : loading || bestSellers === null ? <Loader label="Chargement de la boutique…"/>
-                            : <p>Cette page de la boutique n'existe pas.</p>}
-                    </section>
+        <main className="shop">
+            <header className="shop-top">
+                <nav className="shop-tabs" aria-label="Boutiques">
+                    <Link to="/boutique" className={tab === "cosmetiques" ? "active" : ""}><FaPalette aria-hidden/> Cosmétiques</Link>
+                    <Link to="/boutique/ameliorations" className={tab === "ameliorations" ? "active" : ""}><FaBolt aria-hidden/> Améliorations</Link>
+                </nav>
+                {auth.isLoggedIn && (
+                    <Link to="/personnaliser" className="shop-top-link" aria-label="Personnaliser : utiliser ce que je possède">
+                        <FaMagic aria-hidden/> <span>Personnaliser</span>
+                    </Link>
                 )}
-            </div>
+            </header>
+
+            {home ? (
+                <div className="shop-home">
+                    <Featured bestSellers={bestSellers} categories={categories} loading={loading} isOwned={isOwned}/>
+                    <section>
+                        <h2>Rayons</h2>
+                        {shelf("cosmetiques")}
+                    </section>
+                    <section>
+                        <h2>Améliorations des jeux</h2>
+                        {shelf("ameliorations")}
+                    </section>
+                </div>
+            ) : (
+                <div className="shop-layout">
+                    {narrow ? (
+                        <button type="button" className="shop-picker" aria-haspopup="dialog" onClick={() => setNavOpen(true)}>
+                            <span className="shop-nav-icon" aria-hidden>{category?.cover ?? (section && COVERS[section.key])}</span>
+                            <span className="shop-picker-text">
+                                <small>{section?.collections ? section.name : tab === "ameliorations" ? "Améliorations" : "Rayon"}</small>
+                                <strong>{category?.name ?? section?.name ?? "Choisir un rayon"}</strong>
+                            </span>
+                            <span className="shop-picker-more">Changer <FaChevronDown aria-hidden/></span>
+                        </button>
+                    ) : (
+                        <aside className="shop-panel shop-nav" aria-label="Rayons">
+                            {nav}
+                            {loading && auth.isLoggedIn && <Loader label="Chargement…"/>}
+                        </aside>
+                    )}
+
+                    {category?.kind === "upgrade" ? (
+                        <UpgradesView key={category.key} category={category} levels={levels} onBought={bought}/>
+                    ) : category?.kind === "pattern" ? (
+                        <PatternsView key={category.key} category={category} filter={filter} setFilter={setFilter}
+                                      isOwned={isOwned} ownsId={id => owned.includes(id)} onBought={bought}
+                                      colorPrice={discountedPrice(PATTERN_COLOR_PRICE, levels)}/>
+                    ) : category ? (
+                        <CategoryView key={category.key} category={category} preselect={preselect} filter={filter} setFilter={setFilter}
+                                      isOwned={isOwned} isWorn={isWorn(category)} onBought={bought}/>
+                    ) : (
+                        <section className="shop-empty">
+                            {!auth.isLoggedIn ? <Link to="/login" className="shop-button buy shop-login">Connecte-toi pour voir la boutique</Link>
+                                : loading || bestSellers === null ? <Loader label="Chargement de la boutique…"/>
+                                : <p>Cette page de la boutique n'existe pas.</p>}
+                        </section>
+                    )}
+                </div>
+            )}
+
+            {narrow && navOpen && !home && <Sheet label="Rayons de la boutique" title="Rayons" onClose={closeNav}>{nav}</Sheet>}
         </main>
     );
 }
 
-// « À la une » : les objets les plus achetés de la semaine, en grandes cartes ; un clic mène à l'objet
+// « À la une » : les objets les plus achetés de la semaine, la première en grand ; un clic mène à l'objet
 function Featured({bestSellers, categories, loading, isOwned}: {
     bestSellers: BestSeller[] | null;
     categories: Category[];
@@ -312,16 +362,16 @@ function Featured({bestSellers, categories, loading, isOwned}: {
     isOwned: (item: Item) => boolean;
 }) {
     const {isLoggedIn, adminMode} = useAuth();
-    // chaque vente retrouvée dans le catalogue (un objet retiré n'est plus montré), les 6 premières
+    // chaque vente retrouvée dans le catalogue (un objet retiré n'est plus montré), les 5 premières
     const top = (bestSellers ?? []).flatMap(sale => {
         const category = categories.find(c => c.items.some(i => i.id === sale.itemId));
         const item = category?.items.find(i => i.id === sale.itemId);
         return category && item ? [{sale, category, item}] : [];
-    }).slice(0, 6);
+    }).slice(0, 5);
     const thisWeek = top.some(t => t.sale.week > 0);
 
     return (
-        <section className="shop-panel shop-featured">
+        <section className="shop-featured">
             <header className="shop-catalog-head">
                 <div>
                     <h1>À la une</h1>
@@ -378,6 +428,20 @@ function Progress({mine, total}: { mine: number; total: number }) {
     );
 }
 
+// Filtre d'un rayon ; mine : combien d'objets on y possède (null sans compte)
+function Filters({filter, setFilter, mine}: { filter: Filter; setFilter: (f: Filter) => void; mine: number | null }) {
+    return (
+        <div className="shop-filters" role="group" aria-label="Filtrer">
+            {FILTERS.map(f => (
+                <button key={f.id} type="button" className={filter === f.id ? "active" : ""} aria-pressed={filter === f.id}
+                        onClick={() => setFilter(f.id)}>
+                    {f.label}{f.id === "owned" && mine !== null && <b>{mine}</b>}
+                </button>
+            ))}
+        </div>
+    );
+}
+
 type CategoryViewProps = {
     category: Category;
     preselect?: string;
@@ -392,13 +456,14 @@ type CategoryViewProps = {
 function CategoryView({category, preselect, filter, setFilter, isOwned, isWorn, onBought}: CategoryViewProps) {
     const auth = useAuth();
     const {items, kind} = category;
-    // objet regardé : celui de l'adresse, sinon celui utilisé, sinon le premier
-    const [picked, setPicked] = useState<string | undefined>(
-        () => items.find(i => i.id === preselect)?.id ?? items.find(isWorn)?.id ?? items[0]?.id);
+    const {narrow, shown: shownId, show, close} = useShownItem();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const selected = items.find(i => i.id === picked) ?? items[0];
+    // objet regardé : celui de l'adresse, sinon celui utilisé, sinon le premier
+    const asked = items.find(i => i.id === shownId);
+    const selected = asked ?? items.find(i => i.id === preselect) ?? items.find(isWorn) ?? items[0];
+    const crumb = [...new Set([SECTIONS.find(sec => sec.key === category.section)?.name, selected?.collection ?? category.name])].join(" · ");
     // « À acheter » : sans les objets d'événement, qui se gagnent
     const shown = items.filter(i => filter === "all" || (filter === "owned" ? isOwned(i) : !isOwned(i) && !i.event));
     const mine = items.filter(isOwned).length;
@@ -436,30 +501,21 @@ function CategoryView({category, preselect, filter, setFilter, isOwned, isWorn, 
 
     return (
         <>
-            <section className="shop-panel shop-catalog">
+            <section className="shop-catalog">
                 <header className="shop-catalog-head">
                     <div>
                         <h1>{category.name}</h1>
                         <p>{category.hint}</p>
                     </div>
-                    {!items.every(i => i.soon) && (
-                        <div className="shop-filters" role="group" aria-label="Filtrer">
-                            {FILTERS.map(f => (
-                                <button key={f.id} type="button" className={filter === f.id ? "active" : ""} aria-pressed={filter === f.id}
-                                        onClick={() => setFilter(f.id)}>
-                                    {f.label}{f.id === "owned" && auth.isLoggedIn && <b>{mine}</b>}
-                                </button>
-                            ))}
-                        </div>
-                    )}
+                    {!items.every(i => i.soon) && <Filters filter={filter} setFilter={setFilter} mine={auth.isLoggedIn ? mine : null}/>}
                 </header>
 
-                <div className={`shop-grid ${category.wide ? "wide" : ""}`} role="listbox" aria-label={category.name}>
+                <div className={`shop-grid ${isWide(kind) ? "wide" : ""}`} role="listbox" aria-label={category.name}>
                     {shown.map(item => (
                         <button key={item.id} type="button" role="option" aria-selected={item === selected} title={item.name}
                                 className={`shop-tile ${item === selected ? "selected" : ""} ${isWorn(item) ? "worn" : ""}
                                     ${!isOwned(item) && (item.minLevel !== undefined || item.soon || item.event) ? "locked" : ""}`}
-                                onClick={() => setPicked(item.id)}>
+                                onClick={() => show(item.id)}>
                             <span className="shop-tile-art">{item.thumb}</span>
                             <span className="shop-tile-foot">
                                 <span className="shop-tile-name">{item.name}</span>
@@ -474,11 +530,34 @@ function CategoryView({category, preselect, filter, setFilter, isOwned, isWorn, 
             </section>
 
             {selected && (
-                <aside className="shop-panel shop-detail" aria-label="Objet choisi">
+                <ItemDetail label="Objet choisi" crumb={crumb} narrow={narrow} open={asked !== undefined} onClose={close} buy={
+                    <>
+                        {selected.soon ? (
+                            <button type="button" className="shop-button" disabled><FaLock aria-hidden/> Bientôt disponible</button>
+                        ) : !auth.isLoggedIn ? (
+                            <Link to="/login" className="shop-button">Connecte-toi pour acheter</Link>
+                        ) : !isOwned(selected) && selected.minLevel !== undefined ? (
+                            <button type="button" className="shop-button" disabled><FaLock aria-hidden/> Se débloque au niveau {selected.minLevel}</button>
+                        ) : !isOwned(selected) && selected.event === "season" ? (
+                            <Link to={SEASON_PATH} className="shop-button use"><FaGift aria-hidden/> Voir le passe de saison</Link>
+                        ) : !isOwned(selected) && selected.event ? (
+                            <Link to={ADVENT_PATH} className="shop-button use"><FaGift aria-hidden/> Voir le calendrier de l'avent</Link>
+                        ) : !isOwned(selected) ? (
+                            <BuyButton price={selected.price} credits={auth.credits} busy={busy} onBuy={() => void buy(selected)}/>
+                        ) : kind === "color" ? (
+                            <Link to="/boutique/fonds/motifs" className="shop-button use">Composer un fond à motif</Link>
+                        ) : isWorn(selected) ? (
+                            <button type="button" className="shop-button" disabled><FaCheck aria-hidden/> {words.current}</button>
+                        ) : (
+                            <button type="button" className="shop-button use" disabled={busy} onClick={() => void use(selected)}>{words.use}</button>
+                        )}
+                        {error && <p className="shop-error" role="alert">{error}</p>}
+                    </>
+                }>
                     <div className="shop-detail-preview">{selected.preview}</div>
 
                     <div className="shop-detail-info">
-                        <small>{[...new Set([SECTIONS.find(sec => sec.key === category.section)?.name, selected.collection ?? category.name])].join(" · ")}</small>
+                        <small>{crumb}</small>
                         <h2>{selected.name}</h2>
                         {selected.description && <p>{selected.description}</p>}
                     </div>
@@ -505,30 +584,7 @@ function CategoryView({category, preselect, filter, setFilter, isOwned, isWorn, 
                             </div>
                         )}
                     </dl>
-
-                    <div className="shop-detail-buy">
-                        {selected.soon ? (
-                            <button type="button" className="shop-button" disabled><FaLock aria-hidden/> Bientôt disponible</button>
-                        ) : !auth.isLoggedIn ? (
-                            <Link to="/login" className="shop-button">Connecte-toi pour acheter</Link>
-                        ) : !isOwned(selected) && selected.minLevel !== undefined ? (
-                            <button type="button" className="shop-button" disabled><FaLock aria-hidden/> Se débloque au niveau {selected.minLevel}</button>
-                        ) : !isOwned(selected) && selected.event === "season" ? (
-                            <Link to={SEASON_PATH} className="shop-button use"><FaGift aria-hidden/> Voir le passe de saison</Link>
-                        ) : !isOwned(selected) && selected.event ? (
-                            <Link to={ADVENT_PATH} className="shop-button use"><FaGift aria-hidden/> Voir le calendrier de l'avent</Link>
-                        ) : !isOwned(selected) ? (
-                            <BuyButton price={selected.price} credits={auth.credits} busy={busy} onBuy={() => void buy(selected)}/>
-                        ) : kind === "color" ? (
-                            <Link to="/boutique/fonds/motifs" className="shop-button use">Composer un fond à motif</Link>
-                        ) : isWorn(selected) ? (
-                            <button type="button" className="shop-button" disabled><FaCheck aria-hidden/> {words.current}</button>
-                        ) : (
-                            <button type="button" className="shop-button use" disabled={busy} onClick={() => void use(selected)}>{words.use}</button>
-                        )}
-                        {error && <p className="shop-error" role="alert">{error}</p>}
-                    </div>
-                </aside>
+                </ItemDetail>
             )}
         </>
     );
@@ -536,7 +592,6 @@ function CategoryView({category, preselect, filter, setFilter, isOwned, isWorn, 
 
 type PatternsViewProps = {
     category: Category;
-    preselect?: string;
     filter: Filter;
     setFilter: (f: Filter) => void;
     isOwned: (item: Item) => boolean;
@@ -552,19 +607,20 @@ type PatternsViewProps = {
  * avec le choix des couleurs (couleur 1 : le fond, couleur 2 : le motif). On achète ce qui manque
  * (le motif, puis les couleurs), puis on porte le fond composé.
  */
-function PatternsView({category, preselect, filter, setFilter, isOwned, ownsId, onBought, colorPrice}: PatternsViewProps) {
+function PatternsView({category, filter, setFilter, isOwned, ownsId, onBought, colorPrice}: PatternsViewProps) {
     const auth = useAuth();
     const {items} = category;
     const worn = parsePatternBackground(auth.background);
-    // motif regardé : celui de l'adresse, sinon celui porté, sinon le premier ; couleurs : celles du fond porté
-    const [picked, setPicked] = useState<string | undefined>(
-        () => items.find(i => i.id === preselect)?.id ?? worn?.pattern.id ?? items[0]?.id);
+    const {narrow, shown: shownId, show, close} = useShownItem();
+    // couleurs choisies : d'abord celles du fond porté
     const [color1, setColor1] = useState<string>(worn?.color1.slug ?? DEFAULT_PATTERN_COLORS[0]);
     const [color2, setColor2] = useState<string>(worn?.color2.slug ?? DEFAULT_PATTERN_COLORS[1]);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const selected = items.find(i => i.id === picked) ?? items[0];
+    // motif regardé : celui de l'adresse, sinon celui porté, sinon le premier
+    const asked = items.find(i => i.id === shownId);
+    const selected = asked ?? items.find(i => i.id === worn?.pattern.id) ?? items[0];
     const shown = items.filter(i => filter === "all" || (filter === "owned") === isOwned(i));
     const slugOf = (item: Item) => item.id.replace(/^pattern-/, "");
     const hasColor = (slug: string) => {
@@ -613,26 +669,19 @@ function PatternsView({category, preselect, filter, setFilter, isOwned, ownsId, 
 
     return (
         <>
-            <section className="shop-panel shop-catalog">
+            <section className="shop-catalog">
                 <header className="shop-catalog-head">
                     <div>
                         <h1>{category.name}</h1>
                         <p>{category.hint}</p>
                     </div>
-                    <div className="shop-filters" role="group" aria-label="Filtrer">
-                        {FILTERS.map(f => (
-                            <button key={f.id} type="button" className={filter === f.id ? "active" : ""} aria-pressed={filter === f.id}
-                                    onClick={() => setFilter(f.id)}>
-                                {f.label}{f.id === "owned" && auth.isLoggedIn && <b>{items.filter(isOwned).length}</b>}
-                            </button>
-                        ))}
-                    </div>
+                    <Filters filter={filter} setFilter={setFilter} mine={auth.isLoggedIn ? items.filter(isOwned).length : null}/>
                 </header>
 
-                <div className="shop-grid" role="listbox" aria-label={category.name}>
+                <div className="shop-grid wide" role="listbox" aria-label={category.name}>
                     {shown.map(item => (
                         <button key={item.id} type="button" role="option" aria-selected={item === selected} title={item.name}
-                                className={`shop-tile ${item === selected ? "selected" : ""}`} onClick={() => setPicked(item.id)}>
+                                className={`shop-tile ${item === selected ? "selected" : ""}`} onClick={() => show(item.id)}>
                             <span className="shop-tile-art">
                                 <span className="shop-art-fill" style={{background: patternCss(slugOf(item), color1, color2, {size: 22})}}/>
                             </span>
@@ -649,7 +698,29 @@ function PatternsView({category, preselect, filter, setFilter, isOwned, ownsId, 
             </section>
 
             {selected && (
-                <aside className="shop-panel shop-detail" aria-label="Motif choisi">
+                <ItemDetail label="Motif choisi" crumb="Fonds · Motifs" narrow={narrow} open={asked !== undefined} onClose={close} buy={
+                    <>
+                        {!auth.isLoggedIn ? (
+                            <Link to="/login" className="shop-button">Connecte-toi pour acheter</Link>
+                        ) : !isOwned(selected) && selected.event ? (
+                            <Link to={SEASON_PATH} className="shop-button use"><FaGift aria-hidden/> Voir le passe de saison</Link>
+                        ) : !isOwned(selected) ? (
+                            <BuyButton label="Acheter le motif" price={selected.price} credits={auth.credits} busy={busy}
+                                       onBuy={() => void buy([selected.id])}/>
+                        ) : missingColors.length > 0 ? (
+                            <BuyButton label={missingColors.length > 1 ? "Acheter les 2 couleurs" : "Acheter la couleur"}
+                                       price={missingColors.length * colorPrice} credits={auth.credits} busy={busy}
+                                       onBuy={() => void buy(missingColors.map(c => c.id))}/>
+                        ) : seasonColors.length > 0 ? (
+                            <Link to={SEASON_PATH} className="shop-button use"><FaGift aria-hidden/> {seasonColors[0]!.name} : passe de saison</Link>
+                        ) : auth.background === wearId ? (
+                            <button type="button" className="shop-button" disabled><FaCheck aria-hidden/> Fond actuel</button>
+                        ) : (
+                            <button type="button" className="shop-button use" disabled={busy} onClick={() => void use()}>Utiliser ce fond</button>
+                        )}
+                        {error && <p className="shop-error" role="alert">{error}</p>}
+                    </>
+                }>
                     <div className="shop-detail-preview">
                         <Previews background={patternCss(slugOf(selected), color1, color2, {size: 14})}/>
                     </div>
@@ -686,29 +757,7 @@ function PatternsView({category, preselect, filter, setFilter, isOwned, ownsId, 
                             </dd>
                         </div>
                     </dl>
-
-                    <div className="shop-detail-buy">
-                        {!auth.isLoggedIn ? (
-                            <Link to="/login" className="shop-button">Connecte-toi pour acheter</Link>
-                        ) : !isOwned(selected) && selected.event ? (
-                            <Link to={SEASON_PATH} className="shop-button use"><FaGift aria-hidden/> Voir le passe de saison</Link>
-                        ) : !isOwned(selected) ? (
-                            <BuyButton label="Acheter le motif" price={selected.price} credits={auth.credits} busy={busy}
-                                       onBuy={() => void buy([selected.id])}/>
-                        ) : missingColors.length > 0 ? (
-                            <BuyButton label={missingColors.length > 1 ? "Acheter les 2 couleurs" : "Acheter la couleur"}
-                                       price={missingColors.length * colorPrice} credits={auth.credits} busy={busy}
-                                       onBuy={() => void buy(missingColors.map(c => c.id))}/>
-                        ) : seasonColors.length > 0 ? (
-                            <Link to={SEASON_PATH} className="shop-button use"><FaGift aria-hidden/> {seasonColors[0]!.name} : passe de saison</Link>
-                        ) : auth.background === wearId ? (
-                            <button type="button" className="shop-button" disabled><FaCheck aria-hidden/> Fond actuel</button>
-                        ) : (
-                            <button type="button" className="shop-button use" disabled={busy} onClick={() => void use()}>Utiliser ce fond</button>
-                        )}
-                        {error && <p className="shop-error" role="alert">{error}</p>}
-                    </div>
-                </aside>
+                </ItemDetail>
             )}
         </>
     );
