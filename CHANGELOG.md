@@ -4,6 +4,36 @@ Ce fichier est affiché sur le site (page « Nouveautés »). Pour une nouvelle 
 en haut et mettre le même numéro dans le champ `version` de `package.json`.
 Pour remercier un joueur (idée ou bug remonté), écrire son pseudo précédé de @ : il devient un lien vers son profil.
 
+## 6.2.0 — 21 décembre 2026
+
+JokR déménage sur jokr.in, prend du son et accueille un nouveau jeu : le Mastermind ! Et sur téléphone, la boutique, le Social et les classements sont refaits pour tenir dans ta main.
+
+### Nouveau jeu : Mastermind
+- Trouve la combinaison secrète de couleurs, avec les indices bien placé / mal placé
+- Partie libre, défi du jour et défis entre ami·e·s
+- 3 leçons guidées pour apprendre, puis près de 1000 niveaux
+
+### Sons
+- Des effets sonores partout : clics, grilles, victoires, montées de niveau, gains, succès…
+- Chaque jeu et chaque partie du site a ses propres sons : Hasard, Quizz, boutique, saison, niveaux…
+- Nouvelle fenêtre « Paramètres sonores », dans le menu de ton compte (ou en bas de la page sans compte) : coupe le son, ou règle le volume de l'interface et des jeux séparément
+
+### Nouvelle adresse
+- JokR se joue maintenant sur jokr.in
+- L'ancienne adresse t'y redirige d'un bouton
+
+### Sur téléphone
+- La boutique et Personnaliser sont refaites, et un objet touché s'ouvre en fiche depuis le bas de l'écran
+- Le header tient sur une ligne, et les classements sont rangés dans le menu de ton profil
+- Social : la liste d'amis, puis la discussion en plein écran, puis le défi
+- Classements : les sept onglets visibles d'un coup et les pseudos lisibles
+- Le Mastermind, le blackjack et le poker tiennent dans l'écran
+- Plus de clignotement bleu quand tu touches l'écran
+
+### Corrections
+- Le chrono des puzzles se met en pause quand tu quittes la page, et ta partie en cours te suit sur tous tes appareils
+- Le son repart sur iPhone après une interruption (merci @lyne)
+
 ## 6.1.0 — 13 décembre 2026
 
 Le Quizz fait peau neuve : course contre la montre en Solo et salons Multi pour jouer entre ami·e·s, sans limite de joueurs. Et sur téléphone, l'appli a maintenant sa barre de navigation en bas.
