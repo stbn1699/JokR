@@ -1,12 +1,13 @@
 import "./Multi.scss";
 import "./MultiHub.scss";
 import {type FormEvent, useState} from "react";
-import {FaArrowRight, FaChevronRight, FaPlus} from "react-icons/fa";
+import {FaArrowRight, FaBook, FaChevronRight, FaPlus} from "react-icons/fa";
 import {useNavigate} from "react-router-dom";
 import {useAuth} from "../../Context/authContext.ts";
 import {multiService, type RoomGameCode} from "../../Services/multi.service.ts";
 import IdentityForm from "./IdentityForm.tsx";
 import {MULTI_GAMES} from "./multiGames.ts";
+import RulesDialog from "./rules/RulesDialog.tsx";
 
 /**
  * Onglet « Multijoueur » (/multijoueur) : l'accueil du multijoueur, dans le site (avec son header), à ne pas confondre
@@ -30,6 +31,8 @@ export default function MultiPage() {
     const [asking, setAsking] = useState<RoomGameCode | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
+    // règles ouvertes (jeu)
+    const [rules, setRules] = useState<RoomGameCode | null>(null);
 
     const create = async (game: RoomGameCode, name?: string) => {
         const room = await multiService.create(game, name);
@@ -97,21 +100,30 @@ export default function MultiPage() {
                 {MULTI_GAMES.map(g => {
                     const gameCode = g.code;
                     return (
-                        <button key={g.name} type="button" className={`multi-hub-game ${gameCode ? "" : "soon"}`}
-                                disabled={!gameCode || busy} onClick={() => gameCode && pick(gameCode)}
-                                title={gameCode ? `Créer un salon de ${g.name}` : undefined}>
-                            <img src={g.icon} alt="" draggable={false} onError={e => e.currentTarget.style.visibility = "hidden"}/>
-                            <span>
-                                <strong>{g.name}</strong>
-                                <small>{g.text}</small>
-                                <em>{gameCode ? g.players : "bientôt"}</em>
-                            </span>
-                            {gameCode && <FaChevronRight className="multi-hub-chevron" aria-hidden/>}
-                        </button>
+                        <div key={g.name} className="multi-hub-game-wrap">
+                            <button type="button" className={`multi-hub-game ${gameCode ? "" : "soon"}`}
+                                    disabled={!gameCode || busy} onClick={() => gameCode && pick(gameCode)}
+                                    title={gameCode ? `Créer un salon de ${g.name}` : undefined}>
+                                <img src={g.icon} alt="" draggable={false} onError={e => e.currentTarget.style.visibility = "hidden"}/>
+                                <span>
+                                    <strong>{g.name}</strong>
+                                    <small>{g.text}</small>
+                                    <em>{gameCode ? g.players : "bientôt"}</em>
+                                </span>
+                                {gameCode && <FaChevronRight className="multi-hub-chevron" aria-hidden/>}
+                            </button>
+                            {gameCode && (
+                                <button type="button" className="multi-hub-rules" onClick={() => setRules(gameCode)}
+                                        aria-label={`Règles : ${g.name}`} title={`Règles : ${g.name}`}>
+                                    <FaBook aria-hidden/> <span>Règles</span>
+                                </button>
+                            )}
+                        </div>
                     );
                 })}
             </div>
 
+            {rules && <RulesDialog game={rules} onClose={() => setRules(null)}/>}
             {asking && (
                 <div className="multi-modal" role="dialog" aria-modal onClick={e => e.target === e.currentTarget && setAsking(null)}>
                     <IdentityForm title="Nouveau salon" submitLabel="Créer le salon" onCancel={() => setAsking(null)}

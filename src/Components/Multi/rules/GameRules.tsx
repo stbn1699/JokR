@@ -1,0 +1,396 @@
+import type {ReactNode} from "react";
+import {BOT_LEVELS} from "../../../../backend/src/utils/bots/levels.ts";
+import {YAMS_BONUS, YAMS_BONUS_AT, YAMS_ROLLS} from "../../../../backend/src/utils/yams.ts";
+import type {RoomGameCode} from "../../../Services/multi.service.ts";
+
+/**
+ * Règles complètes des jeux du multijoueur, affichées dans la fenêtre des règles (RulesDialog).
+ * Elles décrivent ce que fait vraiment le jeu (backend/src/utils/<jeu>.ts) : si une règle change dans le code, la
+ * changer ici aussi. Chaque jeu est une suite de <Part> (titre = entrée du sommaire de la fenêtre), et finit par les
+ * règles communes du salon.
+ */
+
+export function Part({title, children}: { title: string; children: ReactNode }) {
+    return (
+        <section className="mrules-part" data-title={title}>
+            <h3>{title}</h3>
+            {children}
+        </section>
+    );
+}
+
+// Dés d'exemple (Yams)
+function Dice({values, kept = []}: { values: number[]; kept?: number[] }) {
+    return (
+        <span className="mrules-dice" aria-label={`Dés : ${values.join(", ")}`}>
+            {values.map((v, i) => <span key={i} className={kept.includes(i) ? "kept" : ""}>{v}</span>)}
+        </span>
+    );
+}
+
+// Petite grille de morpion d'exemple : "x", "o" ou " " par case ; `hot` : cases à faire ressortir
+function MiniGrid({cells, hot = []}: { cells: string; hot?: number[] }) {
+    return (
+        <span className="mrules-grid" aria-hidden>
+            {[...cells].map((c, i) => <span key={i} className={`${c === "x" ? "x" : c === "o" ? "o" : ""} ${hot.includes(i) ? "hot" : ""}`}>
+                {c === "x" ? "✕" : c === "o" ? "◯" : ""}
+            </span>)}
+        </span>
+    );
+}
+
+function Tip({children}: { children: ReactNode }) {
+    return <p className="mrules-tip"><strong>Astuce</strong> {children}</p>;
+}
+
+export default function GameRules({game}: { game: RoomGameCode }) {
+    return (
+        <>
+            {game === "morpion" && <MorpionRules/>}
+            {game === "ultime" && <UltimeRules/>}
+            {game === "quatre" && <QuatreRules/>}
+            {game === "yams" && <YamsRules/>}
+            {game === "billard" && <BillardRules/>}
+            <RoomRules duel={game !== "yams"}/>
+        </>
+    );
+}
+
+function MorpionRules() {
+    return (
+        <>
+            <Part title="En bref">
+                <p>Deux joueurs, une grille de 3 × 3 cases. Le premier qui aligne <strong>trois de ses signes</strong> gagne.</p>
+                <ul className="mrules-facts">
+                    <li><b>2</b> joueurs</li>
+                    <li><b>1 à 3</b> minutes</li>
+                </ul>
+            </Part>
+            <Part title="Déroulement">
+                <ul>
+                    <li>Le premier joueur a les <strong>croix (✕)</strong>, le second les <strong>ronds (◯)</strong>.</li>
+                    <li>Chacun son tour, on pose son signe dans une case vide. Un signe posé ne bouge plus.</li>
+                    <li>Les croix commencent la première partie ; ensuite, celui qui commence change à chaque partie.</li>
+                </ul>
+            </Part>
+            <Part title="Gagner">
+                <p>Trois signes alignés en ligne, en colonne ou en diagonale gagnent tout de suite (8 alignements possibles).</p>
+                <div className="mrules-examples">
+                    <figure><MiniGrid cells="xxxoo    " hot={[0, 1, 2]}/><figcaption>Ligne</figcaption></figure>
+                    <figure><MiniGrid cells="o x x xo " hot={[2, 4, 6]}/><figcaption>Diagonale</figcaption></figure>
+                </div>
+                <p>Les 9 cases remplies sans alignement : <strong>match nul</strong>.</p>
+            </Part>
+            <Part title="Sur JokR">
+                <ul>
+                    <li>Touche une case vide pour y jouer. Sur ordinateur, ton signe apparaît en transparent sous la souris.</li>
+                    <li>À la fin, la ligne gagnante ressort sur le plateau final.</li>
+                </ul>
+            </Part>
+            <Part title="Stratégie">
+                <ul>
+                    <li>Le centre est la meilleure case : il fait partie de 4 alignements. Ensuite les coins (3), puis les bords (2).</li>
+                    <li>Bloque tout de suite un adversaire qui a deux signes alignés avec la troisième case libre.</li>
+                    <li>La « fourchette » gagne : un coup qui crée deux menaces à la fois, l'adversaire n'en bloque qu'une.</li>
+                </ul>
+                <Tip>bien joué des deux côtés, le morpion finit toujours en match nul. Les erreurs font la différence.</Tip>
+            </Part>
+        </>
+    );
+}
+
+function UltimeRules() {
+    return (
+        <>
+            <Part title="En bref">
+                <p>Neuf petits morpions rangés en un grand morpion. Gagne des petites grilles, et aligne-en <strong>trois</strong> sur la grande pour gagner.
+                    Le piège : la case où tu joues décide où ton adversaire jouera ensuite.</p>
+                <ul className="mrules-facts">
+                    <li><b>2</b> joueurs</li>
+                    <li><b>5 à 15</b> minutes</li>
+                </ul>
+            </Part>
+            <Part title="Le plateau">
+                <ul>
+                    <li>9 petites grilles de 3 × 3, soit 81 cases, rangées comme les cases d'un morpion.</li>
+                    <li>Croix (✕) pour le premier joueur, ronds (◯) pour le second. Les croix commencent la première partie, puis on alterne.</li>
+                </ul>
+            </Part>
+            <Part title="La règle de l'envoi">
+                <p>La <strong>position de la case</strong> où tu joues dans sa petite grille désigne la <strong>petite grille</strong> où ton adversaire
+                    doit jouer au coup suivant.</p>
+                <div className="mrules-examples">
+                    <figure><MiniGrid cells="  x      " hot={[2]}/><figcaption>Tu joues en haut à droite…</figcaption></figure>
+                    <figure><MiniGrid cells="         " hot={[2]}/><figcaption>… il joue dans la grille en haut à droite</figcaption></figure>
+                </div>
+                <ul>
+                    <li>Le tout premier coup de la partie se joue où l'on veut.</li>
+                    <li>Si la grille désignée est <strong>déjà gagnée ou pleine</strong>, l'adversaire joue où il veut, dans n'importe quelle grille pas
+                        encore finie.</li>
+                </ul>
+            </Part>
+            <Part title="Gagner une petite grille">
+                <ul>
+                    <li>Aligner trois signes dans une petite grille la gagne : elle prend ton signe en grand, et on ne peut plus y jouer.</li>
+                    <li>Une petite grille remplie sans alignement est neutre : elle ne compte pour personne.</li>
+                </ul>
+            </Part>
+            <Part title="Gagner la partie">
+                <p>Trois petites grilles gagnées alignées (ligne, colonne ou diagonale de la grande grille) gagnent la partie.
+                    Toutes les petites grilles finies sans alignement : <strong>match nul</strong>.</p>
+            </Part>
+            <Part title="Sur JokR">
+                <ul>
+                    <li>Les petites grilles où tu as le droit de jouer sont mises en avant ; les autres sont éteintes.</li>
+                    <li>Le dernier coup joué est marqué, pour voir d'où vient l'envoi.</li>
+                </ul>
+            </Part>
+            <Part title="Stratégie">
+                <ul>
+                    <li>Chaque coup a deux effets : la case que tu prends et la grille où tu envoies l'adversaire. Regarde toujours les deux.</li>
+                    <li>N'envoie pas l'adversaire dans une grille où il peut gagner, ni dans une grille finie : il jouerait où il veut.</li>
+                    <li>La petite grille du centre compte double : elle fait partie de 4 alignements de la grande grille.</li>
+                </ul>
+                <Tip>perdre une petite grille n'est pas grave si ça t'en fait gagner une plus utile ailleurs.</Tip>
+            </Part>
+        </>
+    );
+}
+
+function QuatreRules() {
+    return (
+        <>
+            <Part title="En bref">
+                <p>Une grille debout de 7 colonnes et 6 rangées. On lâche ses jetons dans les colonnes : le premier qui en aligne <strong>quatre</strong> gagne.</p>
+                <ul className="mrules-facts">
+                    <li><b>2</b> joueurs</li>
+                    <li><b>3 à 10</b> minutes</li>
+                </ul>
+            </Part>
+            <Part title="Déroulement">
+                <ul>
+                    <li>Le premier joueur a les jetons <strong>jaunes</strong>, le second les <strong>rouges</strong>. Les jaunes commencent la première
+                        partie, puis on alterne.</li>
+                    <li>À ton tour, choisis une colonne qui n'est pas pleine : ton jeton tombe tout en bas, sur la pile.</li>
+                </ul>
+            </Part>
+            <Part title="Gagner">
+                <ul>
+                    <li>Quatre jetons de ta couleur alignés à l'horizontale, à la verticale ou en diagonale gagnent tout de suite. Une ligne de cinq ou plus compte
+                        aussi.</li>
+                    <li>Les 42 cases remplies sans alignement : <strong>match nul</strong>.</li>
+                </ul>
+            </Part>
+            <Part title="Sur JokR">
+                <ul>
+                    <li>Touche une colonne n'importe où pour y lâcher ton jeton. Sur ordinateur, il attend au-dessus de la colonne survolée.</li>
+                    <li>À la fin, l'alignement gagnant ressort.</li>
+                </ul>
+            </Part>
+            <Part title="Stratégie">
+                <ul>
+                    <li>La colonne du milieu est la plus forte : c'est elle qui sert au plus grand nombre d'alignements.</li>
+                    <li>Avant de jouer, regarde la case juste au-dessus de ton jeton : si elle fait gagner l'adversaire, tu viens de la lui offrir.</li>
+                    <li>Prépare deux menaces l'une au-dessus de l'autre, ou deux en même temps : l'adversaire ne pourra en bloquer qu'une.</li>
+                </ul>
+                <Tip>une menace placée sur une rangée encore vide en dessous est une arme pour plus tard : personne n'ose jouer juste en dessous.</Tip>
+            </Part>
+        </>
+    );
+}
+
+function YamsRules() {
+    return (
+        <>
+            <Part title="En bref">
+                <p>Cinq dés, trois lancers par tour, une feuille de 13 cases à remplir. Quand toutes les feuilles sont pleines, le plus gros total gagne.</p>
+                <ul className="mrules-facts">
+                    <li><b>2 à 6</b> joueurs</li>
+                    <li><b>13</b> tours chacun</li>
+                    <li><b>10 à 30</b> minutes</li>
+                </ul>
+            </Part>
+            <Part title="Un tour">
+                <ol>
+                    <li><strong>Lance</strong> les cinq dés.</li>
+                    <li>Garde ceux qui t'intéressent et relance les autres. Tu as droit à <strong>{YAMS_ROLLS} lancers</strong> en tout ; tu peux t'arrêter avant.
+                        Un dé gardé peut être relâché au lancer suivant.</li>
+                    <li><strong>Inscris</strong> tes dés dans une case vide de ta feuille. C'est obligatoire : si rien ne va, tu dois quand même choisir une case,
+                        qui vaudra 0 (on dit qu'on la « raye »).</li>
+                </ol>
+                <p>Exemple : <Dice values={[5, 5, 2, 5, 6]} kept={[0, 1, 3]}/> on garde les trois 5 et on relance le 2 et le 6.</p>
+                <p>Puis c'est au joueur suivant. Celui qui commence change à chaque partie.</p>
+            </Part>
+            <Part title="La feuille de score">
+                <table className="mrules-table">
+                    <thead>
+                    <tr><th>Case</th><th>Il faut</th><th>Points</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr className="group"><td colSpan={3}>Partie haute</td></tr>
+                    <tr><td>As, Deux… Six</td><td>des dés de ce chiffre</td><td>la somme de ces dés <small>(trois 4 = 12)</small></td></tr>
+                    <tr><td>Prime</td><td>{YAMS_BONUS_AT} points ou plus dans la partie haute</td><td>+{YAMS_BONUS}</td></tr>
+                    <tr className="group"><td colSpan={3}>Partie basse</td></tr>
+                    <tr><td>Brelan</td><td>3 dés identiques <Dice values={[4, 4, 4, 1, 6]}/></td><td>la somme des 5 dés</td></tr>
+                    <tr><td>Carré</td><td>4 dés identiques <Dice values={[2, 2, 2, 2, 5]}/></td><td>la somme des 5 dés</td></tr>
+                    <tr><td>Full</td><td>3 identiques + 2 identiques <Dice values={[3, 3, 3, 6, 6]}/></td><td>25</td></tr>
+                    <tr><td>Petite suite</td><td>4 dés qui se suivent <Dice values={[1, 2, 3, 4, 4]}/></td><td>30</td></tr>
+                    <tr><td>Grande suite</td><td>5 dés qui se suivent <Dice values={[2, 3, 4, 5, 6]}/></td><td>40</td></tr>
+                    <tr><td>Yams</td><td>5 dés identiques <Dice values={[6, 6, 6, 6, 6]}/></td><td>50</td></tr>
+                    <tr><td>Chance</td><td>rien</td><td>la somme des 5 dés</td></tr>
+                    </tbody>
+                </table>
+            </Part>
+            <Part title="Cas particuliers">
+                <ul>
+                    <li>La prime vaut le coup : {YAMS_BONUS_AT} points, c'est exactement trois dés de chaque chiffre (3 + 6 + 9 + 12 + 15 + 18).</li>
+                    <li>Un Yams compte aussi comme Brelan ou Carré (la somme des 5 dés), mais <strong>pas comme Full</strong> : le Full demande deux chiffres
+                        différents.</li>
+                    <li>Une grande suite compte aussi comme petite suite.</li>
+                    <li>Un second Yams ne rapporte rien de plus : une fois la case Yams remplie (ou rayée), il faut l'inscrire ailleurs.</li>
+                    <li>Les dés sont dans l'ordre que tu veux : <Dice values={[4, 1, 3, 2, 6]}/> est une petite suite.</li>
+                </ul>
+            </Part>
+            <Part title="Fin de partie">
+                <p>La partie finit quand toutes les feuilles sont pleines. Total = partie haute + prime + partie basse. Le plus gros total gagne ; les ex æquo
+                    partagent la place. À partir de trois joueurs, le résultat s'affiche en podium.</p>
+            </Part>
+            <Part title="Sur JokR">
+                <ul>
+                    <li>« Lancer les dés » lance pour de vrai : les dés roulent sur le tapis, et leur valeur n'est connue qu'une fois arrêtés.</li>
+                    <li>Touche un dé pour le garder (il se range en bas du tapis), touche-le encore pour le relâcher. Tout le monde voit tes dés gardés.</li>
+                    <li>Dans ta colonne, les cases vides montrent les points qu'elles te rapporteraient avec ces dés : touche-en une pour l'inscrire.</li>
+                    <li>Les dés sont ceux du joueur dont c'est le tour (ceux qu'il a choisis dans la boutique).</li>
+                </ul>
+            </Part>
+            <Part title="Stratégie">
+                <ul>
+                    <li>Vise la prime : dans la partie haute, trois dés d'un chiffre suffisent. Quatre 6 compensent un As raté.</li>
+                    <li>Garde la Chance pour un mauvais tour : c'est la case la plus sûre.</li>
+                    <li>Si tu dois rayer, raye une case difficile (Yams, As) plutôt qu'une case qui rapporte souvent.</li>
+                    <li>Avec une paire au premier lancer, garde-la : brelan, full et carré deviennent possibles.</li>
+                </ul>
+            </Part>
+        </>
+    );
+}
+
+function BillardRules() {
+    return (
+        <>
+            <Part title="En bref">
+                <p>Le jeu de la 8 : chaque joueur rentre ses sept billes, rouges ou jaunes, puis la <strong>noire</strong>. Celui qui rentre la noire en
+                    règle gagne.</p>
+                <ul className="mrules-facts">
+                    <li><b>2</b> joueurs</li>
+                    <li><b>5 à 15</b> minutes</li>
+                </ul>
+            </Part>
+            <Part title="Le matériel">
+                <ul>
+                    <li>Une table de 9 pieds aux mesures officielles, avec 6 poches : 4 dans les coins et 2 au milieu des grands côtés.</li>
+                    <li>La blanche, 7 billes <strong className="mrules-red">rouges</strong>, 7 billes <strong className="mrules-yellow">jaunes</strong> et la
+                        <strong> noire</strong> (la 8).</li>
+                    <li>Les 15 billes sont en triangle : la noire au centre, une rouge et une jaune aux deux coins du fond, les autres au hasard.</li>
+                </ul>
+            </Part>
+            <Part title="La casse">
+                <ul>
+                    <li>Le joueur qui casse place la blanche où il veut <strong>derrière la ligne de casse</strong> (le premier quart de la table), puis
+                        tire dans le triangle. Celui qui casse change à chaque partie.</li>
+                    <li>Une bille rentrée à la casse sans faute fait rejouer, mais la table reste ouverte : personne n'a encore de couleur.</li>
+                    <li>La noire rentrée à la casse ne fait pas perdre : elle est replacée sur son point, au fond de la table.</li>
+                    <li>Les fautes comptent aussi à la casse.</li>
+                </ul>
+            </Part>
+            <Part title="Les couleurs">
+                <ul>
+                    <li>Après la casse, la table est <strong>ouverte</strong> : tu peux viser n'importe quelle bille, sauf toucher la noire en premier.</li>
+                    <li>Le premier joueur qui rentre une bille sans faute prend <strong>sa couleur</strong> (celle de la première bille rentrée) ; l'autre
+                        joueur prend l'autre couleur.</li>
+                    <li>Ensuite, tu dois toujours toucher une bille de ta couleur en premier.</li>
+                </ul>
+            </Part>
+            <Part title="Rejouer ou passer la main">
+                <ul>
+                    <li>Tu rejoues tant que tu rentres au moins une bille de ta couleur sans faire de faute.</li>
+                    <li>Sinon, c'est à l'adversaire. Une bille de sa couleur rentrée par toi reste rentrée : tu l'as aidé.</li>
+                </ul>
+            </Part>
+            <Part title="Les fautes">
+                <ol>
+                    <li>La <strong>blanche tombe</strong> dans une poche.</li>
+                    <li>La blanche ne <strong>touche aucune bille</strong>.</li>
+                    <li>La <strong>première bille touchée</strong> n'est pas la bonne : pas de ta couleur, pas la noire quand tu joues la noire, ou la noire
+                        quand la table est ouverte.</li>
+                    <li>Après le contact, <strong>aucune bille n'est rentrée et aucune ne touche une bande</strong>.</li>
+                </ol>
+                <p>Après une faute, la main passe et l'adversaire a la <strong>blanche en main</strong> : il la pose où il veut sur la table avant de
+                    tirer.</p>
+            </Part>
+            <Part title="La noire">
+                <ul>
+                    <li>Quand toutes tes billes sont rentrées, tu joues la noire : c'est elle que tu dois toucher en premier.</li>
+                    <li>Rentre la noire sans faute : <strong>tu gagnes</strong>.</li>
+                    <li>Tu <strong>perds tout de suite</strong> si tu rentres la noire avant d'avoir fini ta couleur, ou en faisant une faute (par exemple si la
+                        blanche tombe aussi).</li>
+                </ul>
+            </Part>
+            <Part title="Différences avec le billard officiel">
+                <ul>
+                    <li>Pas besoin d'annoncer la poche de la noire : une noire rentrée en règle gagne, peu importe la poche.</li>
+                    <li>La casse n'a pas d'obligation (pas de nombre de billes à envoyer en bande).</li>
+                    <li>Pas de temps limité pour jouer.</li>
+                </ul>
+            </Part>
+            <Part title="Sur JokR">
+                <ul>
+                    <li><strong>Viser</strong> : touche la table là où tu veux envoyer la blanche, glisse pour ajuster, et tourne la molette à côté de la table pour
+                        affiner au millimètre. La ligne de visée montre où partira la bille touchée.</li>
+                    <li><strong>Tirer</strong> : tire la jauge de puissance vers le bas, puis lâche. Plus tu tires, plus le coup est fort.</li>
+                    <li><strong>Blanche en main</strong> : fais-la glisser où tu veux avant de viser.</li>
+                    <li>L'<strong>œil</strong>, en haut à droite, montre ou cache les lignes de visée.</li>
+                    <li>Sur téléphone en portrait, la table est debout.</li>
+                </ul>
+            </Part>
+            <Part title="Les effets">
+                <p>Touche la petite blanche au-dessus de la molette pour choisir où la queue frappe la blanche :</p>
+                <ul>
+                    <li><strong>En haut (coulé)</strong> : après le choc, la blanche continue et suit la bille touchée.</li>
+                    <li><strong>En bas (rétro)</strong> : après le choc, la blanche revient en arrière.</li>
+                    <li><strong>Sur le côté (latéral)</strong> : à chaque bande, la blanche part un peu de ce côté, de moins en moins.</li>
+                </ul>
+                <p>L'effet s'use en roulant : sur une longue distance, il en reste moins au moment du choc.</p>
+            </Part>
+            <Part title="Stratégie">
+                <ul>
+                    <li>Pense au coup suivant : un bon coup rentre une bille <em>et</em> laisse la blanche bien placée pour la prochaine.</li>
+                    <li>Ne garde pas pour la fin une bille collée à une bande ou cachée : débloque-la tôt.</li>
+                    <li>Sans bon coup, joue la sécurité : touche ta bille et laisse la blanche là où l'adversaire sera gêné. Attention à toucher une bande,
+                        sinon c'est une faute.</li>
+                </ul>
+                <Tip>le rétro est le meilleur ami de la casse : la blanche reste au milieu au lieu de filer dans une poche.</Tip>
+            </Part>
+        </>
+    );
+}
+
+function RoomRules({duel}: { duel: boolean }) {
+    return (
+        <Part title="Dans le salon">
+            <ul>
+                <li>Le <strong>chef</strong> (la couronne) choisit le jeu et lance la partie. S'il s'en va, le plus ancien membre devient chef.</li>
+                <li>Les places vont aux premiers arrivés ; les autres <strong>regardent</strong> la partie. Le chef peut faire jouer un spectateur à la place
+                    d'un joueur.</li>
+                <li>Le chef peut ajouter des <strong>robots</strong> dans les places libres, de {BOT_LEVELS[0]} à {BOT_LEVELS[BOT_LEVELS.length - 1]}
+                    ({BOT_LEVELS.join(", ")}).</li>
+                <li>{duel ? "Le chiffre à côté de chaque joueur compte les parties gagnées dans ce salon ; les matchs nuls sont comptés à part."
+                    : "Le chiffre à côté de chaque joueur compte les parties gagnées dans ce salon."} Changer de jeu remet ces compteurs à zéro.</li>
+                <li>Celui qui commence change à chaque partie.</li>
+                <li>Si un joueur quitte le salon en pleine partie, la partie s'arrête sans gagnant et tout le monde revient au salon. Le chef peut aussi
+                    arrêter la partie (bouton « Salon »), par exemple pour changer de jeu.</li>
+                <li>Un salon où plus personne n'est connecté se ferme au bout d'un quart d'heure.</li>
+            </ul>
+        </Part>
+    );
+}

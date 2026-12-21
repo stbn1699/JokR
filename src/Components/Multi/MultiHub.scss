@@ -198,6 +198,33 @@ $muted : rgba(249, 250, 251, 0.72);
 
 .multi-hub-chevron { display : none; }
 
+// chaque jeu : la carte (crée un salon) et, par-dessus dans un coin, le bouton des règles
+.multi-hub-game-wrap {
+	position : relative;
+	display  : flex;
+
+	> .multi-hub-game { flex : 1; min-width : 0; }
+}
+
+.multi-hub-rules {
+	position      : absolute;
+	top           : 0.6rem;
+	right         : 0.6rem;
+	display       : inline-flex;
+	align-items   : center;
+	gap           : 0.35rem;
+	padding       : 0.25rem 0.6rem;
+	border        : 1px solid $line;
+	border-radius : 999px;
+	background    : rgba(2, 6, 23, 0.6);
+	color         : $muted;
+	font          : inherit;
+	font-size     : 0.85rem;
+	cursor        : pointer;
+
+	&:hover { border-color : $gold; color : #fde68a; }
+}
+
 // Téléphone et tablette en portrait
 @media (max-width : 999px) {
 	.multi-hub { gap : 1rem; padding : 1.25rem 0.9rem 2rem; }
@@ -260,4 +287,22 @@ $muted : rgba(249, 250, 251, 0.72);
 	}
 
 	.multi-hub-chevron { display : block; flex : none; color : $muted; }
+
+	// les règles : une icône ronde à droite, à la place de la flèche
+	.multi-hub-game { padding-right : 3.6rem; }
+
+	.multi-hub-game-wrap .multi-hub-chevron { display : none; }
+
+	.multi-hub-rules {
+		top             : 50%;
+		right           : 0.7rem;
+		justify-content : center;
+		width           : 2.4rem;
+		height          : 2.4rem;
+		padding         : 0;
+		border-radius   : 50%;
+		transform       : translateY(-50%);
+
+		span { display : none; }
+	}
 }

@@ -2,7 +2,7 @@ import "./Multi.scss";
 import "./Salon.scss";
 import {useEffect, useRef, useState} from "react";
 import {Link, useNavigate, useParams} from "react-router-dom";
-import {FaArrowLeft, FaCheck, FaDoorOpen, FaLink, FaShareAlt, FaWifi} from "react-icons/fa";
+import {FaArrowLeft, FaBook, FaCheck, FaDoorOpen, FaLink, FaShareAlt, FaWifi} from "react-icons/fa";
 import {useAuth} from "../../Context/authContext.ts";
 import {multiService, type RoomGameCode, type RoomView} from "../../Services/multi.service.ts";
 import Avatar from "../Avatar/Avatar.tsx";
@@ -14,6 +14,7 @@ import Results from "./Results.tsx";
 import {multiGameName, OWN_HUD} from "./multiGames.ts";
 import {useGameFocus} from "../../Services/gameFocus.ts";
 import {useInvite} from "./useInvite.ts";
+import RulesDialog from "./rules/RulesDialog.tsx";
 
 /**
  * Salon multijoueur (/multijoueur/:code), la page qu'ouvre le lien partagé. C'est un écran à part, plein écran :
@@ -121,6 +122,7 @@ export default function RoomPage() {
 
 function RoomBar({room, offline, onLeave}: { room: RoomView; offline: boolean; onLeave: () => void }) {
     const {invite, copied, share} = useInvite(room.code);
+    const [rules, setRules] = useState(false);
     const playing = room.phase === "playing";
     return (
         <header className="salon-bar">
@@ -133,6 +135,11 @@ function RoomBar({room, offline, onLeave}: { room: RoomView; offline: boolean; o
             </div>
             <div className="salon-bar-end">
                 {offline && <span className="salon-offline" title="Connexion perdue, on réessaie…" role="status"><FaWifi aria-hidden/> <span>Connexion perdue…</span></span>}
+                {playing && (
+                    <button type="button" className="salon-bar-btn" title="Règles du jeu" onClick={() => setRules(true)}>
+                        <FaBook aria-hidden/> <span>Règles</span>
+                    </button>
+                )}
                 {playing && room.you === room.hostId && (
                     <button type="button" className="salon-bar-btn" title="Revenir au salon d'attente (changer de jeu)"
                             onClick={() => void multiService.toLobby(room.code).catch(() => undefined)}>
@@ -144,6 +151,7 @@ function RoomBar({room, offline, onLeave}: { room: RoomView; offline: boolean; o
                     <span>{copied ? "Copié" : room.code}</span>
                 </button>
             </div>
+            {rules && <RulesDialog game={room.game} onClose={() => setRules(false)}/>}
         </header>
     );
 }

@@ -14,13 +14,15 @@ type SheetProps = {
     // titre écrit en haut (sans lui, seulement la croix)
     title?: string;
     footer?: ReactNode;
+    // classe en plus sur le voile (ex. pour centrer la feuille sur ordinateur)
+    className?: string;
     onClose: () => void;
     children: ReactNode;
 };
 
 const FOCUSABLE = "a[href], button:not(:disabled)";
 
-export default function Sheet({label, title, footer, onClose, children}: SheetProps) {
+export default function Sheet({label, title, footer, className, onClose, children}: SheetProps) {
     const sheet = useRef<HTMLDivElement>(null);
     const close = useRef(onClose);
     useEffect(() => {
@@ -49,7 +51,7 @@ export default function Sheet({label, title, footer, onClose, children}: SheetPr
     }, []);
 
     return (
-        <div className="sheet-veil" onClick={e => {
+        <div className={`sheet-veil ${className ?? ""}`} onClick={e => {
             if (e.target === e.currentTarget) onClose();
         }}>
             <div className="sheet" ref={sheet} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}>
