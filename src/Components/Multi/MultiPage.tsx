@@ -1,15 +1,17 @@
-import "../Hasard/Hasard.scss";
 import "./Multi.scss";
+import "./MultiHub.scss";
 import {type FormEvent, useState} from "react";
+import {FaArrowRight, FaChevronRight, FaPlus} from "react-icons/fa";
 import {useNavigate} from "react-router-dom";
 import {useAuth} from "../../Context/authContext.ts";
 import {multiService, type RoomGameCode} from "../../Services/multi.service.ts";
-import GameCard from "../Hasard/GameCard.tsx";
 import IdentityForm from "./IdentityForm.tsx";
 import {MULTI_GAMES} from "./multiGames.ts";
 
 /**
- * Onglet « Multijoueur » (/multijoueur) : jeux à plusieurs dans un salon à code.
+ * Onglet « Multijoueur » (/multijoueur) : l'accueil du multijoueur, dans le site (avec son header), à ne pas confondre
+ * avec le salon lui-même (écran plein écran à part, voir RoomPage). Deux grandes actions, « Créer un salon » et
+ * « Rejoindre » avec un code, comment ça marche en trois étapes, puis les jeux (cartes sur ordinateur, liste sur téléphone).
  * « Créer un salon », ou un clic sur un jeu, crée un salon (ce jeu présélectionné) dont on devient le chef : on y attend
  * les autres, le chef choisit le jeu et lance la partie. Un invité donne d'abord son pseudo.
  * Un code reçu d'un·e ami·e mène à son salon (/multijoueur/<code>, le même lien que celui qu'on partage).
@@ -52,35 +54,60 @@ export default function MultiPage() {
     };
 
     return (
-        <main className="hasard multi">
-            <header className="multi-intro">
+        <main className="multi-hub">
+            <header className="multi-hub-head">
                 <h1>Multijoueur</h1>
-                <p>Crée un salon, envoie le lien ou le code à tes ami·e·s, et jouez ensemble. Pas besoin de compte pour jouer.</p>
+                <p>Joue en direct avec tes ami·e·s. Pas besoin de compte.</p>
             </header>
 
-            <div className="multi-start">
-                <button type="button" className="multi-btn primary big" disabled={busy} onClick={() => pick(DEFAULT_GAME)}>
-                    Créer un salon
+            <div className="multi-hub-actions">
+                <button type="button" className="multi-hub-create" disabled={busy} onClick={() => pick(DEFAULT_GAME)}>
+                    <span className="multi-hub-plus" aria-hidden><FaPlus/></span>
+                    <span>
+                        <strong>Créer un salon</strong>
+                        <small>Tu choisis le jeu, tes ami·e·s te rejoignent</small>
+                    </span>
                 </button>
-                <span className="multi-or">ou</span>
-                <form className="multi-join" onSubmit={join}>
-                    <label htmlFor="multi-code">Tu as un code ?</label>
-                    <input id="multi-code" value={code} maxLength={CODE_LENGTH} placeholder="ABCDE" autoComplete="off"
-                           onChange={e => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}/>
-                    <button type="submit" className="multi-btn primary" disabled={code.length !== CODE_LENGTH}>Rejoindre</button>
+                <form className="multi-hub-join" onSubmit={join}>
+                    <label htmlFor="multi-code">
+                        <strong>Rejoindre un salon</strong>
+                        <small>Entre le code qu'on t'a envoyé</small>
+                    </label>
+                    <div>
+                        <input id="multi-code" value={code} maxLength={CODE_LENGTH} placeholder="ABCDE" autoComplete="off"
+                               autoCapitalize="characters" spellCheck={false} enterKeyHint="go"
+                               onChange={e => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}/>
+                        <button type="submit" disabled={code.length !== CODE_LENGTH} aria-label="Rejoindre">
+                            <FaArrowRight aria-hidden/>
+                        </button>
+                    </div>
                 </form>
             </div>
 
             {error && <p className="multi-error" role="alert">{error}</p>}
 
-            <h2 className="multi-subtitle">Les jeux</h2>
-            <div className="hasard-games">
+            <ol className="multi-hub-steps">
+                <li><b>1</b> Crée un salon</li>
+                <li><b>2</b> Envoie le lien ou le code</li>
+                <li><b>3</b> Choisis le jeu et lance</li>
+            </ol>
+
+            <h2 className="multi-hub-title">Les jeux</h2>
+            <div className="multi-hub-games">
                 {MULTI_GAMES.map(g => {
                     const gameCode = g.code;
                     return (
-                        <GameCard key={g.name} icon={g.icon} name={g.name} text={g.text}
-                                  onClick={gameCode ? () => pick(gameCode) : undefined}
-                                  tags={[gameCode ? {text: g.players, kind: "live"} : {text: "bientôt", kind: "gain"}]}/>
+                        <button key={g.name} type="button" className={`multi-hub-game ${gameCode ? "" : "soon"}`}
+                                disabled={!gameCode || busy} onClick={() => gameCode && pick(gameCode)}
+                                title={gameCode ? `Créer un salon de ${g.name}` : undefined}>
+                            <img src={g.icon} alt="" draggable={false} onError={e => e.currentTarget.style.visibility = "hidden"}/>
+                            <span>
+                                <strong>{g.name}</strong>
+                                <small>{g.text}</small>
+                                <em>{gameCode ? g.players : "bientôt"}</em>
+                            </span>
+                            {gameCode && <FaChevronRight className="multi-hub-chevron" aria-hidden/>}
+                        </button>
                     );
                 })}
             </div>

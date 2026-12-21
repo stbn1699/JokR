@@ -1,7 +1,8 @@
 import "./Multi.scss";
+import "./Salon.scss";
 import {useEffect, useRef, useState} from "react";
 import {Link, useNavigate, useParams} from "react-router-dom";
-import {FaCheck, FaDoorOpen, FaLink, FaSignOutAlt} from "react-icons/fa";
+import {FaArrowLeft, FaCheck, FaDoorOpen, FaLink, FaShareAlt, FaWifi} from "react-icons/fa";
 import {useAuth} from "../../Context/authContext.ts";
 import {multiService, type RoomGameCode, type RoomView} from "../../Services/multi.service.ts";
 import Avatar from "../Avatar/Avatar.tsx";
@@ -12,16 +13,27 @@ import Lobby from "./Lobby.tsx";
 import Results from "./Results.tsx";
 import {multiGameName, OWN_HUD} from "./multiGames.ts";
 import {useGameFocus} from "../../Services/gameFocus.ts";
+import {useInvite} from "./useInvite.ts";
 
 /**
- * Salon multijoueur (/multijoueur/:code), la page qu'ouvre le lien partagé.
+ * Salon multijoueur (/multijoueur/:code), la page qu'ouvre le lien partagé. C'est un écran à part, plein écran :
+ * ni header ni barre du bas du site, ni pied de page, son propre fond (Salon.scss) et sa propre barre en haut
+ * (Quitter, le jeu, le code à partager).
  * - Pas encore dans le salon : un joueur connecté y entre tout seul ; un invité donne son pseudo (ou se connecte).
- * - Dans le salon : le code et le lien à partager, puis le salon d'attente (membres, choix du jeu par le chef,
- *   lancement ; voir Lobby) ou la partie (joueurs, points, spectateurs et le jeu). En partie, le chef peut ramener
- *   tout le monde au salon d'attente (pour changer de jeu).
+ * - Dans le salon : le salon d'attente (jeu choisi, places, invitation, lancement ; voir Lobby) ou la partie (joueurs,
+ *   points, spectateurs et le jeu). En partie, le chef peut ramener tout le monde au salon d'attente (pour changer de jeu).
  * - Partie finie : l'écran de résultat (podium ou vainqueur) pour ceux qui étaient là, jusqu'à « Retour au salon » ;
  *   il disparaît aussi dès que le chef lance une nouvelle partie (on n'est plus au salon d'attente).
  */
+
+/** Écran du salon affiché : <html> le sait (fond du salon, pied de page et bouton « Un bug ? » cachés). */
+function useSalonScreen() {
+    useGameFocus(true);
+    useEffect(() => {
+        document.documentElement.classList.add("in-salon");
+        return () => document.documentElement.classList.remove("in-salon");
+    }, []);
+}
 
 export default function RoomPage() {
     const code = (useParams().code ?? "").toUpperCase();
@@ -37,10 +49,8 @@ export default function RoomPage() {
     const [playedRound, setPlayedRound] = useState<number | null>(null);
     const [settledRound, setSettledRound] = useState<number | null>(null);
     if (room && room.phase === "playing" && playedRound !== room.round) setPlayedRound(room.round);
-    // Partie en cours (ou dernier coup qui s'anime encore) : le header du site est caché, « Quitter » reste dans la barre du salon
-    const last = room?.phase === "lobby" ? room.result : null;
-    const finishingRound = last !== null && OWN_HUD.includes(last.game) && playedRound !== null && playedRound + 1 === last.id && settledRound !== last.id;
-    useGameFocus(room !== null && room.you !== null && !closed && (room.phase === "playing" || finishingRound));
+    // Le salon est un écran à part : le header du site est caché, « Quitter » est dans la barre du salon
+    useSalonScreen();
 
     // Joueur connecté pas encore dans le salon : on l'y fait entrer avec son compte
     const autoJoin = isLoggedIn && username !== null && room !== null && room.you === null;
@@ -55,23 +65,24 @@ export default function RoomPage() {
 
     if (closed) {
         return (
-            <main className="multi-room multi-center">
+            <main className="multi-room salon salon-center">
                 <h1>Salon {code}</h1>
                 <p>{closed}</p>
-                <Link to="/multijoueur" className="multi-btn primary">Retour au multijoueur</Link>
+                <Link to="/multijoueur" className="salon-go">Retour au multijoueur</Link>
             </main>
         );
     }
-    if (!room) return <main className="multi-room multi-center"><p>Chargement du salon…</p></main>;
+    if (!room) return <main className="multi-room salon salon-center"><p className="salon-waiting"><span className="salon-dots" aria-hidden><i/><i/><i/></span> Chargement du salon</p></main>;
 
     if (room.you === null) {
         const host = room.members.find(m => m.id === room.hostId);
         return (
-            <main className="multi-room multi-center">
+            <main className="multi-room salon salon-center">
+                <Link to="/multijoueur" className="salon-corner-back"><FaArrowLeft aria-hidden/> Multijoueur</Link>
                 {joinError ? (
                     <>
                         <p className="multi-error" role="alert">{joinError}</p>
-                        <Link to="/multijoueur" className="multi-btn">Retour au multijoueur</Link>
+                        <Link to="/multijoueur" className="salon-btn">Retour au multijoueur</Link>
                     </>
                 ) : isLoggedIn ? <p>Entrée dans le salon…</p> : (
                     <IdentityForm title={`Salon de ${host?.name ?? code} · ${multiGameName(room.game)}`} submitLabel="Rejoindre"
@@ -94,7 +105,7 @@ export default function RoomPage() {
     } : room;
 
     return (
-        <main className={`multi-room game-${shown.game}`}>
+        <main className={`multi-room salon phase-${finishing ? "playing" : room.phase} game-${shown.game}`}>
             <RoomBar room={room} offline={offline} onLeave={leave}/>
             {!finishing && room.phase === "lobby" && room.result && room.result.audience.includes(room.you) && seenResult !== room.result.id ? (
                 <Results result={room.result} you={room.you} onBack={() => setSeenResult(room.result!.id)}/>
@@ -109,34 +120,31 @@ export default function RoomPage() {
 }
 
 function RoomBar({room, offline, onLeave}: { room: RoomView; offline: boolean; onLeave: () => void }) {
-    const [copied, setCopied] = useState(false);
-    const copy = () => {
-        const url = `${window.location.origin}/multijoueur/${room.code}`;
-        navigator.clipboard?.writeText(url).then(() => {
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1800);
-        }).catch(() => undefined);
-    };
+    const {invite, copied, share} = useInvite(room.code);
+    const playing = room.phase === "playing";
     return (
-        <div className="multi-bar">
-            <div className="multi-bar-title">
-                <span>{room.phase === "lobby" ? "Salon" : multiGameName(room.game)}</span>
-                <strong className="multi-code" title="Code du salon">{room.code}</strong>
+        <header className="salon-bar">
+            <button type="button" className="salon-bar-btn" onClick={onLeave} title="Quitter le salon">
+                <FaArrowLeft aria-hidden/> <span>Quitter</span>
+            </button>
+            <div className="salon-bar-title">
+                <small>{playing ? "En partie" : "Salon"}</small>
+                <strong>{playing ? multiGameName(room.game) : `de ${room.members.find(m => m.id === room.hostId)?.name ?? room.code}`}</strong>
             </div>
-            {offline && <span className="multi-offline">Connexion perdue, on réessaie…</span>}
-            <div className="multi-actions">
-                <button type="button" className="multi-btn" onClick={copy}>
-                    {copied ? <FaCheck aria-hidden/> : <FaLink aria-hidden/>} {copied ? "Lien copié" : "Copier le lien"}
-                </button>
-                {room.phase === "playing" && room.you === room.hostId && (
-                    <button type="button" className="multi-btn" title="Revenir au salon d'attente (changer de jeu)"
+            <div className="salon-bar-end">
+                {offline && <span className="salon-offline" title="Connexion perdue, on réessaie…" role="status"><FaWifi aria-hidden/> <span>Connexion perdue…</span></span>}
+                {playing && room.you === room.hostId && (
+                    <button type="button" className="salon-bar-btn" title="Revenir au salon d'attente (changer de jeu)"
                             onClick={() => void multiService.toLobby(room.code).catch(() => undefined)}>
-                        <FaDoorOpen aria-hidden/> Salon
+                        <FaDoorOpen aria-hidden/> <span>Salon</span>
                     </button>
                 )}
-                <button type="button" className="multi-btn" onClick={onLeave}><FaSignOutAlt aria-hidden/> Quitter</button>
+                <button type="button" className="salon-bar-code" onClick={invite} title={share ? "Inviter" : "Copier le lien du salon"}>
+                    {copied ? <FaCheck aria-hidden/> : share ? <FaShareAlt aria-hidden/> : <FaLink aria-hidden/>}
+                    <span>{copied ? "Copié" : room.code}</span>
+                </button>
             </div>
-        </div>
+        </header>
     );
 }
 

@@ -1,0 +1,700 @@
+// Salon multijoueur (/multijoueur/:code) : un écran à part, plein écran, sans header ni pied de page du site
+// (voir RoomPage.tsx). Fond « salle de jeu » violet nuit, panneaux en verre, l'or du site pour l'action principale.
+// Ordinateur : le jeu à gauche, les joueurs à droite. Téléphone (moins de 1000 px) : une colonne, le choix du jeu
+// dans une feuille du bas, « Lancer la partie » fixé en bas de l'écran.
+
+$gold    : #fbbf24;
+$ink     : #f5f3ff;
+$glass   : rgba(255, 255, 255, 0.06);
+$line    : rgba(255, 255, 255, 0.12);
+$muted   : rgba(237, 233, 254, 0.68);
+$x-color : #88c9ff;
+$o-color : #ff88c9;
+
+html.in-salon {
+	background : #0c0a24;
+
+	body { background : transparent; overflow-x : clip; }
+
+	// le fond du salon, fixe derrière tout
+	body::before {
+		content          : "";
+		position         : fixed;
+		inset            : 0;
+		z-index          : -1;
+		background       :
+			radial-gradient(ellipse 90% 60% at 50% -10%, rgba(139, 92, 246, 0.45), transparent 70%),
+			radial-gradient(ellipse 60% 50% at 100% 100%, rgba(236, 72, 153, 0.16), transparent 70%),
+			radial-gradient(ellipse 60% 50% at 0% 100%, rgba(56, 189, 248, 0.12), transparent 70%),
+			radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1.5px) 0 0 / 22px 22px,
+			linear-gradient(#17123d, #0c0a24 70%);
+		pointer-events   : none;
+	}
+
+	.app-footer, .feedback-button { display : none !important; }
+}
+
+// la page entière
+.multi-room.salon {
+	box-sizing : border-box;
+	width      : min(76rem, 100%);
+	min-height : 100dvh;
+	margin     : 0 auto;
+	padding    : 0 1.25rem 2rem;
+	gap        : 1.25rem;
+	color      : $ink;
+
+	// seules les parties de Yams et de billard s'élargissent : le salon d'attente garde la même largeur pour tous les jeux
+	&.phase-playing:is(.game-yams, .game-billard) { width : min(92rem, 100%); }
+
+	&.phase-lobby { width : min(76rem, 100%); }
+
+	&.phase-playing { gap : 0.9rem; }
+}
+
+.salon-center {
+	justify-content : center;
+	gap             : 1rem;
+	padding-top     : 2rem !important;
+	text-align      : center;
+
+	h1 { margin : 0; font-size : 2rem; }
+
+	p { margin : 0; font-size : 1.2rem; color : $muted; }
+
+	.multi-identity { border : 1px solid $line; border-radius : 20px; background : rgba(23, 18, 61, 0.9); box-shadow : 0 20px 60px rgba(0, 0, 0, 0.45); }
+}
+
+.salon-corner-back {
+	position        : absolute;
+	top             : calc(0.9rem + env(safe-area-inset-top));
+	left            : 1rem;
+	display         : inline-flex;
+	align-items     : center;
+	gap             : 0.4rem;
+	color           : $muted;
+	font-size       : 1.05rem;
+	text-decoration : none;
+
+	&:hover { color : $ink; }
+}
+
+// Boutons du salon
+.salon-btn {
+	display         : inline-flex;
+	flex            : none;
+	align-items     : center;
+	justify-content : center;
+	gap             : 0.45rem;
+	padding         : 0.55rem 1rem;
+	border          : 1px solid $line;
+	border-radius   : 999px;
+	background      : rgba(255, 255, 255, 0.08);
+	color           : $ink;
+	font            : inherit;
+	font-size       : 1.05rem;
+	text-decoration : none;
+	cursor          : pointer;
+	transition      : background 0.15s ease, border-color 0.15s ease;
+
+	&:hover:not(:disabled) { border-color : rgba(251, 191, 36, 0.7); background : rgba(255, 255, 255, 0.14); }
+
+	&.small { padding : 0.3rem 0.7rem; font-size : 0.92rem; }
+
+	&.primary { border-color : $gold; background : rgba(251, 191, 36, 0.18); color : #fde68a; }
+
+	&:disabled { opacity : 0.45; cursor : default; }
+}
+
+.salon-icon-btn {
+	display         : inline-flex;
+	flex            : none;
+	align-items     : center;
+	justify-content : center;
+	width           : 2.2rem;
+	height          : 2.2rem;
+	border          : none;
+	border-radius   : 50%;
+	background      : rgba(255, 255, 255, 0.08);
+	color           : $muted;
+	cursor          : pointer;
+
+	&:hover:not(:disabled) { background : rgba(248, 113, 113, 0.25); color : #fecaca; }
+}
+
+// L'action principale : grosse pilule dorée
+.salon-go {
+	display         : inline-flex;
+	align-items     : center;
+	justify-content : center;
+	gap             : 0.6rem;
+	width           : 100%;
+	padding         : 0.95rem 1.5rem;
+	border          : none;
+	border-radius   : 16px;
+	background      : linear-gradient(180deg, #fcd34d, #f59e0b);
+	box-shadow      : 0 8px 24px rgba(245, 158, 11, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+	color           : #1c1005;
+	font            : inherit;
+	font-size       : 1.4rem;
+	font-weight     : 700;
+	text-decoration : none;
+	cursor          : pointer;
+	transition      : transform 0.12s ease, filter 0.15s ease;
+
+	&:hover:not(:disabled) { filter : brightness(1.07); }
+
+	&:active:not(:disabled) { transform : scale(0.98); }
+
+	&:disabled { background : rgba(255, 255, 255, 0.1); box-shadow : none; color : $muted; cursor : default; }
+
+	.salon-center & { width : auto; }
+}
+
+// Barre du salon : Quitter | titre | code
+.salon-bar {
+	position              : sticky;
+	top                   : 0;
+	// au-dessus de la queue du billard (.billard-cue-layer, 20), comme l'était le header
+	z-index               : 25;
+	display               : grid;
+	grid-template-columns : 1fr auto 1fr;
+	align-items           : center;
+	gap                   : 0.75rem;
+	width                 : 100vw;
+	margin                : 0 calc(50% - 50vw);
+	padding               : calc(0.6rem + env(safe-area-inset-top)) max(1.25rem, calc(50vw - 38rem)) 0.6rem;
+	box-sizing            : border-box;
+	border-bottom         : 1px solid $line;
+	background            : rgba(15, 11, 42, 0.72);
+	backdrop-filter       : blur(14px);
+}
+
+.salon-bar-title {
+	display        : flex;
+	flex-direction : column;
+	align-items    : center;
+	min-width      : 0;
+	line-height    : 1.15;
+
+	small { color : $muted; font-size : 0.85rem; text-transform : uppercase; letter-spacing : 0.12em; }
+
+	strong { overflow : hidden; max-width : 40vw; font-size : 1.35rem; text-overflow : ellipsis; white-space : nowrap; }
+}
+
+.salon-bar-end {
+	display         : flex;
+	align-items     : center;
+	justify-content : flex-end;
+	gap             : 0.5rem;
+}
+
+.salon-bar-btn, .salon-bar-code {
+	display       : inline-flex;
+	align-items   : center;
+	gap           : 0.45rem;
+	min-height    : 2.5rem;
+	padding       : 0 0.9rem;
+	border        : 1px solid $line;
+	border-radius : 999px;
+	background    : rgba(255, 255, 255, 0.06);
+	color         : $ink;
+	font          : inherit;
+	font-size     : 1.02rem;
+	cursor        : pointer;
+
+	&:hover { background : rgba(255, 255, 255, 0.13); }
+}
+
+.salon-bar-btn { justify-self : start; }
+
+.salon-bar-code {
+	border-color   : rgba(251, 191, 36, 0.55);
+	color          : #fde68a;
+	font-weight    : 700;
+	letter-spacing : 0.14em;
+
+	svg { letter-spacing : 0; }
+}
+
+.salon-offline {
+	display     : inline-flex;
+	align-items : center;
+	gap         : 0.35rem;
+	color       : #fca5a5;
+	font-size   : 0.95rem;
+	animation   : salon-blink 1.2s ease-in-out infinite;
+}
+
+@keyframes salon-blink { 50% { opacity : 0.4; } }
+
+// Salon d'attente
+.salon-lobby {
+	display               : grid;
+	grid-template-columns : minmax(0, 1.45fr) minmax(20rem, 1fr);
+	align-items           : start;
+	gap                   : 1.5rem;
+	width                 : 100%;
+	padding-top           : 0.5rem;
+}
+
+.salon-stage, .salon-side {
+	display        : flex;
+	flex-direction : column;
+	gap            : 1rem;
+	min-width      : 0;
+}
+
+.salon-side { position : sticky; top : 4.75rem; }
+
+.salon-title {
+	display     : flex;
+	align-items : baseline;
+	gap         : 0.6rem;
+	margin      : 0.4rem 0 0;
+	font-size   : 1.3rem;
+
+	span { color : $muted; font-size : 1rem; font-weight : 400; }
+
+	.over { color : #fcd34d; }
+}
+
+// le jeu choisi, en grand
+.salon-hero {
+	position      : relative;
+	display       : flex;
+	align-items   : center;
+	gap           : 1.5rem;
+	padding       : 1.5rem;
+	border        : 1px solid $line;
+	border-radius : 24px;
+	background    : linear-gradient(135deg, rgba(139, 92, 246, 0.28), rgba(255, 255, 255, 0.04) 60%);
+	box-shadow    : 0 20px 50px rgba(0, 0, 0, 0.3);
+	overflow      : hidden;
+
+	> img {
+		flex          : none;
+		width         : 8.5rem;
+		height        : 8.5rem;
+		border-radius : 22px;
+		box-shadow    : 0 12px 30px rgba(0, 0, 0, 0.4);
+		animation     : salon-pop 0.35s ease;
+	}
+
+	> div { display : flex; flex-direction : column; align-items : flex-start; gap : 0.3rem; min-width : 0; }
+
+	small { color : $muted; font-size : 0.9rem; text-transform : uppercase; letter-spacing : 0.12em; }
+
+	h1 { margin : 0; font-size : 2.6rem; line-height : 1.05; }
+
+	p { margin : 0; color : $muted; font-size : 1.1rem; }
+}
+
+@keyframes salon-pop { from { transform : scale(0.8) rotate(-4deg); opacity : 0; } }
+
+.salon-chip {
+	margin-top    : 0.3rem;
+	padding       : 0.15rem 0.65rem;
+	border-radius : 999px;
+	background    : rgba(52, 211, 153, 0.16);
+	color         : #6ee7b7;
+	font-size     : 0.92rem;
+}
+
+// liste des jeux (sous le jeu choisi sur ordinateur, dans la feuille sur téléphone)
+.salon-picker {
+	display               : grid;
+	grid-template-columns : repeat(auto-fill, minmax(9.5rem, 1fr));
+	gap                   : 0.75rem;
+}
+
+.salon-pick {
+	display        : flex;
+	flex-direction : column;
+	align-items    : center;
+	gap            : 0.3rem;
+	padding        : 0.9rem 0.5rem 0.75rem;
+	border         : 1px solid $line;
+	border-radius  : 18px;
+	background     : $glass;
+	color          : $ink;
+	font           : inherit;
+	cursor         : pointer;
+	transition     : transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+
+	img { width : 4rem; height : 4rem; border-radius : 12px; }
+
+	strong { font-size : 1.08rem; line-height : 1.1; text-align : center; }
+
+	small { color : $muted; font-size : 0.85rem; }
+
+	&:hover:not(:disabled) { transform : translateY(-2px); border-color : rgba(251, 191, 36, 0.6); background : rgba(255, 255, 255, 0.1); }
+
+	&.selected {
+		border-color : $gold;
+		background   : rgba(251, 191, 36, 0.14);
+		box-shadow   : 0 0 0 1px $gold inset;
+		opacity      : 1;
+	}
+
+	&.soon { border-style : dashed; opacity : 0.45; }
+
+	&:disabled { cursor : default; }
+}
+
+// Places
+.salon-seats {
+	display        : flex;
+	flex-direction : column;
+	gap            : 0.55rem;
+	margin         : 0;
+	padding        : 0;
+	list-style     : none;
+}
+
+.salon-seat {
+	display       : flex;
+	align-items   : center;
+	gap           : 0.75rem;
+	min-height    : 3.6rem;
+	padding       : 0.55rem 0.75rem;
+	border        : 1px solid $line;
+	border-left   : 4px solid #a78bfa;
+	border-radius : 16px;
+	background    : $glass;
+	animation     : salon-in 0.25s ease;
+
+	.avatar { flex : none; border-radius : 10px; }
+
+	&.seat-0 { border-left-color : $x-color; }
+
+	&.seat-1 { border-left-color : $o-color; }
+
+	&.seat-2 { border-left-color : #6ee7b7; }
+
+	&.seat-3 { border-left-color : #fcd34d; }
+
+	&.me { background : rgba(255, 255, 255, 0.1); }
+
+	&.away { opacity : 0.6; }
+
+	&.free {
+		border       : 1px dashed rgba(255, 255, 255, 0.22);
+		background   : transparent;
+		animation    : none;
+
+		.salon-seat-name strong { color : $muted; font-weight : 400; }
+	}
+
+	&.open { border-color : rgba(251, 191, 36, 0.6); background : rgba(251, 191, 36, 0.06); }
+}
+
+@keyframes salon-in { from { transform : translateY(6px); opacity : 0; } }
+
+.salon-seat-name {
+	display        : flex;
+	flex           : 1;
+	flex-direction : column;
+	min-width      : 0;
+	line-height    : 1.2;
+
+	strong, small { overflow : hidden; text-overflow : ellipsis; white-space : nowrap; }
+
+	strong { font-size : 1.15rem; }
+
+	a { color : inherit; text-decoration : none; &:hover { text-decoration : underline; } }
+
+	small { color : $muted; font-size : 0.88rem; }
+
+	em { color : #fca5a5; font-style : normal; }
+}
+
+.salon-bot-level { color : #c4b5fd; }
+
+.salon-crown { flex : none; color : $gold; font-size : 1.2rem; }
+
+.salon-free-dot {
+	display         : flex;
+	flex            : none;
+	align-items     : center;
+	justify-content : center;
+	width           : 2.6rem;
+	height          : 2.6rem;
+	border          : 1px dashed rgba(255, 255, 255, 0.3);
+	border-radius   : 10px;
+	color           : $muted;
+	font-size       : 0.9rem;
+}
+
+.salon-bot-pick {
+	display     : flex;
+	flex-wrap   : wrap;
+	align-items : center;
+	gap         : 0.5rem;
+	width       : 100%;
+
+	> span { display : inline-flex; align-items : center; gap : 0.4rem; width : 100%; color : $muted; font-size : 0.92rem; }
+
+	> div { display : flex; flex : 1; flex-wrap : wrap; gap : 0.35rem; }
+}
+
+// Spectateurs
+.salon-watchers {
+	h3 { display : flex; gap : 0.5rem; margin : 0 0 0.5rem; font-size : 1.05rem; span { color : $muted; font-weight : 400; } }
+
+	ul { display : flex; flex-direction : column; gap : 0.35rem; margin : 0; padding : 0; list-style : none; }
+
+	li {
+		display       : flex;
+		align-items   : center;
+		gap           : 0.55rem;
+		padding       : 0.3rem 0.5rem;
+		border-radius : 12px;
+
+		.avatar { flex : none; border-radius : 8px; }
+
+		> span { flex : 1; min-width : 0; overflow : hidden; text-overflow : ellipsis; white-space : nowrap; }
+
+		&.picked { background : rgba(251, 191, 36, 0.12); }
+	}
+}
+
+.salon-hint { margin : 0.4rem 0 0; color : $muted; font-size : 0.95rem; }
+
+// Invitation : le code en grandes lettres
+.salon-invite {
+	display         : flex;
+	align-items     : center;
+	justify-content : space-between;
+	gap             : 0.75rem;
+	padding         : 0.85rem 1rem;
+	border          : 1px solid rgba(251, 191, 36, 0.3);
+	border-radius   : 18px;
+	background      : rgba(251, 191, 36, 0.06);
+
+	small { display : block; color : $muted; font-size : 0.85rem; text-transform : uppercase; letter-spacing : 0.12em; }
+}
+
+.salon-code {
+	display     : flex;
+	gap         : 0.25rem;
+	margin-top  : 0.2rem;
+	user-select : all;
+
+	span {
+		display         : flex;
+		align-items     : center;
+		justify-content : center;
+		width           : 1.85rem;
+		height          : 2.2rem;
+		border-radius   : 8px;
+		background      : rgba(0, 0, 0, 0.3);
+		color           : #fde68a;
+		font-size       : 1.35rem;
+	}
+}
+
+// Lancer / attendre le chef
+.salon-launch {
+	display        : flex;
+	flex-direction : column;
+	align-items    : center;
+	gap            : 0.5rem;
+
+	> p { margin : 0; color : $muted; font-size : 0.98rem; text-align : center; }
+
+	.multi-error { margin : 0; }
+}
+
+.salon-waiting {
+	display     : inline-flex;
+	align-items : center;
+	gap         : 0.6rem;
+	padding     : 0.9rem 0;
+	font-size   : 1.1rem !important;
+}
+
+.salon-dots {
+	display : inline-flex;
+	gap     : 0.25rem;
+
+	i {
+		width         : 0.45rem;
+		height        : 0.45rem;
+		border-radius : 50%;
+		background    : $gold;
+		animation     : salon-dot 1.2s ease-in-out infinite;
+
+		&:nth-child(2) { animation-delay : 0.15s; }
+
+		&:nth-child(3) { animation-delay : 0.3s; }
+	}
+}
+
+@keyframes salon-dot { 0%, 60%, 100% { transform : translateY(0); opacity : 0.5; } 30% { transform : translateY(-0.35rem); opacity : 1; } }
+
+// En partie : bandeau des joueurs plus discret, dans le style du salon
+.salon .multi-players {
+	.multi-player { border-width : 1px; border-left-width : 4px; border-color : $line; border-radius : 16px; background : $glass; }
+
+	.multi-player.seat-0 { border-left-color : $x-color; }
+
+	.multi-player.seat-1 { border-left-color : $o-color; }
+}
+
+.salon .multi-results { padding : 1.5rem; border : 1px solid $line; border-radius : 24px; background : rgba(23, 18, 61, 0.7); }
+
+.salon .multi-btn.primary.big {
+	border        : none;
+	border-radius : 16px;
+	background    : linear-gradient(180deg, #fcd34d, #f59e0b);
+	color         : #1c1005;
+}
+
+// Téléphone et tablette en portrait
+@media (max-width : 999px) {
+	.multi-room.salon { padding : 0 0.9rem; }
+
+	.salon-bar {
+		gap     : 0.4rem;
+		padding : calc(0.45rem + env(safe-area-inset-top)) 0.6rem 0.45rem;
+
+		// sur téléphone : seulement les icônes, sauf le code
+		.salon-bar-btn { width : 2.6rem; padding : 0; justify-content : center; span { display : none; } }
+
+		.salon-offline span { display : none; }
+	}
+
+	.salon-bar-title strong { max-width : 46vw; font-size : 1.15rem; }
+
+	.salon-lobby {
+		grid-template-columns : 1fr;
+		gap                   : 1rem;
+		padding-top           : 0.25rem;
+		// place pour le bouton fixé en bas
+		padding-bottom        : calc(8rem + env(safe-area-inset-bottom));
+	}
+
+	.salon-side { position : static; }
+
+	.salon-hero {
+		flex-direction : column;
+		gap            : 0.9rem;
+		padding        : 1.4rem 1rem 1.1rem;
+		text-align     : center;
+
+		> img { width : 6.5rem; height : 6.5rem; }
+
+		> div { align-items : center; }
+
+		h1 { font-size : 2.1rem; }
+
+		p { font-size : 1rem; }
+
+		.salon-btn { width : 100%; }
+	}
+
+	// les places en grille de deux cartes, avatar au-dessus du nom
+	.salon-seats {
+		display               : grid;
+		grid-template-columns : 1fr 1fr;
+		gap                   : 0.6rem;
+	}
+
+	.salon-seat {
+		position       : relative;
+		flex-direction : column;
+		justify-content: center;
+		gap            : 0.4rem;
+		min-height     : 8.2rem;
+		padding        : 0.8rem 0.5rem;
+		border-left    : 1px solid $line;
+		border-top     : 4px solid #a78bfa;
+		text-align     : center;
+
+		&.seat-0 { border-top-color : $x-color; }
+
+		&.seat-1 { border-top-color : $o-color; }
+
+		&.seat-2 { border-top-color : #6ee7b7; }
+
+		&.seat-3 { border-top-color : #fcd34d; }
+
+		&.free { border-top : 1px dashed rgba(255, 255, 255, 0.22); }
+
+		&.open { grid-column : 1 / -1; min-height : 0; }
+
+		.salon-seat-name { flex : none; width : 100%; align-items : center; }
+
+		.salon-crown { position : absolute; top : 0.5rem; right : 0.6rem; }
+
+		.salon-icon-btn { position : absolute; top : 0.3rem; right : 0.3rem; width : 1.9rem; height : 1.9rem; }
+
+		.salon-bot-pick .salon-icon-btn { position : static; }
+	}
+
+	.salon-bot-pick > span { justify-content : center; }
+
+	.salon-invite { padding : 0.75rem 0.85rem; }
+
+	.salon-code span { width : 1.6rem; height : 2rem; font-size : 1.2rem; }
+
+	// « Lancer la partie » fixé en bas, au-dessus d'un dégradé
+	.salon-launch {
+		position   : fixed;
+		right      : 0;
+		bottom     : 0;
+		left       : 0;
+		z-index    : 15;
+		padding    : 1.6rem 0.9rem calc(0.8rem + env(safe-area-inset-bottom));
+		background : linear-gradient(transparent, rgba(12, 10, 36, 0.92) 35%);
+
+		> p { font-size : 0.9rem; }
+	}
+
+	.salon-picker { grid-template-columns : repeat(2, 1fr); padding-bottom : 0.5rem; }
+
+	// en partie : les joueurs côte à côte, en petit
+	.salon .multi-players {
+		grid-template-columns : repeat(auto-fit, minmax(8.5rem, 1fr));
+		gap                   : 0.5rem;
+
+		.multi-player { gap : 0.45rem; padding : 0.4rem 0.55rem; }
+
+		.multi-seat { width : 1rem; font-size : 1.1rem; }
+
+		.multi-player-name { font-size : 1rem; }
+
+		.multi-score { font-size : 1.5rem; }
+	}
+
+	// la feuille du choix du jeu prend la couleur du salon
+	html.in-salon .sheet { background : #17123d; }
+}
+
+// téléphone court (petit écran ou clavier ouvert) : le jeu choisi en une ligne, icône à gauche
+@media (max-width : 999px) and (max-height : 740px) {
+	.salon-hero {
+		display               : grid;
+		grid-template-columns : auto 1fr;
+		gap                   : 0.4rem 0.9rem;
+		padding               : 0.9rem;
+		text-align            : left;
+
+		> img { grid-row : 1; width : 4.6rem; height : 4.6rem; border-radius : 14px; }
+
+		> div { align-items : flex-start; gap : 0.15rem; }
+
+		h1 { font-size : 1.6rem; }
+
+		p { display : none; }
+
+		.salon-btn { grid-column : 1 / -1; padding : 0.45rem 1rem; }
+	}
+
+	.salon-seat { min-height : 6.6rem; padding : 0.6rem 0.5rem; }
+}
+
+@media (max-width : 359px) {
+	.salon-invite { flex-direction : column; align-items : stretch; text-align : center; .salon-code { justify-content : center; } }
+}

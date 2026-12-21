@@ -1,36 +1,48 @@
 import {useState} from "react";
 import {Link} from "react-router-dom";
-import {FaCrown, FaExchangeAlt, FaRobot, FaTimes} from "react-icons/fa";
+import {FaCrown, FaExchangeAlt, FaPlay, FaPlus, FaRobot, FaTimes} from "react-icons/fa";
 import {BOT_LEVELS, botLevelName} from "../../../backend/src/utils/bots/levels.ts";
-import {multiService, type RoomMember, type RoomView} from "../../Services/multi.service.ts";
+import {multiService, type RoomGameCode, type RoomMember, type RoomView} from "../../Services/multi.service.ts";
+import {useNarrowScreen} from "../../Services/useSmallScreen.ts";
 import Avatar from "../Avatar/Avatar.tsx";
+import Sheet from "../Sheet/Sheet.tsx";
 import {MULTI_GAMES} from "./multiGames.ts";
+import {InviteCard} from "./SalonInvite.tsx";
 
 /**
- * Salon d'attente : les membres, le jeu choisi et le lancement.
- * - Joueurs : « n / places du jeu ». Plus de monde que de places : en haut les joueurs sélectionnés, en bas les
- *   spectateurs (ils regarderont la partie). Le chef échange un spectateur et un joueur : il choisit le spectateur
- *   (« Faire jouer »), puis le joueur qui lui laisse sa place.
- * - Le chef choisit le jeu dans la liste et lance la partie quand il y a assez de monde ; les autres voient son choix.
- * - Le chef ajoute des robots (niveau Débutant à Expert) et les retire ; ils prennent les places libres comme les autres.
+ * Salon d'attente (dans la page plein écran du salon, voir RoomPage) :
+ * - le jeu choisi, en grand. Le chef le change : sur ordinateur dans la liste juste dessous, sur téléphone dans une
+ *   feuille qui monte du bas (« Changer de jeu ») ;
+ * - les places du jeu : joueurs, puis places libres (le chef y ajoute un robot, du niveau Débutant à Expert) ;
+ * - les spectateurs (plus de monde que de places) : le chef en fait jouer un en choisissant ensuite le joueur qui lui
+ *   laisse sa place ;
+ * - l'invitation (code et lien) et le bouton « Lancer la partie » (fixé en bas de l'écran sur téléphone).
  */
 
 // niveau proposé par défaut pour un nouveau robot (Moyen)
 const DEFAULT_BOT_LEVEL = 3;
 
 export default function Lobby({room}: { room: RoomView }) {
+    const narrow = useNarrowScreen();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     // spectateur choisi par le chef, en attente du joueur à remplacer
     const [incoming, setIncoming] = useState<string | null>(null);
-    const [botLevel, setBotLevel] = useState(DEFAULT_BOT_LEVEL);
+    // place libre où le chef choisit le niveau d'un robot
+    const [botSlot, setBotSlot] = useState<number | null>(null);
+    const [picking, setPicking] = useState(false);
     const isHost = room.you === room.hostId;
     const host = room.members.find(m => m.id === room.hostId);
     const players = room.seats.map(id => room.members.find(m => m.id === id)).filter((m): m is RoomMember => !!m);
     const spectators = room.members.filter(m => !room.seats.includes(m.id));
     const missing = Math.max(0, room.minPlayers - room.members.length);
+    const free = Math.max(0, room.capacity - players.length);
+    // places libres montrées : une par joueur qui manque pour lancer, sinon une seule carte pour toutes les autres
+    const freeSlots = players.length < room.minPlayers ? room.minPlayers - players.length : Math.min(free, 1);
+    const grouped = players.length >= room.minPlayers && free > 1;
     // spectateur parti entre-temps : plus d'échange en cours
     const pending = incoming && spectators.some(m => m.id === incoming) ? incoming : null;
+    const game = MULTI_GAMES.find(g => g.code === room.game) ?? MULTI_GAMES[0];
 
     const act = (action: Promise<void>) => {
         setBusy(true);
@@ -39,121 +51,179 @@ export default function Lobby({room}: { room: RoomView }) {
             .finally(() => setBusy(false));
     };
 
+    const choose = (code: RoomGameCode) => {
+        setPicking(false);
+        if (code !== room.game) act(multiService.choose(room.code, code));
+    };
+
+    const addBot = (level: number) => {
+        setBotSlot(null);
+        act(multiService.addBot(room.code, level));
+    };
+
     const swapWith = (player: string) => {
         if (!pending) return;
         setIncoming(null);
         act(multiService.swap(room.code, player, pending));
     };
 
-    const row = (m: RoomMember, action?: { label: string; title: string; onClick: () => void; active?: boolean }) => (
-        <li key={m.id} className={action?.active ? "picked" : ""}>
-            <Avatar seed={m.avatar} fallback={m.name} size={2.2}/>
-            <span className="multi-player-name">
-                <span>
-                    {m.account ? <Link to={`/joueur/${encodeURIComponent(m.name)}`}>{m.name}</Link> : m.name}
-                    {m.id === room.you && <small> (toi)</small>}
-                </span>
-                <small>
-                    {m.bot ? <span className="multi-bot-level">robot · {botLevelName(m.bot)}</span>
-                        : m.id === room.hostId ? "chef du salon" : m.account ? "joueur" : "invité"}
-                    {!m.online && <span className="multi-away"> · hors ligne</span>}
-                </small>
-            </span>
-            {m.id === room.hostId && <FaCrown className="multi-crown" title="Chef du salon"/>}
-            {m.bot !== null && <FaRobot className="multi-bot-icon" title="Robot"/>}
-            {action && (
-                <button type="button" className={`multi-btn small ${action.active ? "primary" : ""}`} title={action.title}
-                        disabled={busy} onClick={action.onClick}>
-                    <FaExchangeAlt aria-hidden/> {action.label}
-                </button>
+    const role = (m: RoomMember) => m.bot ? <span className="salon-bot-level">Robot · {botLevelName(m.bot)}</span>
+        : m.id === room.hostId ? "Chef du salon" : m.account ? "Joueur" : "Invité";
+
+    const picker = (
+        <div className="salon-picker" role="radiogroup" aria-label="Jeux">
+            {MULTI_GAMES.map(g => {
+                const selected = g.code === room.game;
+                const gameCode = g.code;
+                return (
+                    <button key={g.name} type="button" role="radio" aria-checked={selected}
+                            className={`salon-pick ${selected ? "selected" : ""} ${gameCode ? "" : "soon"}`}
+                            disabled={!gameCode || !isHost || busy}
+                            onClick={() => gameCode && choose(gameCode)}>
+                        <img src={g.icon} alt="" draggable={false} onError={e => e.currentTarget.style.visibility = "hidden"}/>
+                        <strong>{g.name}</strong>
+                        <small>{gameCode ? g.players : "bientôt"}</small>
+                    </button>
+                );
+            })}
+        </div>
+    );
+
+    const launch = (
+        <div className="salon-launch">
+            {isHost ? (
+                <>
+                    <button type="button" className="salon-go" disabled={busy || missing > 0}
+                            onClick={() => act(multiService.start(room.code))}>
+                        <FaPlay aria-hidden/> Lancer la partie
+                    </button>
+                    <p>{missing > 0 ? `Encore ${missing} joueur${missing > 1 ? "s" : ""} pour lancer` : "Tout le monde est prêt ?"}</p>
+                </>
+            ) : (
+                <p className="salon-waiting">
+                    <span className="salon-dots" aria-hidden><i/><i/><i/></span>
+                    {host?.name ?? "Le chef"} va lancer la partie
+                </p>
             )}
-            {isHost && m.bot !== null && (
-                <button type="button" className="multi-btn small icon" title={`Retirer ${m.name}`} aria-label={`Retirer ${m.name}`}
-                        disabled={busy} onClick={() => act(multiService.removeBot(room.code, m.id))}>
-                    <FaTimes aria-hidden/>
-                </button>
-            )}
-        </li>
+            {error && <p className="multi-error" role="alert">{error}</p>}
+        </div>
     );
 
     return (
-        <div className="multi-lobby">
-            <section className="multi-lobby-members" aria-label="Membres du salon">
-                <h2>Joueurs <small className={room.members.length > room.capacity ? "over" : ""}>
-                    {players.length} / {room.capacity}
-                </small></h2>
-                <ul>
-                    {players.map(m => row(m, isHost && pending ? {
-                        label: "Échanger", title: "Ce joueur laisse sa place et devient spectateur", onClick: () => swapWith(m.id),
-                    } : undefined))}
+        <div className="salon-lobby">
+            <section className="salon-stage" aria-label="Jeu">
+                <div className="salon-hero">
+                    <img src={game.icon} alt="" draggable={false}/>
+                    <div>
+                        <small>{isHost ? "Tu as choisi" : "Jeu choisi"}</small>
+                        <h1>{game.name}</h1>
+                        <p>{game.text}</p>
+                        <span className="salon-chip">{game.players}</span>
+                    </div>
+                    {isHost && narrow && (
+                        <button type="button" className="salon-btn" disabled={busy} onClick={() => setPicking(true)}>
+                            <FaExchangeAlt aria-hidden/> Changer de jeu
+                        </button>
+                    )}
+                </div>
+                {!narrow && (
+                    <>
+                        <h2 className="salon-title">{isHost ? "Choisis le jeu" : "Les jeux"}</h2>
+                        {picker}
+                    </>
+                )}
+            </section>
+
+            <section className="salon-side" aria-label="Joueurs">
+                <h2 className="salon-title">
+                    Joueurs <span className={room.members.length > room.capacity ? "over" : ""}>{players.length} / {room.capacity}</span>
+                </h2>
+                <ul className="salon-seats">
+                    {players.map((m, i) => (
+                        <li key={m.id} className={`salon-seat seat-${i} ${m.id === room.you ? "me" : ""} ${m.online ? "" : "away"}`}>
+                            <Avatar seed={m.avatar} fallback={m.name} size={2.6}/>
+                            <span className="salon-seat-name">
+                                <strong>{m.account ? <Link to={`/joueur/${encodeURIComponent(m.name)}`}>{m.name}</Link> : m.name}</strong>
+                                <small>{m.id === room.you ? "Toi" : role(m)}{!m.online && <em> · hors ligne</em>}</small>
+                            </span>
+                            {m.id === room.hostId && <FaCrown className="salon-crown" title="Chef du salon"/>}
+                            {isHost && pending && (
+                                <button type="button" className="salon-btn small" disabled={busy} title="Ce joueur laisse sa place et devient spectateur"
+                                        onClick={() => swapWith(m.id)}><FaExchangeAlt aria-hidden/> Échanger</button>
+                            )}
+                            {isHost && m.bot !== null && !pending && (
+                                <button type="button" className="salon-icon-btn" title={`Retirer ${m.name}`} aria-label={`Retirer ${m.name}`}
+                                        disabled={busy} onClick={() => act(multiService.removeBot(room.code, m.id))}>
+                                    <FaTimes aria-hidden/>
+                                </button>
+                            )}
+                        </li>
+                    ))}
+                    {Array.from({length: freeSlots}, (_, i) => (
+                        <li key={`free-${i}`} className={`salon-seat free ${botSlot === i ? "open" : ""}`}>
+                            {botSlot === i ? (
+                                <div className="salon-bot-pick">
+                                    <span><FaRobot aria-hidden/> Niveau du robot</span>
+                                    <div>
+                                        {BOT_LEVELS.map((name, level) => (
+                                            <button key={name} type="button" className={`salon-btn small ${level + 1 === DEFAULT_BOT_LEVEL ? "primary" : ""}`}
+                                                    disabled={busy} onClick={() => addBot(level + 1)}>{name}</button>
+                                        ))}
+                                    </div>
+                                    <button type="button" className="salon-icon-btn" aria-label="Annuler" onClick={() => setBotSlot(null)}>
+                                        <FaTimes aria-hidden/>
+                                    </button>
+                                </div>
+                            ) : (
+                                <>
+                                    <span className="salon-free-dot" aria-hidden><FaPlus/></span>
+                                    <span className="salon-seat-name">
+                                        <strong>{grouped ? `${free} places libres` : "Place libre"}</strong>
+                                        <small>{grouped ? "À inviter" : "En attente d'un joueur"}</small>
+                                    </span>
+                                    {isHost && (
+                                        <button type="button" className="salon-btn small" disabled={busy} onClick={() => setBotSlot(i)}>
+                                            <FaRobot aria-hidden/> Robot
+                                        </button>
+                                    )}
+                                </>
+                            )}
+                        </li>
+                    ))}
                 </ul>
 
                 {spectators.length > 0 && (
-                    <>
-                        <h3>Spectateurs <small>({spectators.length})</small></h3>
-                        <ul className="multi-spectators">
-                            {spectators.map(m => row(m, isHost ? {
-                                label: pending === m.id ? "Annuler" : "Faire jouer",
-                                title: pending === m.id ? "Annuler l'échange" : "Choisis ensuite le joueur qui lui laisse sa place",
-                                active: pending === m.id,
-                                onClick: () => setIncoming(pending === m.id ? null : m.id),
-                            } : undefined))}
+                    <div className="salon-watchers">
+                        <h3>Spectateurs <span>{spectators.length}</span></h3>
+                        <ul>
+                            {spectators.map(m => (
+                                <li key={m.id} className={pending === m.id ? "picked" : ""}>
+                                    <Avatar seed={m.avatar} fallback={m.name} size={1.8}/>
+                                    <span>{m.name}{m.id === room.you && " (toi)"}</span>
+                                    {m.id === room.hostId && <FaCrown className="salon-crown" title="Chef du salon"/>}
+                                    {isHost && (
+                                        <button type="button" className={`salon-btn small ${pending === m.id ? "primary" : ""}`} disabled={busy}
+                                                title={pending === m.id ? "Annuler l'échange" : "Choisis ensuite le joueur qui lui laisse sa place"}
+                                                onClick={() => setIncoming(pending === m.id ? null : m.id)}>
+                                            {pending === m.id ? "Annuler" : "Faire jouer"}
+                                        </button>
+                                    )}
+                                </li>
+                            ))}
                         </ul>
-                        <p className="multi-lobby-hint">
-                            {pending ? "Choisis le joueur qui laisse sa place." : "Les spectateurs regardent la partie."}
-                        </p>
-                    </>
-                )}
-                {isHost && (
-                    <div className="multi-add-bot">
-                        <label htmlFor="multi-bot-level"><FaRobot aria-hidden/> Robot</label>
-                        <select id="multi-bot-level" value={botLevel} onChange={e => setBotLevel(Number(e.target.value))}>
-                            {BOT_LEVELS.map((name, i) => <option key={name} value={i + 1}>{name}</option>)}
-                        </select>
-                        <button type="button" className="multi-btn small" disabled={busy}
-                                onClick={() => act(multiService.addBot(room.code, botLevel))}>Ajouter</button>
+                        <p className="salon-hint">{pending ? "Choisis le joueur qui laisse sa place." : "Les spectateurs regardent la partie."}</p>
                     </div>
                 )}
-                <p className="multi-lobby-hint">Invite tes ami·e·s avec le lien ou le code <strong>{room.code}</strong>.</p>
+
+                <InviteCard code={room.code}/>
+                {launch}
             </section>
 
-            <section className="multi-lobby-games" aria-label="Jeu">
-                <h2>{isHost ? "Choisis le jeu" : "Jeu choisi"}</h2>
-                <div className="multi-game-list" role="radiogroup">
-                    {MULTI_GAMES.map(g => {
-                        const selected = g.code === room.game;
-                        const gameCode = g.code;
-                        const canPick = isHost && gameCode !== null && !selected && !busy;
-                        return (
-                            <button key={g.name} type="button" role="radio" aria-checked={selected}
-                                    className={`multi-game-option ${selected ? "selected" : ""} ${gameCode ? "" : "soon"}`}
-                                    disabled={!canPick && !selected}
-                                    onClick={() => canPick && act(multiService.choose(room.code, gameCode))}>
-                                <img src={g.icon} alt="" draggable={false} onError={e => e.currentTarget.style.visibility = "hidden"}/>
-                                <span>
-                                    <strong>{g.name}</strong>
-                                    <small>{gameCode ? g.players : "bientôt"}</small>
-                                </span>
-                            </button>
-                        );
-                    })}
-                </div>
-
-                {isHost ? (
-                    <>
-                        <button type="button" className="multi-btn primary big" disabled={busy || missing > 0}
-                                onClick={() => act(multiService.start(room.code))}>Lancer la partie</button>
-                        {missing > 0 && (
-                            <p className="multi-lobby-hint">
-                                Encore {missing} joueur{missing > 1 ? "s" : ""} pour lancer.
-                            </p>
-                        )}
-                    </>
-                ) : (
-                    <p className="multi-lobby-hint">En attente que {host?.name ?? "le chef"} lance la partie…</p>
-                )}
-                {error && <p className="multi-error" role="alert">{error}</p>}
-            </section>
+            {picking && (
+                <Sheet label="Choisir le jeu" title="Choisis le jeu" onClose={() => setPicking(false)}>
+                    {picker}
+                </Sheet>
+            )}
         </div>
     );
 }

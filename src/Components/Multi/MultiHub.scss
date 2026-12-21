@@ -1,0 +1,263 @@
+// Accueil du multijoueur (/multijoueur, MultiPage.tsx) : dans le site, avec son header. Le salon, lui, est un écran
+// à part (Salon.scss). Ordinateur : les deux actions côte à côte, les jeux en cartes. Téléphone : tout en colonne,
+// les jeux en liste.
+
+$gold  : #fbbf24;
+$line  : rgba(255, 255, 255, 0.14);
+$glass : rgba(2, 6, 23, 0.35);
+$muted : rgba(249, 250, 251, 0.72);
+
+.multi-hub {
+	display        : flex;
+	flex-direction : column;
+	gap            : 1.25rem;
+	box-sizing     : border-box;
+	width          : min(64rem, 100%);
+	margin         : 0 auto;
+	padding        : 2rem 1rem 3rem;
+	color          : #f9fafb;
+
+	> .multi-error { margin : 0; text-align : center; }
+}
+
+.multi-hub-head {
+	text-align : center;
+
+	h1 { margin : 0; font-size : 2.8rem; }
+
+	p { margin : 0.3rem 0 0; color : $muted; font-size : 1.2rem; }
+}
+
+.multi-hub-actions {
+	display               : grid;
+	grid-template-columns : repeat(2, minmax(0, 1fr));
+	gap                   : 1rem;
+}
+
+.multi-hub-create, .multi-hub-join {
+	display       : flex;
+	align-items   : center;
+	gap           : 1rem;
+	padding       : 1.25rem 1.4rem;
+	border-radius : 22px;
+	text-align    : left;
+
+	strong { display : block; font-size : 1.45rem; }
+
+	small { display : block; margin-top : 0.15rem; font-size : 1rem; }
+}
+
+.multi-hub-create {
+	border     : none;
+	background : linear-gradient(135deg, #fcd34d, #f59e0b);
+	box-shadow : 0 10px 30px rgba(245, 158, 11, 0.3);
+	color      : #1c1005;
+	font       : inherit;
+	cursor     : pointer;
+	transition : transform 0.12s ease, filter 0.15s ease;
+
+	small { opacity : 0.8; }
+
+	&:hover:not(:disabled) { filter : brightness(1.06); transform : translateY(-2px); }
+
+	&:disabled { opacity : 0.6; cursor : default; }
+}
+
+.multi-hub-plus {
+	display         : flex;
+	flex            : none;
+	align-items     : center;
+	justify-content : center;
+	width           : 3.4rem;
+	height          : 3.4rem;
+	border-radius   : 16px;
+	background      : rgba(28, 16, 5, 0.14);
+	font-size       : 1.5rem;
+}
+
+.multi-hub-join {
+	flex-wrap       : wrap;
+	justify-content : space-between;
+	border          : 1px solid $line;
+	background      : $glass;
+
+	label { cursor : pointer; }
+
+	small { color : $muted; }
+
+	> div { display : flex; gap : 0.5rem; }
+
+	input {
+		box-sizing     : border-box;
+		width          : 9.5rem;
+		padding        : 0.5rem 0.6rem;
+		border         : 2px solid rgba(255, 255, 255, 0.3);
+		border-radius  : 12px;
+		background     : rgba(2, 6, 23, 0.55);
+		color          : #fde68a;
+		font           : inherit;
+		font-size      : 1.6rem;
+		font-weight    : 700;
+		letter-spacing : 0.3em;
+		text-align     : center;
+		text-indent    : 0.3em;
+
+		&::placeholder { color : rgba(255, 255, 255, 0.22); }
+
+		&:focus { border-color : $gold; outline : none; }
+	}
+
+	button {
+		display         : flex;
+		align-items     : center;
+		justify-content : center;
+		width           : 3.2rem;
+		border          : none;
+		border-radius   : 12px;
+		background      : $gold;
+		color           : #1c1005;
+		font-size       : 1.2rem;
+		cursor          : pointer;
+
+		&:disabled { background : rgba(255, 255, 255, 0.12); color : rgba(255, 255, 255, 0.4); cursor : default; }
+	}
+}
+
+// Comment ça marche
+.multi-hub-steps {
+	display         : flex;
+	justify-content : center;
+	gap             : 0.5rem 2rem;
+	flex-wrap       : wrap;
+	margin          : 0;
+	padding         : 0;
+	color           : $muted;
+	font-size       : 1.05rem;
+	list-style      : none;
+
+	li { display : flex; align-items : center; gap : 0.5rem; }
+
+	b {
+		display         : flex;
+		align-items     : center;
+		justify-content : center;
+		width           : 1.6rem;
+		height          : 1.6rem;
+		border          : 1px solid rgba(251, 191, 36, 0.6);
+		border-radius   : 50%;
+		color           : #fde68a;
+		font-size       : 0.9rem;
+	}
+}
+
+.multi-hub-title { margin : 1rem 0 0; font-size : 1.7rem; }
+
+.multi-hub-games {
+	display               : grid;
+	grid-template-columns : repeat(3, minmax(0, 1fr));
+	gap                   : 0.9rem;
+}
+
+.multi-hub-game {
+	display        : flex;
+	flex-direction : column;
+	align-items    : center;
+	gap            : 0.6rem;
+	padding        : 1.25rem 1rem 1rem;
+	border         : 1px solid $line;
+	border-radius  : 20px;
+	background     : $glass;
+	color          : #f9fafb;
+	font           : inherit;
+	text-align     : center;
+	cursor         : pointer;
+	transition     : transform 0.12s ease, border-color 0.15s ease;
+
+	img { width : 5rem; height : 5rem; border-radius : 14px; }
+
+	> span { display : flex; flex-direction : column; align-items : center; gap : 0.25rem; min-width : 0; }
+
+	strong { font-size : 1.3rem; }
+
+	small { color : $muted; font-size : 0.95rem; }
+
+	em {
+		margin-top    : 0.2rem;
+		padding       : 0.1rem 0.6rem;
+		border-radius : 999px;
+		background    : rgba(52, 211, 153, 0.15);
+		color         : #6ee7b7;
+		font-size     : 0.85rem;
+		font-style    : normal;
+	}
+
+	&:hover:not(:disabled) { transform : translateY(-3px); border-color : rgba(251, 191, 36, 0.7); }
+
+	&.soon { border-style : dashed; opacity : 0.5; cursor : default; em { background : rgba(251, 191, 36, 0.15); color : #fde68a; } }
+}
+
+.multi-hub-chevron { display : none; }
+
+// Téléphone et tablette en portrait
+@media (max-width : 999px) {
+	.multi-hub { gap : 1rem; padding : 1.25rem 0.9rem 2rem; }
+
+	.multi-hub-head {
+		text-align : left;
+
+		h1 { font-size : 2.2rem; }
+
+		p { font-size : 1.05rem; }
+	}
+
+	.multi-hub-actions { grid-template-columns : minmax(0, 1fr); gap : 0.75rem; }
+
+	.multi-hub-create, .multi-hub-join { padding : 1rem 1.1rem; border-radius : 18px; strong { font-size : 1.3rem; } }
+
+	.multi-hub-plus { width : 3rem; height : 3rem; }
+
+	.multi-hub-join {
+		flex-direction : column;
+		flex-wrap      : nowrap;
+		align-items    : stretch;
+		gap            : 0.75rem;
+
+		input { flex : 1; width : auto; min-width : 0; }
+	}
+
+	.multi-hub-steps {
+		flex-direction : column;
+		gap            : 0.45rem;
+		padding        : 0.9rem 1rem;
+		border         : 1px solid $line;
+		border-radius  : 18px;
+		font-size      : 1rem;
+	}
+
+	.multi-hub-title { margin-top : 0.4rem; font-size : 1.4rem; }
+
+	// les jeux en liste
+	.multi-hub-games { grid-template-columns : minmax(0, 1fr); gap : 0.5rem; }
+
+	.multi-hub-game {
+		flex-direction : row;
+		gap            : 0.85rem;
+		padding        : 0.65rem 0.8rem;
+		border-radius  : 16px;
+		text-align     : left;
+
+		img { flex : none; width : 3.4rem; height : 3.4rem; border-radius : 11px; }
+
+		> span { flex : 1; align-items : flex-start; gap : 0.1rem; }
+
+		strong { font-size : 1.15rem; }
+
+		small { display : -webkit-box; overflow : hidden; -webkit-line-clamp : 1; -webkit-box-orient : vertical; font-size : 0.88rem; }
+
+		em { margin-top : 0.15rem; }
+
+		&:hover:not(:disabled) { transform : none; }
+	}
+
+	.multi-hub-chevron { display : block; flex : none; color : $muted; }
+}
