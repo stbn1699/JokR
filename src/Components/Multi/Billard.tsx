@@ -1,3 +1,4 @@
+import {loadBillardSamples} from "../../Services/billardSamples.ts";
 import {sound} from "../../Services/sound.ts";
 import {
     type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore,
@@ -12,6 +13,7 @@ import {
 } from "../../../backend/src/utils/billardPhysics.ts";
 import type {RoomView} from "../../Services/multi.service.ts";
 import Avatar from "../Avatar/Avatar.tsx";
+import {shotSounds} from "./billardSounds.ts";
 import {IDENTITY, type Orientation, paintBall, roll} from "./billardBalls.ts";
 import {type CueView, drawBall, drawCue, drawShadow, RAIL, tableImage, tableTransform, VIEW_H, VIEW_W} from "./billardDraw.ts";
 import {useMyStyles} from "../../Services/gameStyles.ts";
@@ -58,6 +60,8 @@ const useVertical = () => useSyncExternalStore(subscribeVertical, () => window.m
 // une image d'animation toutes les 4 étapes de calcul ; durée d'une image à l'écran
 const FRAME_EVERY = 4;
 const FRAME_MS = FRAME_EVERY * DT * 1000 / PLAYBACK;
+// bruit manqué de plus que ça (onglet resté caché) : on ne le joue plus, sinon ils partiraient tous d'un coup au retour
+const LATE_MS = 150;
 // mon coup : la queue frappe depuis là où je l'ai tirée
 const LOCAL_STRIKE_MS = 160;
 // une bille glisse dans la poche
@@ -479,11 +483,13 @@ export default function BillardBoard({state, onPlay, small = false, players, you
         };
     }, [paint]);
 
+    useEffect(loadBillardSamples, []);
+
     // Animation d'un coup : la queue, les billes, la table qui se pose
     useEffect(() => {
         if (!anim) return;
         const {last, before} = anim;
-        const {frames} = simulate(last.from, last.dir, last.speed, FRAME_EVERY, last.spin);
+        const {frames, noises} = simulate(last.from, last.dir, last.speed, FRAME_EVERY, last.spin);
         const side = (last.spin?.x ?? 0) * CUE_SIDE;
         const angleShot = Math.atan2(last.dir.y, last.dir.x);
         const pull = BALL_R + CUE_GAP + (anim.local ? anim.pull : last.speed / MAX_SPEED) * CUE_PULL;
@@ -492,8 +498,8 @@ export default function BillardBoard({state, onPlay, small = false, players, you
         // blanche placée par l'adversaire : elle glisse jusqu'à sa place pendant que la queue arrive
         const placedFrom = before.balls[0] ?? null;
         const falls: Fall[] = [];
-        // sons : la queue frappe, les billes s'entrechoquent ou touchent la bande, puis tombent
-        const knocks = billardKnocks(frames);
+        // sons : la queue frappe, les billes s'entrechoquent, touchent la bande ou tombent
+        const heardShot = shotSounds(noises, before.shots === 0);
         let heard = 0;
         let struck = false;
         let shown: Balls = last.from;
@@ -531,10 +537,13 @@ export default function BillardBoard({state, onPlay, small = false, players, you
             } else {
                 if (!struck) {
                     struck = true;
-                    sound.game("cue", last.speed / MAX_SPEED);
+                    if (t - intro < LATE_MS) sound.game("cue", last.speed / MAX_SPEED);
                 }
                 const f = Math.min(frames.length - 1, (t - intro) / FRAME_MS);
-                while (heard < knocks.length && knocks[heard]!.frame <= f) sound.game("collide", knocks[heard++]!.force);
+                while (heard < heardShot.length && heardShot[heard]!.step <= f * FRAME_EVERY) {
+                    const {event, step, force} = heardShot[heard++]!;
+                    if ((f - step / FRAME_EVERY) * FRAME_MS < LATE_MS) sound.game(event, force);
+                }
                 const i = Math.max(0, Math.min(frames.length - 2, Math.floor(f)));
                 const a = f - i, from = frames[i]!, to = frames[i + 1] ?? from;
                 balls = from.map((p, b) => {
@@ -548,7 +557,6 @@ export default function BillardBoard({state, onPlay, small = false, players, you
                     const q = shown[b];
                     if (p && q) orient.current[b] = roll(orient.current[b]!, p.x - q.x, p.y - q.y);
                     if (!p && q) {
-                        sound.game("pocket");
                         falls.push({b, from: q, to: nearestPocket(q), t: now});
                         gone = [...gone, b];
                         setFallen(gone);
@@ -870,23 +878,4 @@ function shotMessage(before: BillardState, after: BillardState, players: string[
     const reds = potted.filter(b => b < 8).length, yellows = potted.filter(b => b > 8).length;
     const list = [...count(reds, "rouge"), ...count(yellows, "jaune"), ...(potted.includes(8) ? ["la noire"] : [])].join(" et ");
     return {text: last.seat === you ? `Tu rentres ${list}` : `${name(last.seat)} rentre ${list}`, tone: "good"};
-}
-
-// Chocs d'un coup (billes entre elles, bandes) : une bille change brusquement de vitesse. force : 0 à 1, relative au plus
-// fort choc du coup ; un seul son par image
-function billardKnocks(frames: Balls[]): { frame: number; force: number }[] {
-    const byFrame = new Map<number, number>();
-    for (let i = 1; i < frames.length - 1; i++) {
-        frames[i]!.forEach((p1, b) => {
-            const p0 = frames[i - 1]![b], p2 = frames[i + 1]![b];
-            if (!p0 || !p1 || !p2) return;
-            const v1x = p1.x - p0.x, v1y = p1.y - p0.y, v2x = p2.x - p1.x, v2y = p2.y - p1.y;
-            const dv = Math.hypot(v2x - v1x, v2y - v1y);
-            const v = Math.max(Math.hypot(v1x, v1y), Math.hypot(v2x, v2y));
-            if (v > 0 && dv > v * 0.35) byFrame.set(i, Math.max(byFrame.get(i) ?? 0, dv));
-        });
-    }
-    const strongest = Math.max(0, ...byFrame.values());
-    return [...byFrame].sort((a, b) => a[0] - b[0])
-        .map(([frame, dv]) => ({frame, force: strongest > 0 ? 0.25 + 0.75 * dv / strongest : 0.5}));
 }

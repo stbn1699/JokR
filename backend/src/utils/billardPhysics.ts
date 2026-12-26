@@ -83,6 +83,10 @@ export const WALLS: Segment[] = (() => {
     return list;
 })();
 
+// Bruit d'un coup, pour l'animation : choc entre deux billes, bande touchée ou bille tombée, avec l'étape de la
+// simulation et la vitesse du choc
+export type ShotNoise = { kind: "ball" | "rail" | "pocket"; step: number; speed: number };
+
 export type ShotResult = {
     balls: Balls;
     // première bille touchée par la blanche (null : aucune)
@@ -98,6 +102,8 @@ export type ShotResult = {
     steps: number;
     // positions toutes les `frameEvery` étapes (animation), la dernière comprise
     frames: Balls[];
+    // bruits du coup, dans l'ordre (seulement si `frameEvery` > 0)
+    noises: ShotNoise[];
 };
 
 
@@ -137,10 +143,14 @@ export function simulate(start: Balls, dir: Pos, speed: number, frameEvery = 0, 
     const rails: number[] = Array(n).fill(0), lastRail: string[] = Array(n).fill("");
     const pockets: (number | null)[] = Array(n).fill(null);
     const frames: Balls[] = [];
+    const noises: ShotNoise[] = [];
     const snapshot = (): Balls => px.map((x, i) => alive[i] ? {x, y: py[i]!} : null);
     if (frameEvery > 0) frames.push(snapshot());
 
     let step = 0;
+    const noise = (kind: ShotNoise["kind"], speed: number) => {
+        if (frameEvery > 0) noises.push({kind, step, speed});
+    };
     for (; step < MAX_STEPS; step++) {
         let moving = false;
         // effet transmis après le choc : la blanche est relancée peu à peu
@@ -227,6 +237,7 @@ export function simulate(start: Balls, dir: Pos, speed: number, frameEvery = 0, 
                     vx[j] = vx[j]! + impulse * nx;
                     vy[j] = vy[j]! + impulse * ny;
                     moving = true;
+                    noise("ball", approach);
                     if (firstHit === null && (i === 0 || j === 0)) firstHit = i === 0 ? j : i;
                 }
                 // le temps rattrapé, avec les nouvelles vitesses
@@ -273,6 +284,7 @@ export function simulate(start: Balls, dir: Pos, speed: number, frameEvery = 0, 
                     y = y + ny * (R - e);
                     const vn = vx[i]! * nx + vy[i]! * ny;
                     if (vn >= 0) continue;
+                    noise("rail", -vn);
                     // rebond amorti, et la bande freine un peu la bille dans sa longueur
                     const vt = vx[i]! * -ny + vy[i]! * nx;
                     vx[i] = -vn * RAIL_E * nx + vt * RAIL_SLIDE * -ny;
@@ -303,6 +315,7 @@ export function simulate(start: Balls, dir: Pos, speed: number, frameEvery = 0, 
             const inPocket = POCKETS.some(p => (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y) < p.r * p.r);
             const out = x < -D || x > TABLE_W + D || y < -D || y > TABLE_H + D;
             if (inPocket || out) {
+                noise("pocket", Math.sqrt(vx[i]! * vx[i]! + vy[i]! * vy[i]!));
                 const pocket = nearestPocket(x, y);
                 const p = POCKETS[pocket]!;
                 pockets[i] = pocket;
@@ -321,7 +334,7 @@ export function simulate(start: Balls, dir: Pos, speed: number, frameEvery = 0, 
     }
     const balls = snapshot();
     if (frameEvery > 0) frames.push(balls);
-    return {balls, firstHit, pocketed, rail, rails, pockets, steps: step + 1, frames};
+    return {balls, firstHit, pocketed, rail, rails, pockets, steps: step + 1, frames, noises};
 }
 
 // Vitesse de l'animation par rapport au temps simulé (< 1 : ralenti, les billes prennent leur temps ; les trajectoires

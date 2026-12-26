@@ -1,4 +1,5 @@
-import {degree, FX, INSTRUMENTS, type InstrumentName, pick, SCALES, vary, Walker} from "./soundEngine.ts";
+import {BILLARD_TAKES} from "./billardSamples.ts";
+import {degree, FX, INSTRUMENTS, type InstrumentName, pick, playSample, SCALES, vary, Walker} from "./soundEngine.ts";
 
 /*
  * Kits de sons : chaque jeu et chaque partie du site a son instrument, sa gamme, sa réverbération et ses effets.
@@ -22,7 +23,7 @@ export type GameEvent =
     // Quizz
     | "correct" | "wrong" | "tick" | "timeUp" | "streak"
     // Multijoueur
-    | "drop" | "dice" | "collide" | "pocket" | "cue" | "turn"
+    | "drop" | "dice" | "collide" | "rail" | "pocket" | "cue" | "break" | "turn"
     // pages
     | "open" | "buy" | "claim" | "unlock";
 
@@ -208,16 +209,29 @@ const COMMON: Record<GameEvent, (k: KitPlayer, arg?: number) => void> = {
     },
     // arg : force du choc (0 à 1)
     collide: (_k, force = 0.5) => {
+        if (playSample("ball", BILLARD_TAKES.ball, {gain: 0.05 + force * 0.95, bright: force * 1.6})) return;
         INSTRUMENTS.wood({f: vary(2200, 0.06), vel: 0.2 + force * 0.8});
         INSTRUMENTS.stone({f: vary(1800, 0.05), vel: 0.1 + force * 0.3});
     },
-    pocket: () => {
+    // bande de billard ; arg : force du choc (0 à 1)
+    rail: (_k, force = 0.5) => {
+        if (playSample("rail", BILLARD_TAKES.rail, {gain: 0.03 + force * 0.6})) return;
+        FX.thump(0.03 + force * 0.12, 0, 140);
+    },
+    // arg : vitesse de la bille (0 à 1)
+    pocket: (_k, force = 0.5) => {
+        if (playSample("pocket", BILLARD_TAKES.pocket, {gain: 0.35 + force * 0.4})) return;
         FX.thump(0.2, 0, 120);
         FX.rattle(0.05, 0.3, 30, 0.05, 900);
     },
     cue: (_k, force = 0.5) => {
+        if (playSample("cue", BILLARD_TAKES.cue, {gain: 0.1 + force * 0.8, bright: 0.2 + force})) return;
         INSTRUMENTS.wood({f: vary(900, 0.05), vel: 0.3 + force * 0.6});
         FX.thump(0.05 + force * 0.1, 0, 200);
+    },
+    // casse : le paquet éclate ; arg : force
+    break: (k, force = 1) => {
+        if (!playSample("break", BILLARD_TAKES.break, {gain: 0.4 + force * 0.6})) k.run("collide", force);
     },
     turn: k => k.arp([0, 4], {step: 0.08, vel: 0.5, inst: "celesta"}),
 

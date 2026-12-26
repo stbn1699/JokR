@@ -3,7 +3,8 @@ import {attachBus, audioBus, canSchedule, FX, INSTRUMENTS, pick, resumeBus, setL
 import {type GameEvent, KitPlayer, KITS} from "./soundKits.ts";
 
 /*
- * Effets sonores de JokR (instruments synthétisés : voir soundEngine.ts, kits : soundKits.ts).
+ * Effets sonores de JokR (instruments synthétisés : voir soundEngine.ts, kits : soundKits.ts ; vrais enregistrements du
+ * billard : billardSamples.ts).
  *
  * - Scène : chaque jeu et chaque partie du site a son kit de sons. La scène vient de l'adresse (/playgame/SUDOKU,
  *   /hasard, /quizz...) ou d'un composant qui la déclare avec useSoundScene (jeu d'un niveau de saison, défi d'ami)
@@ -138,7 +139,7 @@ export function useSoundScene(scene: string | null | undefined) {
 // Un même son rejoué trop vite (rafale de clics, pluie de pièces) est ignoré
 const MIN_GAP_MS: Record<string, number> = {
     click: 30, tap: 30, slider: 25, open: 150, close: 150, coin: 45, xp: 40, notify: 400, levelUp: 800, victory: 1500,
-    achievement: 600, reward: 800, move: 25, drag: 28, key: 20, ball: 30, collide: 25, wheelTick: 20, tick: 200,
+    achievement: 600, reward: 800, move: 25, drag: 28, key: 20, ball: 30, collide: 20, rail: 25, pocket: 0, wheelTick: 20, tick: 200,
     hit: 0, near: 0, miss: 0, peg: 20, card: 40, chip: 40, drawHit: 0, drawMiss: 0, reelStop: 0,
 };
 const lastPlayed = new Map<string, number>();

@@ -1,5 +1,6 @@
 /*
- * Moteur des effets sonores : instruments synthétisés avec Web Audio (aucun fichier à télécharger).
+ * Moteur des effets sonores : instruments synthétisés avec Web Audio, sans fichier à télécharger, sauf le
+ * billard, qui joue de vrais enregistrements (loadSamples / playSample).
  *
  * Chaque instrument joue une note (fréquence, moment, force) avec de petites variations à chaque coup (accord, brillance,
  * position gauche / droite) pour que deux sons identiques ne sonnent jamais pareil. Une réverbération commune donne
@@ -173,6 +174,68 @@ function releaseAfter(source: AudioScheduledSourceNode, out: AudioNode) {
     source.onended = () => {
         if (--v.sources === 0) v.ends.forEach(n => n.disconnect());
     };
+}
+
+// ---------- Enregistrements ----------
+
+const samples = new Map<string, { buffer: AudioBuffer; start: number }>();
+const requested = new Set<string>();
+// dernière prise jouée de chaque famille, pour ne pas entendre deux fois de suite la même
+const lastTake = new Map<string, string>();
+
+// Début du son dans le fichier : l'encodage MP3 ajoute un court silence, différent d'un navigateur à l'autre
+export function sampleStart(data: Float32Array, rate: number): number {
+    let peak = 0;
+    for (const v of data) peak = Math.max(peak, Math.abs(v));
+    const first = data.findIndex(v => Math.abs(v) > peak * 0.1);
+    return Math.max(0, first / rate - 0.001);
+}
+
+/** Charge des enregistrements (nom → adresse), une fois. Un fichier qui ne charge pas est ignoré, puis redemandé au prochain appel. */
+export function loadSamples(urls: Record<string, string>) {
+    if (typeof OfflineAudioContext === "undefined") return;
+    // décode sans attendre le premier geste du joueur
+    const decoder = new OfflineAudioContext(1, 1, 44100);
+    for (const [name, url] of Object.entries(urls)) {
+        if (requested.has(name)) continue;
+        requested.add(name);
+        fetch(url)
+            .then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))
+            .then(data => decoder.decodeAudioData(data))
+            .then(buffer => {
+                samples.set(name, {buffer, start: sampleStart(buffer.getChannelData(0), buffer.sampleRate)});
+            })
+            .catch(() => requested.delete(name));
+    }
+}
+
+/**
+ * Joue une prise au hasard parmi `takes`. Faux si aucune n'est chargée : à l'appelant de jouer un son synthétisé.
+ * `gain` : volume ; `bright` (0 à 1) : un choc doux est aussi plus mat, pas seulement moins fort.
+ */
+export function playSample(family: string, takes: readonly string[], o: { gain: number; bright?: number }): boolean {
+    const b = bus;
+    const ready = takes.filter(t => samples.has(t));
+    if (!b || ready.length === 0) return false;
+    const fresh = ready.filter(t => t !== lastTake.get(family));
+    const take = pick(fresh.length > 0 ? fresh : ready);
+    lastTake.set(family, take);
+    const {buffer, start} = samples.get(take)!;
+
+    // les prises ont déjà l'acoustique de leur salle : peu de réverbération en plus
+    const out = output(b, rand(-0.2, 0.2), reverbSend * 0.4);
+    const source = b.ctx.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = vary(1, 0.04);
+    const gain = b.ctx.createGain();
+    gain.gain.value = o.gain;
+    const tone = b.ctx.createBiquadFilter();
+    tone.type = "lowpass";
+    tone.frequency.value = 2500 + 15500 * Math.max(0, Math.min(1, o.bright ?? 1));
+    source.connect(tone).connect(gain).connect(out);
+    releaseAfter(source, out);
+    source.start(0, start);
+    return true;
 }
 
 type Osc = {
