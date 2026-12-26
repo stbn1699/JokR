@@ -675,13 +675,13 @@ $panel   : #02061735;
 }
 
 // Quatre en ligne : jetons jaunes (place 0) et rouges (place 1)
-$yellow : #ffdf88;
-$red    : #f8a4a4;
+$yellow : #ffd04f;
+$red    : #f8676b;
 
 .game-quatre {
-	.multi-player.seat-0 { border-color : $yellow; }
+	&.multi-room.salon .multi-players .multi-player.seat-0 { border-left-color : $yellow; }
 
-	.multi-player.seat-1 { border-color : $red; }
+	&.multi-room.salon .multi-players .multi-player.seat-1 { border-left-color : $red; }
 
 	.seat-0 .multi-seat { color : $yellow; }
 
@@ -897,101 +897,186 @@ $red    : #f8a4a4;
 	.multi-btn { margin-top : 0.2rem; }
 }
 
-// Quatre en ligne
-.quatre-board {
-	display               : grid;
-	grid-template-columns : repeat(var(--cols, 7), minmax(0, 1fr));
-	gap                   : 4px;
-	width                 : min(30rem, 100%);
-	padding               : 8px;
-	border-radius         : 16px;
-	background            : #2563eb;
-
-	// place pour le jeton qui attend au-dessus des colonnes
-	&:not(.small) { margin-top : 2rem; }
-
-	&.small {
-		width   : min(14rem, 100%);
-		gap     : 2px;
-		padding : 4px;
-	}
-}
-
-.quatre-col {
-	position       : relative;
+// Quatre en ligne : le plateau (SVG, voir Quatre.tsx) prend toute la place libre, en hauteur comme en largeur
+.quatre {
+	--reserve      : 17rem;
 	display        : flex;
 	flex-direction : column;
-	gap            : 4px;
-	padding        : 0;
-	border         : none;
-	border-radius  : 999px;
-	background     : transparent;
-	cursor         : default;
+	gap            : 0.6rem;
+	width          : min(100%, max(14rem, calc((100vh - var(--reserve) - var(--series, 0rem)) * var(--ratio))));
+	width          : min(100%, max(14rem, calc((100dvh - var(--reserve) - var(--series, 0rem)) * var(--ratio))));
 
-	&.playable {
-		cursor : pointer;
+	&.small { width : min(16rem, 100%); }
 
-		&:hover { background : rgba(255, 255, 255, 0.15); }
+	&:has(.quatre-ejects) { --reserve : 21rem; }
 
-		&:hover .quatre-ghost { opacity : 0.85; }
+	&:has(.duel-count):not(.small) { --reserve : 20rem; }
+}
+
+.quatre-board {
+	position : relative;
+
+	svg { display : block; width : 100%; height : auto; filter : drop-shadow(0 0.6rem 1rem rgba(0, 0, 0, 0.35)); }
+
+	.small & svg { filter : none; }
+}
+
+// une zone à cliquer par colonne, du jeton qui attend jusqu'au socle
+.quatre-cols {
+	position : absolute;
+	inset    : 0;
+	display  : grid;
+
+	button {
+		padding                     : 0;
+		border                      : none;
+		border-radius               : 1rem;
+		background                  : transparent;
+		cursor                      : pointer;
+		-webkit-tap-highlight-color : transparent;
+
+		&:disabled { cursor : default; }
+
+		&:focus-visible { outline : 3px solid $gold; }
 	}
-
-	.small & { gap : 2px; }
 }
 
-// jeton qui attend au-dessus de la colonne survolée
-.quatre-ghost {
-	position      : absolute;
-	top           : -2.6rem;
-	left          : 8%;
-	width         : 84%;
-	aspect-ratio  : 1;
-	border        : 3px solid #020617;
-	border-radius : 50%;
-	opacity       : 0;
-	transition    : opacity 0.12s ease;
-}
+.quatre-back { fill : #0a1330; }
 
-.quatre-hole {
-	display       : flex;
-	aspect-ratio  : 1;
-	border-radius : 50%;
-	background    : #0f172a;
-}
+.quatre-post, .quatre-base, .quatre-plate { stroke : #0b1f57; stroke-width : 4; }
+
+// colonne survolée
+.quatre-lit { fill : rgba(255, 255, 255, 0.16); }
+
+.quatre-rim { fill : none; stroke : #17429f; stroke-width : 6; }
 
 .quatre-disc {
-	width         : 100%;
-	height        : 100%;
-	border        : 3px solid #020617;
-	border-radius : 50%;
+	.edge { stroke : #7c4a03; stroke-width : 2.5; }
 
-	// le dernier jeton tombe du haut de la colonne (--drop : rangée d'arrivée, à partir de 1)
-	&.last { animation : quatre-drop calc(0.08s * var(--drop, 1) + 0.12s) ease-in; }
+	.groove { fill : none; stroke : rgba(146, 84, 0, 0.4); stroke-width : 4; }
 
-	.small & { border-width : 1px; animation : none; }
+	.mark { fill : rgba(146, 84, 0, 0.42); }
+
+	.shine { fill : none; stroke : rgba(255, 255, 255, 0.5); stroke-width : 4; stroke-linecap : round; }
+
+	&.seat-1 {
+		.edge { stroke : #7f1d2d; }
+
+		.groove { stroke : rgba(127, 14, 38, 0.38); }
+
+		.mark { fill : none; stroke : rgba(127, 14, 38, 0.42); stroke-width : 8; }
+	}
 }
 
-.quatre-disc.seat-0, .quatre-ghost.seat-0 { background : $yellow; }
-
-.quatre-disc.seat-1, .quatre-ghost.seat-1 { background : $red; }
+// chute : accélération jusqu'au fond (60 %, FALL_SHARE), puis deux petits rebonds
+.dropping { animation : quatre-drop var(--ms) both; }
 
 @keyframes quatre-drop {
-	from { transform : translateY(calc(-110% * var(--drop, 1))); }
-	to { transform : none; }
+	0% { transform : translateY(var(--fall)); animation-timing-function : cubic-bezier(0.45, 0, 0.9, 0.55); }
+	60% { transform : none; animation-timing-function : cubic-bezier(0.1, 0.6, 0.4, 1); }
+	74% { transform : translateY(calc(var(--fall) * 0.055)); animation-timing-function : cubic-bezier(0.6, 0, 0.9, 0.4); }
+	88% { transform : none; animation-timing-function : cubic-bezier(0.1, 0.6, 0.4, 1); }
+	94% { transform : translateY(calc(var(--fall) * 0.012)); animation-timing-function : cubic-bezier(0.6, 0, 0.9, 0.4); }
+	100% { transform : none; }
 }
 
-.quatre-board.over .quatre-hole:not(.line) .quatre-disc { opacity : 0.45; }
+// jeton retiré, ou grille vidée : il disparaît derrière le socle
+.quatre-out { animation : quatre-out var(--ms) var(--wait) cubic-bezier(0.45, 0, 0.9, 0.55) both; }
 
-.quatre-hole.line .quatre-disc { box-shadow : 0 0 0 3px #f9fafb inset; }
+@keyframes quatre-out {
+	from { transform : none; }
+	to { transform : translateY(var(--fall)); }
+}
+
+.quatre-ghost {
+	transition : transform 0.14s ease-out;
+
+	.idle { animation : quatre-idle 1.8s ease-in-out infinite; }
+}
+
+@keyframes quatre-idle {
+	50% { transform : translateY(7px); }
+}
+
+.quatre-target {
+	fill             : none;
+	stroke-width     : 5;
+	stroke-dasharray : 11 9;
+	opacity          : 0.7;
+
+	&.seat-0 { stroke : $yellow; }
+
+	&.seat-1 { stroke : $red; }
+}
+
+// ce qui s'affiche une fois le jeton posé (--land)
+.quatre-last {
+	fill         : none;
+	stroke       : #f9fafb;
+	stroke-width : 4;
+	animation    : quatre-appear 0.2s var(--land) both;
+}
+
+.quatre-win {
+	fill             : none;
+	stroke           : #f9fafb;
+	stroke-width     : 9;
+	transform-box    : fill-box;
+	transform-origin : center;
+	animation        : quatre-pop 0.4s calc(var(--land) + 0.12s + var(--wait)) both;
+
+	.small & { animation : none; }
+}
+
+@keyframes quatre-appear {
+	from { opacity : 0; }
+}
+
+@keyframes quatre-pop {
+	0% { opacity : 0; transform : scale(0.6); }
+	60% { opacity : 1; transform : scale(1.12); }
+	100% { opacity : 1; transform : none; }
+}
+
+.quatre-dim {
+	opacity   : 0.35;
+	animation : quatre-undim 0.4s calc(var(--land) + 0.12s) backwards;
+
+	.small & { animation : none; }
+}
+
+@keyframes quatre-undim {
+	from { opacity : 1; }
+}
+
+.quatre-plus {
+	fill         : #f9fafb;
+	stroke       : #0b1f57;
+	stroke-width : 8;
+	paint-order  : stroke;
+	font-size    : 58px;
+	font-weight  : 700;
+	text-anchor  : middle;
+	animation    : quatre-plus 1.2s var(--land) both;
+}
+
+@keyframes quatre-plus {
+	0% { opacity : 0; transform : translateY(10px); }
+	20% { opacity : 1; }
+	70% { opacity : 1; }
+	100% { opacity : 0; transform : translateY(-70px); }
+}
+
+@media (prefers-reduced-motion : reduce) {
+	.quatre .dropping, .quatre-ghost .idle { animation : none; }
+
+	.quatre-out { display : none; }
+}
 
 // éjection : un bouton sous chaque colonne, aligné sur la grille
 .quatre-ejects {
-	display               : grid;
-	grid-template-columns : repeat(var(--cols, 7), minmax(0, 1fr));
-	gap                   : 4px;
-	width                 : min(30rem, 100%);
-	margin-top            : 0.5rem;
-	padding               : 0 8px;
+	display : grid;
+	gap     : 4px;
 
 	button {
 		display         : flex;

@@ -20,6 +20,8 @@ export const MULTI_GAMES: MultiGame[] = [
 
 export const multiGameName = (code: RoomGameCode) => MULTI_GAMES.find(g => g.code === code)?.name ?? code;
 
-// Jeux qui affichent eux-mêmes les joueurs et le tour (la page du salon n'en remet pas), et dont la page attend la fin
-// de l'animation du dernier coup avant l'écran de résultat
+// Jeux qui affichent eux-mêmes les joueurs et le tour (la page du salon n'en remet pas)
 export const OWN_HUD: RoomGameCode[] = ["billard", "chromo"];
+
+// Jeux dont la page attend la fin de l'animation du dernier coup (onSettled) avant l'écran de résultat
+export const WAITS_END: RoomGameCode[] = [...OWN_HUD, "quatre"];

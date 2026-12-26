@@ -11,7 +11,7 @@ import {useRoom} from "./useRoom.ts";
 import DuelPlay from "./GameBoard.tsx";
 import Lobby from "./Lobby.tsx";
 import Results from "./Results.tsx";
-import {multiGameName, OWN_HUD} from "./multiGames.ts";
+import {multiGameName, OWN_HUD, WAITS_END} from "./multiGames.ts";
 import {useGameFocus} from "../../Services/gameFocus.ts";
 import {useInvite} from "./useInvite.ts";
 import RulesDialog from "./rules/RulesDialog.tsx";
@@ -45,7 +45,7 @@ export default function RoomPage() {
     const joining = useRef(false);
     // dernier résultat refermé (« Retour au salon »)
     const [seenResult, setSeenResult] = useState<number | null>(null);
-    // manche qu'on a regardée en direct (le résultat de la manche n porte le numéro n + 1), et manche finie dont l'animation du dernier coup est terminée (billard) : en
+    // manche qu'on a regardée en direct (le résultat de la manche n porte le numéro n + 1), et manche finie dont l'animation du dernier coup est terminée (WAITS_END) : en
     // attendant, la partie reste affichée au lieu de sauter tout de suite à l'écran de résultat
     const [playedRound, setPlayedRound] = useState<number | null>(null);
     const [settledRound, setSettledRound] = useState<number | null>(null);
@@ -98,7 +98,7 @@ export default function RoomPage() {
     };
 
     const result = room.result;
-    const finishing = room.phase === "lobby" && result !== null && OWN_HUD.includes(result.game) && playedRound !== null && playedRound + 1 === result.id && settledRound !== result.id;
+    const finishing = room.phase === "lobby" && result !== null && WAITS_END.includes(result.game) && playedRound !== null && playedRound + 1 === result.id && settledRound !== result.id;
     // la partie qui vient de finir reste affichée (mêmes éléments : la table n'est pas recréée), avec les places et le
     // plateau final du résultat
     const shown: RoomView<{ turn: number }> = finishing ? {

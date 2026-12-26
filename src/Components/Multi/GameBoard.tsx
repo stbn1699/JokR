@@ -23,7 +23,7 @@ import {OWN_HUD} from "./multiGames.ts";
  */
 
 // players : noms des joueurs dans l'ordre des places (feuille de score du Yams) ; you : ma place (-1 : spectateur)
-// room : le salon (billard : avatars et manches dans sa barre des joueurs ; Yams : les dés du joueur dont c'est le tour) ; onSettled : partie finie et animée (billard)
+// room : le salon (billard : avatars et manches dans sa barre des joueurs ; Yams : les dés du joueur dont c'est le tour) ; onSettled : partie finie et animée (jeux de WAITS_END)
 type BoardProps = {
     game: RoomGameCode; state: unknown; onPlay?: (move: unknown) => void; small?: boolean; players: string[]; you?: number;
     room?: RoomView; onSettled?: () => void;
@@ -36,7 +36,7 @@ export function GameBoard({game, state, onPlay, small, players, you = -1, room, 
         case "ultime":
             return <UltimeBoard state={state as UltimeState} onPlay={onPlay} small={small}/>;
         case "quatre":
-            return <QuatreBoard state={state as QuatreState} onPlay={onPlay} small={small}/>;
+            return <QuatreBoard state={state as QuatreState} onPlay={onPlay} small={small} you={you} onSettled={onSettled}/>;
         case "yams":
             return <YamsBoard state={state as YamsState} onPlay={onPlay} small={small} players={players} you={you} room={room}/>;
         case "chromo":
@@ -74,10 +74,13 @@ export default function DuelPlay({room, onSettled}: { room: RoomView<{ turn: num
     const mySeat = room.seats.indexOf(room.you ?? "");
     const series = room.series;
     const between = !!series?.between;
+    // partie finie, encore affichée le temps de voir le dernier coup
+    const end = state as { winner?: number | null; draw?: boolean } | null;
+    const over = !!end && ((end.winner ?? null) !== null || end.draw === true);
     const myTurn = !!state && mySeat === state.turn && !between;
 
-    // Sons : un coup joué (pion posé, jeton qui tombe), puis « à toi » quand vient mon tour.
-    // Le billard et le Yams font leurs propres sons (billes, dés).
+    // Sons : un coup joué (pion posé), puis « à toi » quand vient mon tour.
+    // Le quatre en ligne, le billard et le Yams font leurs propres sons (jetons, billes, dés).
     const turn = state?.turn;
     const firstTurn = useRef(true);
     useEffect(() => {
@@ -86,9 +89,9 @@ export default function DuelPlay({room, onSettled}: { room: RoomView<{ turn: num
             firstTurn.current = false;
             return;
         }
-        if (room.game === "quatre") sound.game("drop", 2);
-        else if (room.game === "morpion" || room.game === "ultime") sound.game("move");
-        if (myTurn) window.setTimeout(() => sound.game("turn"), 350);
+        if (room.game === "morpion" || room.game === "ultime") sound.game("move");
+        // quatre en ligne : le temps que le jeton tombe
+        if (myTurn && !over) window.setTimeout(() => sound.game("turn"), room.game === "quatre" ? 750 : 350);
         // seulement quand le tour change
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [turn]);
@@ -96,6 +99,8 @@ export default function DuelPlay({room, onSettled}: { room: RoomView<{ turn: num
     if (!state) return null;
     const name = room.members.find(m => m.id === room.seats[state.turn])?.name ?? "?";
     const ownHud = OWN_HUD.includes(room.game);
+    const winner = end?.winner ?? null;
+    const endText = winner === null ? "Match nul" : winner === mySeat ? "Tu as gagné !" : `${room.members.find(m => m.id === room.seats[winner])?.name ?? "?"} gagne !`;
 
     const play = (move: unknown) => {
         setSending(true);
@@ -110,8 +115,8 @@ export default function DuelPlay({room, onSettled}: { room: RoomView<{ turn: num
             {series && <SeriesBar room={room} series={series}/>}
             {!ownHud && mySeat < 0 && <p className="morpion-watching">Tu regardes la partie</p>}
             {!ownHud && !between && (
-                <p className={`morpion-status ${myTurn ? "mine" : ""}`} aria-live="polite">
-                    {myTurn ? "À toi de jouer" : `Au tour de ${name}`}
+                <p className={`morpion-status ${myTurn && !over ? "mine" : ""}`} aria-live="polite">
+                    {over ? endText : myTurn ? "À toi de jouer" : `Au tour de ${name}`}
                 </p>
             )}
             <GameBoard game={room.game} state={state} onPlay={myTurn && !sending && room.phase === "playing" ? play : undefined} you={mySeat}

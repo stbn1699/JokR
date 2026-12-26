@@ -1,3 +1,4 @@
+import {EJECT_MS, FALL_SHARE, fallMs} from "../Components/Multi/quatreMotion.ts";
 import {BILLARD_TAKES} from "./billardSamples.ts";
 import {degree, FX, INSTRUMENTS, type InstrumentName, pick, playSample, SCALES, vary, Walker} from "./soundEngine.ts";
 
@@ -23,7 +24,7 @@ export type GameEvent =
     // Quizz
     | "correct" | "wrong" | "tick" | "timeUp" | "streak"
     // Multijoueur
-    | "drop" | "dice" | "collide" | "rail" | "pocket" | "cue" | "break" | "turn"
+    | "drop" | "eject" | "release" | "align" | "dice" | "collide" | "rail" | "pocket" | "cue" | "break" | "turn"
     // pages
     | "open" | "buy" | "claim" | "unlock";
 
@@ -198,10 +199,29 @@ const COMMON: Record<GameEvent, (k: KitPlayer, arg?: number) => void> = {
         k.arp(Array.from({length: top}, (_, i) => i * 2), {step: 0.045, vel: 0.55, inst: "celesta"});
     },
 
-    drop: (_k, row = 0) => {
-        FX.rattle(0, 0.08 + row * 0.03, 60, 0.05, 1800);
-        INSTRUMENTS.stone({f: vary(260, 0.05), at: 0.08 + row * 0.03, vel: 0.8});
+    // Quatre en ligne. arg : rangées que le jeton descend ; il frotte contre la plaque à chaque rangée passée, claque au
+    // fond, puis rebondit (mêmes instants que l'animation, voir quatreMotion.ts)
+    drop: (_k, rows = 6) => {
+        const fall = fallMs(rows) / 1000, bounce = fall / FALL_SHARE;
+        for (let r = 1; r < rows; r++) FX.plastic(fallMs(r) / 1000, 0.1 + 0.04 * r, 1.25, 0);
+        const hit = 0.55 + 0.08 * rows;
+        FX.plastic(fall, hit, 1, 1);
+        FX.plastic(bounce * 0.88, hit * 0.35, 1.06, 0.4);
+        FX.plastic(bounce, hit * 0.15, 1.1, 0);
     },
+    // jeton retiré par le dessous, puis la colonne qui descend
+    eject: () => {
+        FX.plastic(0, 0.5, 1.3, 0);
+        FX.plastic(0.2, 0.45, 0.85, 0.6);
+        FX.plastic(EJECT_MS / 1000 * FALL_SHARE, 0.8, 1, 1);
+    },
+    // grille vidée ; arg : nombre de jetons
+    release: (_k, count = 20) => {
+        FX.plastic(0, 0.9, 0.7, 1);
+        for (let i = 0; i < Math.min(count, 24); i++) FX.plastic(0.12 + Math.random() * 0.55, vary(0.4, 0.5), vary(1, 0.25), 0.4);
+    },
+    // jetons alignés qui s'allument ; arg : combien
+    align: (k, count = 4) => k.arp([0, 2, 4, 7, 9, 11, 14].slice(0, count), {step: 0.09, vel: 0.75, inst: "celesta", octave: 1}),
     dice: () => {
         FX.rattle(0, 0.45, 26, 0.09, 2200);
         INSTRUMENTS.wood({f: vary(700, 0.1), at: 0.45, vel: 0.6});

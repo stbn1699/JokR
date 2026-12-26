@@ -480,6 +480,22 @@ export const FX = {
         osc(b, out, {f, to: f * 0.3, at, dur: 0.3, gain});
         noise(b, out, {at, dur: 0.18, gain: gain * 0.5, type: "lowpass", f: 1800, to: 180});
     },
+    // Jeton de plastique contre une plaque creuse ; pitch : 1 = jeton posé, body : part du choc grave du plateau
+    plastic(at: number, vel: number, pitch = 1, body = 1) {
+        const b = current;
+        if (!b) return;
+        const out = output(b, rand(-0.15, 0.15), 0.08);
+        const p = vary(pitch, 0.05);
+        // claquement, puis la matière qui sonne : des modes serrés et très courts
+        noise(b, out, {at, dur: 0.012, gain: 0.5 * vel, type: "highpass", f: 2600, attack: 0.0008});
+        noise(b, out, {at, dur: 0.05, gain: 0.7 * vel, type: "bandpass", f: 1500 * p, q: 3, attack: 0.001});
+        osc(b, out, {f: 1180 * p, to: 1090 * p, at, dur: 0.05, gain: 0.13 * vel, type: "triangle", attack: 0.001});
+        osc(b, out, {f: 2310 * p, at, dur: 0.028, gain: 0.07 * vel, attack: 0.001});
+        if (body > 0) {
+            osc(b, out, {f: 265 * p, to: 185 * p, at, dur: 0.11, gain: 0.3 * vel * body, attack: 0.001});
+            noise(b, out, {at, dur: 0.09, gain: 0.35 * vel * body, type: "lowpass", f: 700, to: 200, attack: 0.001});
+        }
+    },
     // Explosion (mine)
     boom(at = 0) {
         const b = current;
