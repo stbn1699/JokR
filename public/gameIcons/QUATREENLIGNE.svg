@@ -1,26 +1,29 @@
 <svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g clip-path="url(#clip_quatre)">
-<rect width="512" height="512" rx="50" fill="#88C9FF"/>
-<circle cx="56" cy="56" r="62" fill="white" stroke="black" stroke-width="10"/>
-<circle cx="200" cy="56" r="62" fill="white" stroke="black" stroke-width="10"/>
-<circle cx="344" cy="56" r="62" fill="white" stroke="black" stroke-width="10"/>
-<circle cx="488" cy="56" r="62" fill="#F8A4A4" stroke="black" stroke-width="10"/>
-<circle cx="56" cy="200" r="62" fill="white" stroke="black" stroke-width="10"/>
-<circle cx="200" cy="200" r="62" fill="white" stroke="black" stroke-width="10"/>
-<circle cx="344" cy="200" r="62" fill="#FFDF88" stroke="black" stroke-width="10"/>
-<circle cx="488" cy="200" r="62" fill="#F8A4A4" stroke="black" stroke-width="10"/>
-<circle cx="56" cy="344" r="62" fill="white" stroke="black" stroke-width="10"/>
-<circle cx="200" cy="344" r="62" fill="#FFDF88" stroke="black" stroke-width="10"/>
-<circle cx="344" cy="344" r="62" fill="#F8A4A4" stroke="black" stroke-width="10"/>
-<circle cx="488" cy="344" r="62" fill="#FFDF88" stroke="black" stroke-width="10"/>
-<circle cx="56" cy="488" r="62" fill="#FFDF88" stroke="black" stroke-width="10"/>
-<circle cx="200" cy="488" r="62" fill="#F8A4A4" stroke="black" stroke-width="10"/>
-<circle cx="344" cy="488" r="62" fill="#FFDF88" stroke="black" stroke-width="10"/>
-<circle cx="488" cy="488" r="62" fill="#F8A4A4" stroke="black" stroke-width="10"/>
+<g clip-path="url(#clip_quatreenligne)">
+<rect width="512" height="512" fill="url(#q_plate)"/>
+<g transform="translate(64 64)"><circle r="51" fill="#0A1330" stroke="#0b0f1a" stroke-width="8"/></g>
+<g transform="translate(192 64)"><circle r="51" fill="#0A1330" stroke="#0b0f1a" stroke-width="8"/></g>
+<g transform="translate(320 64)"><circle r="51" fill="#0A1330" stroke="#0b0f1a" stroke-width="8"/></g>
+<g transform="translate(448 64)"><circle r="51" fill="url(#q_y)" stroke="#0b0f1a" stroke-width="8"/><polygon points="0.0,-27.0 7.1,-9.7 25.7,-8.3 11.4,3.7 15.9,21.8 0.0,12.0 -15.9,21.8 -11.4,3.7 -25.7,-8.3 -7.1,-9.7" fill="#925400" fill-opacity="0.6"/><path d="M-36 -14A39 39 0 0 1 -4 -38" stroke="white" stroke-opacity="0.65" stroke-width="7" stroke-linecap="round"/></g>
+<g transform="translate(64 192)"><circle r="51" fill="#0A1330" stroke="#0b0f1a" stroke-width="8"/></g>
+<g transform="translate(192 192)"><circle r="51" fill="#0A1330" stroke="#0b0f1a" stroke-width="8"/></g>
+<g transform="translate(320 192)"><circle r="51" fill="url(#q_y)" stroke="#0b0f1a" stroke-width="8"/><polygon points="0.0,-27.0 7.1,-9.7 25.7,-8.3 11.4,3.7 15.9,21.8 0.0,12.0 -15.9,21.8 -11.4,3.7 -25.7,-8.3 -7.1,-9.7" fill="#925400" fill-opacity="0.6"/><path d="M-36 -14A39 39 0 0 1 -4 -38" stroke="white" stroke-opacity="0.65" stroke-width="7" stroke-linecap="round"/></g>
+<g transform="translate(448 192)"><circle r="51" fill="url(#q_r)" stroke="#0b0f1a" stroke-width="8"/><circle r="18" stroke="#7F0E26" stroke-opacity="0.6" stroke-width="11"/><path d="M-36 -14A39 39 0 0 1 -4 -38" stroke="white" stroke-opacity="0.65" stroke-width="7" stroke-linecap="round"/></g>
+<g transform="translate(64 320)"><circle r="51" fill="#0A1330" stroke="#0b0f1a" stroke-width="8"/></g>
+<g transform="translate(192 320)"><circle r="51" fill="url(#q_y)" stroke="#0b0f1a" stroke-width="8"/><polygon points="0.0,-27.0 7.1,-9.7 25.7,-8.3 11.4,3.7 15.9,21.8 0.0,12.0 -15.9,21.8 -11.4,3.7 -25.7,-8.3 -7.1,-9.7" fill="#925400" fill-opacity="0.6"/><path d="M-36 -14A39 39 0 0 1 -4 -38" stroke="white" stroke-opacity="0.65" stroke-width="7" stroke-linecap="round"/></g>
+<g transform="translate(320 320)"><circle r="51" fill="url(#q_r)" stroke="#0b0f1a" stroke-width="8"/><circle r="18" stroke="#7F0E26" stroke-opacity="0.6" stroke-width="11"/><path d="M-36 -14A39 39 0 0 1 -4 -38" stroke="white" stroke-opacity="0.65" stroke-width="7" stroke-linecap="round"/></g>
+<g transform="translate(448 320)"><circle r="51" fill="url(#q_r)" stroke="#0b0f1a" stroke-width="8"/><circle r="18" stroke="#7F0E26" stroke-opacity="0.6" stroke-width="11"/><path d="M-36 -14A39 39 0 0 1 -4 -38" stroke="white" stroke-opacity="0.65" stroke-width="7" stroke-linecap="round"/></g>
+<g transform="translate(64 448)"><circle r="51" fill="url(#q_y)" stroke="#0b0f1a" stroke-width="8"/><polygon points="0.0,-27.0 7.1,-9.7 25.7,-8.3 11.4,3.7 15.9,21.8 0.0,12.0 -15.9,21.8 -11.4,3.7 -25.7,-8.3 -7.1,-9.7" fill="#925400" fill-opacity="0.6"/><path d="M-36 -14A39 39 0 0 1 -4 -38" stroke="white" stroke-opacity="0.65" stroke-width="7" stroke-linecap="round"/></g>
+<g transform="translate(192 448)"><circle r="51" fill="url(#q_r)" stroke="#0b0f1a" stroke-width="8"/><circle r="18" stroke="#7F0E26" stroke-opacity="0.6" stroke-width="11"/><path d="M-36 -14A39 39 0 0 1 -4 -38" stroke="white" stroke-opacity="0.65" stroke-width="7" stroke-linecap="round"/></g>
+<g transform="translate(320 448)"><circle r="51" fill="url(#q_y)" stroke="#0b0f1a" stroke-width="8"/><polygon points="0.0,-27.0 7.1,-9.7 25.7,-8.3 11.4,3.7 15.9,21.8 0.0,12.0 -15.9,21.8 -11.4,3.7 -25.7,-8.3 -7.1,-9.7" fill="#925400" fill-opacity="0.6"/><path d="M-36 -14A39 39 0 0 1 -4 -38" stroke="white" stroke-opacity="0.65" stroke-width="7" stroke-linecap="round"/></g>
+<g transform="translate(448 448)"><circle r="51" fill="url(#q_r)" stroke="#0b0f1a" stroke-width="8"/><circle r="18" stroke="#7F0E26" stroke-opacity="0.6" stroke-width="11"/><path d="M-36 -14A39 39 0 0 1 -4 -38" stroke="white" stroke-opacity="0.65" stroke-width="7" stroke-linecap="round"/></g>
 </g>
 <defs>
-<clipPath id="clip_quatre">
+<clipPath id="clip_quatreenligne">
 <rect width="512" height="512" rx="50" fill="white"/>
 </clipPath>
+<linearGradient id="q_plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5B9BFF"/><stop offset="0.5" stop-color="#3474EE"/><stop offset="1" stop-color="#2356C8"/></linearGradient>
+<radialGradient id="q_y" cx="0.38" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFE9A0"/><stop offset="0.55" stop-color="#FFD04F"/><stop offset="1" stop-color="#EBA31D"/></radialGradient>
+<radialGradient id="q_r" cx="0.38" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFA9A6"/><stop offset="0.55" stop-color="#F8676B"/><stop offset="1" stop-color="#D23A4C"/></radialGradient>
 </defs>
 </svg>
