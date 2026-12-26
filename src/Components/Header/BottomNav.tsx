@@ -1,7 +1,7 @@
 /**
  * Barre des catégories en bas de l'écran, sur téléphone (voir useMobileLayout) : remplace les onglets du header,
  * comme dans une appli. Puzzle, Hasard, la saison au centre (gros flocon, niveau de saison et pastille des
- * récompenses à récupérer), Quizz et Social ; Multijoueur en plus pour les administrateurs.
+ * récompenses à récupérer), Quizz, Multijoueur et Social.
  * Les points orange sont ceux des onglets du header (défis du jour, roue du jour, messages non lus).
  * Elle est rendue par le Header (qui connaît déjà ces points), au niveau de la page, et cachée pendant une partie.
  */
@@ -28,6 +28,9 @@ const ICONS: Record<string, ComponentType<{ "aria-hidden"?: boolean }>> = {
     "/social": FaComments,
 };
 
+// noms trop longs pour la barre (320 px)
+const SHORT_LABELS: Record<string, string> = {"/multijoueur": "Multi"};
+
 type BottomNavProps = {
     tabs: BottomNavTab[];
     // pendant une saison : son nom, le niveau du joueur (null : invité), et s'il a des récompenses à récupérer
@@ -40,13 +43,13 @@ export default function BottomNav({tabs, season}: BottomNavProps) {
     const item = (tab: BottomNavTab) => {
         const Icon = ICONS[tab.to] ?? FaPuzzlePiece;
         return (
-            <Link key={tab.to} to={tab.to} className={`bottom-nav-item ${tab.active ? "active" : ""}`}
+            <Link key={tab.to} to={tab.to} aria-label={SHORT_LABELS[tab.to] && tab.label} className={`bottom-nav-item ${tab.active ? "active" : ""}`}
                   aria-current={tab.active ? "page" : undefined}>
                 <span className="bottom-nav-icon">
                     <Icon aria-hidden/>
                     {tab.dot && <span className="bottom-nav-dot" aria-label={`(${tab.dot.toLowerCase()})`}/>}
                 </span>
-                <span className="bottom-nav-label">{tab.label}</span>
+                <span className="bottom-nav-label">{SHORT_LABELS[tab.to] ?? tab.label}</span>
             </Link>
         );
     };

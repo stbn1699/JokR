@@ -54,17 +54,16 @@ import {buildCategories, type Category, equip, isWide, type Item, type Kind, typ
 
 type ShopTab = "cosmetiques" | "ameliorations";
 // Les rayons
-// beta : réservée aux administrateurs, comme l'onglet Multijoueur (le serveur refuse aussi l'achat)
 // collections : la rubrique s'ouvre sur la liste de ses collections, et `all` nomme la liste de tous ses objets
-type Section = { key: SectionKey; tab: ShopTab; name: string; collections: boolean; all?: string; beta?: boolean };
+type Section = { key: SectionKey; tab: ShopTab; name: string; collections: boolean; all?: string };
 
 const SECTIONS: Section[] = [
     {key: "fonds", tab: "cosmetiques", name: "Fonds", collections: true, all: "Tous les fonds"},
     {key: "plinko", tab: "cosmetiques", name: "Billes Plinko", collections: true, all: "Toutes les billes"},
     {key: "jetons", tab: "cosmetiques", name: "Jetons", collections: false},
     {key: "victoire", tab: "cosmetiques", name: "Effets de victoire", collections: false},
-    {key: "morpion", tab: "cosmetiques", name: "Morpion", collections: false, beta: true},
-    {key: "quatre", tab: "cosmetiques", name: "Quatre en ligne", collections: false, beta: true},
+    {key: "morpion", tab: "cosmetiques", name: "Morpion", collections: false},
+    {key: "quatre", tab: "cosmetiques", name: "Quatre en ligne", collections: false},
     ...UPGRADE_SECTIONS.map(u => ({key: u.key as SectionKey, tab: "ameliorations" as const, name: u.name, collections: false})),
 ];
 
@@ -134,9 +133,8 @@ export default function ShopPage() {
         return () => controller.abort();
     }, [auth.isLoggedIn]);
 
-    const sections = SECTIONS.filter(sec => !sec.beta || auth.isAdmin);
     // prix des cosmétiques avec la remise du joueur (les améliorations n'en ont pas)
-    const categories = buildCategories(imageSets, balls, chipSets).filter(c => sections.some(s => s.key === c.section)).map(c => c.kind === "upgrade" ? c : {
+    const categories = buildCategories(imageSets, balls, chipSets).filter(c => SECTIONS.some(s => s.key === c.section)).map(c => c.kind === "upgrade" ? c : {
         ...c, items: c.items.map(i => ({...i, price: discountedPrice(i.price, levels)})),
     });
     const bought = (id: string) => {
@@ -147,7 +145,7 @@ export default function ShopPage() {
 
     // pas de rubrique : l'accueil de la boutique, « À la une »
     const home = sectionParam === undefined;
-    const section = sections.find(s => s.key === sectionParam);
+    const section = SECTIONS.find(s => s.key === sectionParam);
     const tab: ShopTab = section?.tab ?? "cosmetiques";
     const inSection = categories.filter(c => c.section === section?.key);
     // rang de vente de chaque objet (les objets jamais vendus après tous les autres)
@@ -182,7 +180,7 @@ export default function ShopPage() {
         setSeen(section?.key);
         setBrowsing(section?.collections ? section.key : null);
     }
-    const browsed = sections.find(s => s.key === browsing);
+    const browsed = SECTIONS.find(s => s.key === browsing);
 
     const isOwned = (item: Item) =>
         item.free === true || owned.includes(item.id) || (item.minLevel !== undefined && auth.level >= item.minLevel);
@@ -242,7 +240,7 @@ export default function ShopPage() {
         </div>
     ) : (
         <div key="root" className="shop-nav-list">
-            {sections.filter(s => s.tab === tab).map(s => {
+            {SECTIONS.filter(s => s.tab === tab).map(s => {
                 const cats = categories.filter(c => c.section === s.key);
                 return (
                     <Link key={s.key} to={`/boutique/${s.key}`} className={`shop-nav-item ${s === section ? "active" : ""}`}
@@ -263,7 +261,7 @@ export default function ShopPage() {
     // un groupe de rayons en cartes, sur l'accueil
     const shelf = (of: ShopTab) => (
         <div className={`shop-shelf ${of}`}>
-            {sections.filter(s => s.tab === of).map(s => {
+            {SECTIONS.filter(s => s.tab === of).map(s => {
                 const cats = categories.filter(c => c.section === s.key);
                 return (
                     <Link key={s.key} to={`/boutique/${s.key}`} className="shop-shelf-card">

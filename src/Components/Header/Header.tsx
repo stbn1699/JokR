@@ -56,14 +56,13 @@ import {formatCredits, fullCredits} from "../../Services/credits.ts";
 import {SOCIAL_READ_EVENT, socialService} from "../../Services/social.service.ts";
 import {ADVENT_OPENED_EVENT, ADVENT_PATH, adventPending, adventService} from "../../Services/advent.service.ts";
 
-// Catégories de jeux (au centre du header) ; `match` dit si une adresse appartient à l'onglet ;
-// `admin` : onglet en test, visible des administrateurs seulement
+// Catégories de jeux (au centre du header) ; `match` dit si une adresse appartient à l'onglet
 // Les défis du jour (/defi) font partie des puzzles
 const TABS = [
     {label: "Puzzle", to: "/", match: (path: string) => path === "/" || path.startsWith("/playgame") || path.startsWith("/defi")},
     {label: "Hasard", to: "/hasard", match: (path: string) => path.startsWith("/hasard")},
     {label: "Quizz", to: "/quizz", match: (path: string) => path.startsWith("/quizz")},
-    {label: "Multijoueur", to: "/multijoueur", match: (path: string) => path.startsWith("/multijoueur"), admin: true},
+    {label: "Multijoueur", to: "/multijoueur", match: (path: string) => path.startsWith("/multijoueur")},
     {label: "Social", to: "/social", match: (path: string) => path.startsWith("/social")},
 ];
 
@@ -219,8 +218,8 @@ export default function Header() {
     const xpPercent = Math.min(100, (xp / xpNextLevel) * 100);
 
     const season = currentSeason();
-    // catégories visibles (Multijoueur : administrateurs), avec leur point orange
-    const tabs = TABS.filter(tab => !tab.admin || auth.isAdmin).map(tab => ({
+    // catégories, avec leur point orange
+    const tabs = TABS.map(tab => ({
         label: tab.label,
         to: tab.to,
         active: tab.match(pathname),

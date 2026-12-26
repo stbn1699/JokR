@@ -11,8 +11,8 @@ import {isBotLevel} from "../utils/bots/levels.js";
 import {cleanCode, cleanName, createRooms, type Identity, isRoomGame, NAME_MAX, NAME_MIN, RoomError} from "../services/rooms.js";
 
 /*
- * Onglet Multijoueur : salons à code (voir services/rooms.ts). En test (beta de la version 6) : réservé aux
- * administrateurs connectés ; le code des invités reste en place pour l'ouverture à tous.
+ * Onglet Multijoueur : salons à code (voir services/rooms.ts), ouverts à tous, invités compris (sans compte, juste un
+ * pseudo). Seules les routes /multi/admin sont réservées aux administrateurs.
  * Le jeton du joueur dans un salon passe dans l'en-tête `X-Room-Token`.
  * - POST /multi/rooms { game, name? } : nouveau salon, jeu présélectionné ({ code, token }) ; `name` : pseudo d'un invité
  * - POST /multi/rooms/:code/join { name? } : entrer dans le salon ({ token })
@@ -80,9 +80,6 @@ function fail(res: Response, err: unknown) {
     if (!(err instanceof RoomError)) throw err;
     res.status(err.status).json({status: "error", message: err.message});
 }
-
-// beta : administrateurs seulement (toutes les routes, celles de /admin comprises)
-router.use(requireAuth, requireAdmin(db));
 
 router.post("/rooms", createLimiter, asyncHandler(async (req, res) => {
     try {

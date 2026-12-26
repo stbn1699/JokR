@@ -75,6 +75,9 @@ export default function PrivacyPage() {
                                 statistiques.</li>
                             <li>Sans compte, les parties sont enregistrées de façon anonyme, sans rien qui permette de te
                                 reconnaître.</li>
+                            <li>Dans un salon multijoueur, ton pseudo (celui de ton compte, ou celui que tu choisis sans compte) est
+                                visible de ceux qui ont le lien. Le salon et ses parties ne sont pas enregistrés : ils
+                                disparaissent à sa fermeture.</li>
                         </ul>
                         <h3>Le social</h3>
                         <ul>

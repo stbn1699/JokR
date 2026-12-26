@@ -62,8 +62,8 @@ export default function CustomizePage() {
         return () => controller.abort();
     }, [auth.isLoggedIn]);
 
-    // les dés du Yams : seulement pour qui en a gagné (passe de saison) ; le morpion et le quatre en ligne : comme le multijoueur, en test
-    const rubrics = RUBRICS.filter(r => r.kind === "dice" ? DICE_SKINS.some(s => !s.free && owned.includes(s.id)) : (r.kind !== "marks" && r.kind !== "discs") || auth.isAdmin);
+    // les dés du Yams : seulement pour qui en a gagné (passe de saison)
+    const rubrics = RUBRICS.filter(r => r.kind !== "dice" || DICE_SKINS.some(s => !s.free && owned.includes(s.id)));
     const rubric = rubrics.find(r => r.key === search.get("rubrique")) ?? rubrics[0]!;
     const categories = buildCategories(imageSets, balls, chipSets);
     const loading = !imageSets || !balls || !chipSets;

@@ -5,7 +5,6 @@ import {pool} from "../db/pool.js";
 import {createDb} from "../db/kysely.js";
 import {asyncHandler} from "../AsyncRouteHandlerMiddleware.js";
 import {requireAuth, type AuthLocals} from "../middleware/auth.js";
-import {isAdmin} from "../middleware/admin.js";
 import {ShopRepository} from "../repository/Shop.repository.js";
 import {patternBackground, shopItem, SHOP_ITEMS, tierBackgroundLevel} from "../utils/shop.js";
 import {DEFAULT_BALL, plinkoBall, plinkoBallSets} from "../utils/plinkoBalls.js";
@@ -38,9 +37,6 @@ import {SEASON_ITEMS} from "../utils/seasons.js";
 const router = Router();
 const db = createDb(pool);
 const shop = new ShopRepository(db);
-
-// Styles des jeux du multijoueur : en vente pour les administrateurs seulement, comme l'onglet Multijoueur (en test)
-const betaRefused = async (kind: string, userId: string) => isStyleKind(kind) && !await isAdmin(db, userId);
 
 router.use(requireAuth);
 
@@ -112,7 +108,6 @@ router.post("/buy", asyncHandler(async (req: Request, res: Response<unknown, Aut
     }
     if (res.locals.ghost) return void res.status(409).json({status: "error", message: "Mode admin : tout est déjà débloqué"});
     const userId = res.locals.userId!;
-    if (await betaRefused(item.kind, userId)) return void res.status(404).json({status: "error", message: "Cet objet n'existe pas"});
     // remise sur les cosmétiques seulement
     const price = item.kind === "upgrade" ? item.price : discountedPrice(item.price, await shop.upgradeLevels(userId));
     const result = await shop.buy(userId, {...item, price});

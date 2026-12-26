@@ -101,9 +101,9 @@ const STATIC_PAGES: Record<string, PageMeta> = {
         index: false,
     },
     "/multijoueur": {
-        title: "Multijoueur – JokR",
-        description: "Crée une partie et invite tes amis à jouer avec toi.",
-        index: false,
+        title: "Jeux multijoueur gratuits entre amis – JokR",
+        description: "Billard, Yams, Quatre en ligne, morpion, Chromo : crée un salon, envoie le lien et joue en direct avec tes amis, sans compte.",
+        index: true,
     },
     "/login": {title: "Connexion – JokR", description: HOME.description, index: false},
     "/register": {title: "Créer un compte – JokR", description: HOME.description, index: false},
