@@ -9,9 +9,9 @@ import {api} from "../api/api.ts";
 export type RoomGameCode = "morpion" | "ultime" | "quatre" | "yams" | "chromo" | "billard";
 
 // bot : niveau du robot (1 à 5), null pour un humain
-// dice, cue : dés (Yams) et queue (billard) de la boutique, null : les classiques
+// dice : dés (Yams) de la boutique, null : les classiques
 export type RoomMember = {
-    id: string; name: string; avatar: string | null; account: boolean; online: boolean; seat: number | null; bot: number | null; dice: string | null; cue: string | null;
+    id: string; name: string; avatar: string | null; account: boolean; online: boolean; seat: number | null; bot: number | null; dice: string | null;
 };
 
 // Dernière partie finie : classement (du premier au dernier, ex æquo possibles), membres présents à la fin, plateau final

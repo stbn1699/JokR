@@ -132,6 +132,21 @@ describe("billard : jeu de la 9 et à la suite", () => {
     });
 });
 
+describe("billard : départ", () => {
+    const racks = ["triangle", "eparpillees", "camps", "ligne", "cercle"] as const;
+    const cases: Partial<BillardRules>[] = [{variant: "neuf"}, ...racks.flatMap(rack => (["huit", "suite"] as const).flatMap(variant =>
+        (["15", "7"] as const).map(balls => ({rack, variant, balls}))))];
+    it.each(cases)("aucune bille n'en chevauche une autre : %o", settings => {
+        for (let seed = 1; seed < 20; seed++) {
+            const s = billardStart(seed, seeded(seed), rules(settings));
+            const placed = s.balls.flatMap(b => b ? [b] : []);
+            expect(placed).toHaveLength(ballsInPlay(rules(settings)).length + 1);
+            placed.forEach((a, i) => placed.slice(i + 1).forEach(b => expect(Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2)).toBeGreaterThanOrEqual(2 * BALL_R)));
+            for (const p of placed) expect(p.x >= BALL_R && p.x <= TABLE_W - BALL_R && p.y >= BALL_R && p.y <= TABLE_H - BALL_R).toBe(true);
+        }
+    });
+});
+
 describe("billard : parties de robots", () => {
     const cases: Partial<BillardRules>[] = [
         {variant: "neuf"}, {variant: "suite", balls: "7", rack: "ligne", foul: "deux"},

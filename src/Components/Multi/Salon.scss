@@ -45,7 +45,9 @@ html.in-salon {
 	color      : $ink;
 
 	// seules les parties de Yams et de billard s'élargissent : le salon d'attente garde la même largeur pour tous les jeux
-	&.phase-playing:is(.game-yams, .game-billard) { width : min(92rem, 100%); }
+	&.phase-playing.game-yams { width : min(92rem, 100%); }
+
+	&.phase-playing.game-billard { width : min(114rem, 100%); }
 
 	&.phase-lobby { width : min(76rem, 100%); }
 

@@ -21,25 +21,21 @@ import {useChipSets, useMyChipSet} from "../../Services/chipSets.ts";
 import {useImageBackgrounds} from "../../Services/imageBackgrounds.ts";
 import {useMyVictoryEffect} from "../../Services/victoryEffects.ts";
 import {useMyStyles} from "../../Services/gameStyles.ts";
+import {DICE_SKINS} from "../../Services/diceSkins.ts";
+import {SEASON_PATH} from "../../Services/season.service.ts";
 import {buildCategories, equip, isWide, type Item, type Kind, type SectionKey, STYLE_OF} from "../Shop/shopItems.tsx";
 import {Previews} from "../Shop/ShopPreviews.tsx";
 import Loader from "../Loader/Loader.tsx";
 
-type RubricKey = "fond" | "bille" | "jetons" | "victoire" | "des" | "tapis-yams" | "tapis-billard" | "billes-billard" | "queue";
+type RubricKey = "fond" | "bille" | "jetons" | "victoire" | "des";
 type Rubric = { key: RubricKey; name: string; section: SectionKey; kind: Kind; shop: string; more: string };
-// Rubriques des styles des jeux du multijoueur : réservées aux administrateurs pour l'instant (en test)
-const isBeta = (r: { kind: Kind }) => STYLE_OF[r.kind] !== undefined;
 
 const RUBRICS: Rubric[] = [
     {key: "fond", name: "Fond du site", section: "fonds", kind: "background", shop: "/boutique/fonds", more: "Plus de fonds"},
     {key: "bille", name: "Bille de Plinko", section: "plinko", kind: "ball", shop: "/boutique/plinko", more: "Plus de billes"},
     {key: "jetons", name: "Jetons", section: "jetons", kind: "chips", shop: "/boutique/jetons", more: "Plus de jetons"},
     {key: "victoire", name: "Effet de victoire", section: "victoire", kind: "victory", shop: "/boutique/victoire", more: "Plus d'effets"},
-    {key: "des", name: "Dés du Yams", section: "des", kind: "dice", shop: "/boutique/des", more: "Plus de dés"},
-    {key: "tapis-yams", name: "Tapis du Yams", section: "tapis-yams", kind: "yams-felt", shop: "/boutique/tapis-yams", more: "Plus de tapis"},
-    {key: "tapis-billard", name: "Tapis de billard", section: "tapis-billard", kind: "pool-table", shop: "/boutique/tapis-billard", more: "Plus de tapis"},
-    {key: "billes-billard", name: "Billes de billard", section: "billes-billard", kind: "pool-balls", shop: "/boutique/billes-billard", more: "Plus de billes"},
-    {key: "queue", name: "Queue de billard", section: "queues", kind: "pool-cue", shop: "/boutique/queues", more: "Plus de queues"},
+    {key: "des", name: "Dés du Yams", section: "des", kind: "dice", shop: SEASON_PATH, more: "Voir le passe"},
 ];
 
 export default function CustomizePage() {
@@ -64,7 +60,8 @@ export default function CustomizePage() {
         return () => controller.abort();
     }, [auth.isLoggedIn]);
 
-    const rubrics = RUBRICS.filter(r => auth.isAdmin || !isBeta(r));
+    // les dés du Yams : seulement pour qui en a gagné (passe de saison)
+    const rubrics = RUBRICS.filter(r => r.kind !== "dice" || DICE_SKINS.some(s => !s.free && owned.includes(s.id)));
     const rubric = rubrics.find(r => r.key === search.get("rubrique")) ?? rubrics[0]!;
     const categories = buildCategories(imageSets, balls, chipSets);
     const loading = !imageSets || !balls || !chipSets;

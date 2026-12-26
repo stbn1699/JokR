@@ -1764,38 +1764,3 @@ $below-header : 6rem;
 	gap            : 0.9rem;
 	container-type : inline-size;
 }
-
-// tapis du Yams : le cadre, le feutre, un dé au milieu (couleurs : feltVars, Services/yamsFelts.ts)
-.shop-felt-thumb {
-	box-sizing : border-box;
-	padding    : 10%;
-	background : var(--rail-bg);
-
-	.shop-felt-thumb-felt {
-		display         : flex;
-		align-items     : center;
-		justify-content : center;
-		width           : 100%;
-		height          : 100%;
-		border-radius   : 8%;
-		background      : var(--felt);
-		box-shadow      : inset 0 0.2rem 0.6rem rgba(0, 0, 0, 0.55);
-		container-type  : size;
-
-		.die3d { --die : 42cqmin; }
-	}
-}
-
-// billard : vignettes et aperçus dessinés (voir PoolArt.tsx)
-.shop-pool-thumb {
-	display : block;
-	width   : 100%;
-	height  : 100%;
-}
-
-.shop-pool-preview {
-	display       : block;
-	width         : 100%;
-	aspect-ratio  : 1.85;
-	border-radius : 0.8rem;
-}

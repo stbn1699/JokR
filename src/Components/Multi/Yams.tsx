@@ -11,8 +11,7 @@ import {
 } from "../../../backend/src/utils/yams.ts";
 import type {RoomView} from "../../Services/multi.service.ts";
 import {diceSkin} from "../../Services/diceSkins.ts";
-import {useMyStyle} from "../../Services/gameStyles.ts";
-import {feltVars, yamsFelt} from "../../Services/yamsFelts.ts";
+import {feltVars, YAMS_FELT} from "../../Services/yamsFelts.ts";
 
 // la 3D (three.js) n'est chargée qu'en ouvrant un Yams
 const DiceTable3D = lazy(() => import("../Dice/DiceTable3D.tsx"));
@@ -101,7 +100,7 @@ export default function YamsBoard({state, onPlay, small = false, players, you, r
     const open = state.over ? [] : yamsOpen(state, state.turn);
     const skin = diceSkin(room?.members.find(m => m.id === room.seats[state.turn])?.dice);
     // mon tapis (chacun voit le sien)
-    const felt = yamsFelt(useMyStyle("yams-felt"));
+    const felt = YAMS_FELT;
     const phone = usePhone() && !small;
     // la feuille ouverte appartient à un tour (`turnKey`) : une case inscrite, le tour passe et elle se referme
     const turnKey = `${state.turn}:${state.last?.seat ?? ""}:${state.last?.category ?? ""}`;

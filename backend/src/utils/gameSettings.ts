@@ -133,7 +133,7 @@ export const GAME_SETTINGS = {
         {key: "rack", label: "Disposition", when: {variant: ["huit", "suite"]}, options: [
             {value: "triangle", label: "Groupées", hint: "En triangle, comme d'habitude"},
             {value: "eparpillees", label: "Éparpillées", hint: "Au hasard sur la table"},
-            {value: "camps", label: "Deux camps", hint: "Les rouges d'un côté, les jaunes de l'autre"},
+            {value: "camps", label: "Deux camps", hint: "Un groupe de chaque côté, la bille du milieu entre les deux"},
             {value: "ligne", label: "En ligne", hint: "Au milieu, dans la longueur"},
             {value: "cercle", label: "En cercle", hint: "Autour de la bille du milieu"},
         ]},

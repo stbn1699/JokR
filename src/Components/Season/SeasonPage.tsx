@@ -50,7 +50,7 @@ const KIND_INFO: Record<(typeof SEASON_ITEMS)[SeasonItemId]["kind"], { what: str
     "pattern": {what: "Motif de fond", shop: "/boutique/fonds/motifs"},
     "pattern-color": {what: "Couleur de motif", shop: "/boutique/fonds/motifs"},
     "victory-effect": {what: "Effet de victoire", shop: "/boutique/victoire"},
-    "dice-skin": {what: "Dés du Yams", shop: "/boutique/des"},
+    "dice-skin": {what: "Dés du Yams", shop: "/personnaliser?rubrique=des"},
     "plinko-ball": {what: "Bille de Plinko", shop: "/boutique/plinko/hiver"},
     "chip-set": {what: "Jetons du casino", shop: "/boutique/jetons"},
 };

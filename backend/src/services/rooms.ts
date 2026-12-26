@@ -10,7 +10,6 @@ import {
 import {BOTS} from "../utils/bots/index.js";
 import {BOT_NAMES} from "../utils/bots/levels.js";
 import {yamsPlay, yamsRanks, yamsRules, yamsSeatTotal, yamsStart, type YamsState} from "../utils/yams.js";
-import {styleIds} from "../utils/gameStyles.js";
 import {SHAKE_MS, throwDuration} from "../utils/yamsDice.js";
 import {cleanSettings, type Settings, type SettingsOf} from "../utils/gameSettings.js";
 import {simulateThrow} from "../utils/yamsThrow.js";
@@ -163,8 +162,8 @@ const MAX_MEMBERS = 12;
 export const NAME_MIN = 2;
 export const NAME_MAX = 16;
 
-// dice, cue : dés (Yams) et queue (billard) choisis dans la boutique, null ou absent : les classiques
-export type Identity = { userId: string; name: string; avatar: string | null; dice?: string | null; cue?: string | null } | { userId: null; name: string };
+// dice : dés (Yams) choisis par le joueur, null ou absent : les classiques
+export type Identity = { userId: string; name: string; avatar: string | null; dice?: string | null } | { userId: null; name: string };
 
 type Member = {
     id: string;
@@ -174,7 +173,6 @@ type Member = {
     avatar: string | null;
     // dés (Yams) et queue (billard) de la boutique, null : les classiques
     dice: string | null;
-    cue: string | null;
     lastSeen: number;
     online: boolean;
     // robot : son niveau (1 à 5) ; null pour un humain
@@ -231,7 +229,6 @@ type Room = {
 export type RoomMemberView = {
     id: string; name: string; avatar: string | null; account: boolean; online: boolean; seat: number | null;
     dice: string | null;
-    cue: string | null;
     // robot : son niveau (1 à 5)
     bot: number | null;
 };
@@ -417,7 +414,7 @@ export function createRooms(now: () => number = Date.now, schedule: Schedule = d
         const member: Member = {
             id: randomUUID(), token: randomBytes(24).toString("base64url"), name: identity.name,
             userId: identity.userId, avatar: identity.userId ? identity.avatar : null,
-            dice: identity.userId ? identity.dice ?? null : null, cue: identity.userId ? identity.cue ?? null : null,
+            dice: identity.userId ? identity.dice ?? null : null,
             lastSeen: now(), online: true, bot,
         };
         room.members.push(member);
@@ -436,7 +433,7 @@ export function createRooms(now: () => number = Date.now, schedule: Schedule = d
             code: room.code, game: room.game, phase: room.phase, capacity: ROOM_GAMES[room.game].maxSeats,
             minPlayers: ROOM_GAMES[room.game].minSeats, version: room.version, you: member?.id ?? null, hostId: room.hostId,
             members: room.members.map(m => ({
-                id: m.id, name: m.name, avatar: m.avatar, account: m.userId !== null, online: m.online, dice: m.dice, cue: m.cue,
+                id: m.id, name: m.name, avatar: m.avatar, account: m.userId !== null, online: m.online, dice: m.dice,
                 seat: room.seats.includes(m.id) ? room.seats.indexOf(m.id) : null, bot: m.bot,
             })),
             seats: room.seats, state: seen(room, room.game, room.state, member), round: room.round, scores: room.scores, draws: room.draws,
@@ -548,9 +545,8 @@ export function createRooms(now: () => number = Date.now, schedule: Schedule = d
             if (known) {
                 known.lastSeen = now();
                 // dés ou queue changés dans la boutique depuis : pris en revenant
-                if (identity.userId && ((identity.dice ?? null) !== known.dice || (identity.cue ?? null) !== known.cue)) {
+                if (identity.userId && (identity.dice ?? null) !== known.dice) {
                     known.dice = identity.dice ?? null;
-                    known.cue = identity.cue ?? null;
                     touch(room);
                 }
                 return {token: known.token};
@@ -684,10 +680,6 @@ export function createRooms(now: () => number = Date.now, schedule: Schedule = d
             const bot = addMember(room, {userId: null, name}, level);
             // icône de profil : graine a-z0-9 tirée du nom
             bot.avatar = `robot${name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "")}`;
-            // des dés et une queue de la boutique, tirés au hasard
-            const pick = (ids: string[]) => ids[randomInt(ids.length)]!;
-            bot.dice = pick(styleIds("dice-skin"));
-            bot.cue = pick(styleIds("pool-cue"));
             fillSeats(room);
             touch(room);
         },

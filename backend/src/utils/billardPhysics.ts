@@ -1,7 +1,8 @@
 /*
  * Physique du billard (onglet Multijoueur), partagée par le serveur et le navigateur.
- * - Table vue de dessus, aux mesures officielles (WPA, table de 9 pieds) à l'échelle 1 unité = 1/2 pouce : la surface
- *   de jeu va de (0, 0) à (TABLE_W, TABLE_H) = 100 × 50 pouces, du nez d'une bande à l'autre ; billes de 2 1/4 pouces.
+ * - Table vue de dessus, aux mesures officielles d'une table de bar (7 pieds, surface de jeu de 78 × 39 pouces, du nez
+ *   d'une bande à l'autre), ramenée à (0, 0) → (TABLE_W, TABLE_H) : 1 pouce = INCH unités. Les billes (2 1/4 pouces) et
+ *   les poches ont la même taille que sur une table de tournoi de 9 pieds, donc elles paraissent plus grosses.
  *   6 poches : 4 coins et 2 au milieu des grands côtés. Chaque poche a son entrée entre les nez des bandes (coin
  *   4 1/2 pouces, milieu 5 pouces) et ses mâchoires en biais (coin 142°, milieu 104°) ; les billes rebondissent sur
  *   les bandes et sur les mâchoires, et tombent quand leur centre passe au-dessus du trou.
@@ -21,7 +22,9 @@
 
 export const TABLE_W = 200;
 export const TABLE_H = 100;
-export const BALL_R = 2.25;
+// un pouce, en unités de table
+export const INCH = TABLE_W / 78;
+export const BALL_R = 1.125 * INCH;
 // vitesse d'un coup à pleine puissance (unités par seconde)
 export const MAX_SPEED = 700;
 // ralentissement sur le tapis (unités par seconde²)
@@ -43,28 +46,34 @@ const SPIN_SIDE = 0.25;
 const MAX_STEPS = 30 * 480;
 
 export type Pos = { x: number; y: number };
-// Billes par numéro : 0 la blanche, 1 à 7 les rouges, 8 la noire, 9 à 15 les jaunes ; null : tombée
+// Billes par numéro : 0 la blanche, 1 à 7 un groupe (rouges, ou pleines), 8 la noire, 9 à 15 l'autre (jaunes, ou
+// rayées) ; null : tombée
 export type Balls = (Pos | null)[];
 
 export type Pocket = Pos & { r: number };
 
 // Bandes : 2 pouces de large (du nez au bois)
-export const CUSHION_W = 4;
+export const CUSHION_W = 2 * INCH;
 // Entrée des poches : au coin, le nez de chaque bande s'arrête à CORNER_MOUTH du coin (4 1/2 pouces d'un nez à
 // l'autre, en travers du coin) ; au milieu, à SIDE_MOUTH de part et d'autre (5 pouces en tout)
-export const CORNER_MOUTH = 6.364;
-export const SIDE_MOUTH = 5;
-// Mâchoires : sur la largeur de la bande, la face recule vers la poche de tant (coin : 142°, soit 4 / tan 38° ; milieu :
-// 104°, soit 4 / tan 76°)
-export const CORNER_JAW = 5.12;
-export const SIDE_JAW = 1;
+export const CORNER_MOUTH = 3.182 * INCH;
+export const SIDE_MOUTH = 2.5 * INCH;
+// Mâchoires : sur la largeur de la bande, la face recule vers la poche de tant (coin : 142°, soit 2 / tan 38° ; milieu :
+// 104°, soit 2 / tan 76°, en pouces)
+export const CORNER_JAW = 2.56 * INCH;
+export const SIDE_JAW = 0.5 * INCH;
 
 // Poches : le trou (la bille tombe quand son centre passe au-dessus). Au coin, il prend le fond des mâchoires et son
 // bord affleure 1 pouce derrière l'entrée ; au milieu, presque au ras de l'entrée.
-export const POCKETS: Pocket[] = [
-    {x: -0.9, y: -0.9, r: 3.77}, {x: TABLE_W / 2, y: -4.9, r: 4.5}, {x: TABLE_W + 0.9, y: -0.9, r: 3.77},
-    {x: -0.9, y: TABLE_H + 0.9, r: 3.77}, {x: TABLE_W / 2, y: TABLE_H + 4.9, r: 4.5}, {x: TABLE_W + 0.9, y: TABLE_H + 0.9, r: 3.77},
-];
+const CORNER_OUT = 0.45 * INCH, CORNER_R = 1.885 * INCH, SIDE_OUT = 2.45 * INCH, SIDE_R = 2.25 * INCH;
+export const POCKETS: Pocket[] = [-1, 1].flatMap(row => {
+    const edge = row < 0 ? 0 : TABLE_H;
+    return [
+        {x: -CORNER_OUT, y: edge + row * CORNER_OUT, r: CORNER_R},
+        {x: TABLE_W / 2, y: edge + row * SIDE_OUT, r: SIDE_R},
+        {x: TABLE_W + CORNER_OUT, y: edge + row * CORNER_OUT, r: CORNER_R},
+    ];
+});
 
 // Segments que les billes ne traversent pas : le nez des bandes et les faces des mâchoires [ax, ay, bx, by]
 type Segment = [number, number, number, number];

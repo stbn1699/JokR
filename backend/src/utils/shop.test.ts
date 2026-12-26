@@ -8,16 +8,10 @@ describe("shop", () => {
         expect(gradients.every(i => i.kind === "background" && i.price === 15)).toBe(true);
     });
 
-    it("vend les dés du Yams à 40 crédits, les classiques offerts", () => {
-        expect(shopItem("dice-ebene")).toEqual({id: "dice-ebene", kind: "dice-skin", price: 40});
-        expect(shopItem("dice-classique")).toBeUndefined();
-        expect(Object.values(SHOP_ITEMS).filter(i => i.kind === "dice-skin")).toHaveLength(11);
-        expect(shopItem("yams-tapis-casino")).toEqual({id: "yams-tapis-casino", kind: "yams-felt", price: 50});
-        expect(shopItem("billard-tapis-noir")).toEqual({id: "billard-tapis-noir", kind: "pool-table", price: 60});
-        expect(shopItem("billard-billes-neon")).toEqual({id: "billard-billes-neon", kind: "pool-balls", price: 50});
-        expect(shopItem("billard-queue-or")).toEqual({id: "billard-queue-or", kind: "pool-cue", price: 40});
-        // les classiques sont offerts : pas en vente
-        expect(shopItem("billard-queue-classique")).toBeUndefined();
+    it("ne vend plus les styles du Yams ni du billard", () => {
+        for (const id of ["dice-ebene", "dice-classique", "yams-tapis-casino", "billard-queue-or"]) expect(shopItem(id)).toBeUndefined();
+        // les dés du passe de saison se gagnent toujours
+        expect(shopItem("dice-hiver")).toMatchObject({kind: "dice-skin", price: 0, event: "season"});
     });
 
     it("ne reconnaît que les objets du catalogue", () => {

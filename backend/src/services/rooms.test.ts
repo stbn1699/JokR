@@ -136,15 +136,13 @@ describe("salons", () => {
 
     it("montre les dés de la boutique de chaque joueur (Yams), repris en revenant dans le salon", () => {
         const rooms = createRooms();
-        const {code, token: a} = rooms.create("yams", {userId: "u1", name: "Alice", avatar: null, dice: "dice-or", cue: "billard-queue-or"});
+        const {code, token: a} = rooms.create("yams", {userId: "u1", name: "Alice", avatar: null, dice: "dice-or"});
         rooms.join(code, guest("Bob"), null);
         rooms.addBot(code, a, 2);
         const [alice, bob, bot] = rooms.view(code, a).members;
         expect(alice!.dice).toBe("dice-or");
         expect(bob!.dice).toBeNull();
-        expect(bot!.dice).toMatch(/^dice-[a-z]+$/);
-        expect(alice!.cue).toBe("billard-queue-or");
-        expect(bot!.cue).toMatch(/^billard-queue-[a-z]+$/);
+        expect(bot!.dice).toBeNull();
         // Alice a changé de dés dans la boutique : pris quand elle revient
         rooms.join(code, {userId: "u1", name: "Alice", avatar: null, dice: "dice-jade"}, a);
         expect(rooms.view(code, a).members[0]!.dice).toBe("dice-jade");

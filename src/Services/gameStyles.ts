@@ -3,9 +3,8 @@ import {shopService} from "./shop.service.ts";
 import {defaultStyleId, type StyleKind, STYLE_KINDS} from "../../backend/src/utils/gameStyles.ts";
 
 /*
- * Styles des jeux choisis par le joueur (dés et tapis du Yams, tapis, billes et queue du billard) : lus avec le reste
- * de la boutique (GET /shop), une fois, et partagés dans tout le site. Catalogues : diceSkins.ts, yamsFelts.ts,
- * poolStyles.ts ; identifiants et prix : backend/src/utils/gameStyles.ts.
+ * Styles des jeux choisis par le joueur (dés du Yams) : lus avec le reste de la boutique (GET /shop), une fois, et
+ * partagés dans tout le site. Catalogue : diceSkins.ts ; identifiants : backend/src/utils/gameStyles.ts.
  */
 
 export type {StyleKind} from "../../backend/src/utils/gameStyles.ts";

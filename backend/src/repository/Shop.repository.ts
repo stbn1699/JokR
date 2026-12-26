@@ -11,7 +11,7 @@ export type BuyResult = { ok: true; credits: number } | { ok: false; reason: "ow
  */
 // colonne de users de chaque style de jeu
 export const STYLE_COLUMNS = {
-    "dice-skin": "dice_skin", "yams-felt": "yams_felt", "pool-table": "pool_table", "pool-balls": "pool_balls", "pool-cue": "pool_cue",
+    "dice-skin": "dice_skin",
 } as const satisfies Record<StyleKind, string>;
 export const STYLE_COLUMN_LIST = Object.values(STYLE_COLUMNS);
 

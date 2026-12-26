@@ -51,7 +51,7 @@ async function identity(req: Request): Promise<Identity> {
     const userId = peekUserId(req);
     if (userId) {
         const user = await users.findByUuid(userId);
-        if (user) return {userId, name: user.username, avatar: user.avatar, dice: user.dice_skin ?? null, cue: user.pool_cue ?? null};
+        if (user) return {userId, name: user.username, avatar: user.avatar, dice: user.dice_skin ?? null};
     }
     const name = cleanName((req.body as { name?: unknown } | undefined)?.name);
     if (!name) throw new RoomError(`Choisis un pseudo de ${NAME_MIN} à ${NAME_MAX} caractères (lettres, chiffres, espaces)`);

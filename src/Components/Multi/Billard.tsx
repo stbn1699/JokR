@@ -1,7 +1,7 @@
 import {loadBillardSamples} from "../../Services/billardSamples.ts";
 import {sound} from "../../Services/sound.ts";
 import {
-    type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore,
+    type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore,
 } from "react";
 import {createPortal} from "react-dom";
 import {
@@ -14,10 +14,9 @@ import {
 import type {RoomView} from "../../Services/multi.service.ts";
 import Avatar from "../Avatar/Avatar.tsx";
 import {shotSounds} from "./billardSounds.ts";
-import {IDENTITY, type Orientation, paintBall, roll} from "./billardBalls.ts";
+import {facing, IDENTITY, type Orientation, paintBall, roll, settle} from "./billardBalls.ts";
 import {type CueView, drawBall, drawCue, drawShadow, RAIL, tableImage, tableTransform, VIEW_H, VIEW_W} from "./billardDraw.ts";
-import {useMyStyles} from "../../Services/gameStyles.ts";
-import {type PoolBalls, poolBalls, type PoolCue, poolCue, type PoolTable, poolTable} from "../../Services/poolStyles.ts";
+import {ballColor, CUE_LOOK} from "./billardLook.ts";
 
 /**
  * Table de billard d'un salon (jeu de la 8, de la 9 ou à la suite), dessinée dans un canvas.
@@ -39,7 +38,6 @@ import {type PoolBalls, poolBalls, type PoolCue, poolCue, type PoolTable, poolTa
  *   sur une grande blanche (haut : coulé, bas : rétro, côtés : latéral). La queue se décale du côté de l'effet.
  * - Écran étroit (téléphone en portrait) : la table est debout. La queue est dessinée sur un calque fixe par-dessus la
  *   fenêtre, pour dépasser de la table comme une vraie.
- * - Styles de la boutique : chacun voit son tapis et ses billes ; la queue est celle du joueur qui tire.
  * - `small` : plateau final de l'écran de résultat (immobile). `onSettled` : la partie est finie et la table posée.
  */
 
@@ -107,7 +105,7 @@ const EIGHT_LOST: Record<BillardState["rules"]["eight"], string> = {
 };
 // poche annoncée : on la choisit en touchant à moins de cette distance de son centre ; rayon du cercle
 const POCKET_TOUCH = 8;
-const POCKET_RING = 6;
+const POCKET_RING = 7.7;
 // aide de visée courte : longueur montrée depuis la blanche
 const SHORT_AIM = 24;
 
@@ -136,9 +134,8 @@ function defaultAngle(s: BillardState, cue: Pos | null): number {
     return aims[0] ? angleTo(cue, aims[0]) : 0;
 }
 
-// Visée courte : seulement le début de la ligne, sans la direction de la bille touchée
 // Visée (courte : seulement le début de la ligne) : la ligne jusqu'à la première bille, la bille fantôme, la direction de la bille touchée et celle de la blanche
-function drawAim(ctx: CanvasRenderingContext2D, balls: Balls, cue: Pos, angle: number, short: boolean) {
+function drawAim(ctx: CanvasRenderingContext2D, balls: Balls, cue: Pos, angle: number, short: boolean, numbered: boolean) {
     const dir = {x: Math.cos(angle), y: Math.sin(angle)};
     const hit = castRay(balls, cue, dir);
     const cut = short && hit.t > SHORT_AIM;
@@ -146,12 +143,23 @@ function drawAim(ctx: CanvasRenderingContext2D, balls: Balls, cue: Pos, angle: n
     const ghost = {x: cue.x + dir.x * t, y: cue.y + dir.y * t};
     ctx.save();
     ctx.lineCap = "round";
-    ctx.strokeStyle = "rgba(255,255,255,0.8)";
+    // la ligne : fine et claire, sur une ombre qui la détache du tapis ; elle s'arrête au bord de la bille fantôme
+    const from = {x: cue.x + dir.x * (BALL_R + 0.6), y: cue.y + dir.y * (BALL_R + 0.6)};
+    const stop = cut ? t : Math.max(BALL_R + 0.6, t - BALL_R);
+    const to = {x: cue.x + dir.x * stop, y: cue.y + dir.y * stop};
+    const line = (a: Pos, b: Pos, color: string, width: number) => {
+        for (const [style, w] of [["rgba(0,0,0,0.22)", width + 0.35], [color, width]] as const) {
+            ctx.strokeStyle = style;
+            ctx.lineWidth = w;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+        }
+    };
+    line(from, to, "rgba(255,255,255,0.85)", 0.28);
+    ctx.strokeStyle = "rgba(255,255,255,0.85)";
     ctx.lineWidth = 0.3;
-    ctx.beginPath();
-    ctx.moveTo(cue.x + dir.x * BALL_R, cue.y + dir.y * BALL_R);
-    ctx.lineTo(ghost.x, ghost.y);
-    ctx.stroke();
     if (!cut) {
         ctx.fillStyle = "rgba(255,255,255,0.12)";
         ctx.beginPath();
@@ -164,12 +172,18 @@ function drawAim(ctx: CanvasRenderingContext2D, balls: Balls, cue: Pos, angle: n
         const nx = (target.x - ghost.x) / (2 * BALL_R), ny = (target.y - ghost.y) / (2 * BALL_R);
         // part de l'élan donnée à la bille touchée : plus le coup est plein, plus la ligne est longue
         const full = Math.max(0, nx * dir.x + ny * dir.y);
-        ctx.strokeStyle = "rgba(255,255,255,0.9)";
-        ctx.lineWidth = 0.4;
+        // une flèche de la couleur de la bille (la noire : en blanc)
+        const color = ball === 8 ? "#ffffff" : ballColor(ball, numbered);
+        const reach = BALL_R + 6 + 22 * full;
+        const end = {x: target.x + nx * reach, y: target.y + ny * reach};
+        line({x: target.x + nx * (BALL_R + 0.5), y: target.y + ny * (BALL_R + 0.5)}, end, color, 0.5);
+        ctx.fillStyle = color;
         ctx.beginPath();
-        ctx.moveTo(target.x + nx * BALL_R, target.y + ny * BALL_R);
-        ctx.lineTo(target.x + nx * (BALL_R + 6 + 22 * full), target.y + ny * (BALL_R + 6 + 22 * full));
-        ctx.stroke();
+        ctx.moveTo(end.x + nx * 1.9, end.y + ny * 1.9);
+        ctx.lineTo(end.x - ny * 0.95, end.y + nx * 0.95);
+        ctx.lineTo(end.x + ny * 0.95, end.y - nx * 0.95);
+        ctx.closePath();
+        ctx.fill();
         // la blanche part à angle droit, du côté où elle allait : sa direction sans la part donnée à la bille touchée
         const rx = dir.x - full * nx, ry = dir.y - full * ny, rl = Math.sqrt(rx * rx + ry * ry) || 1;
         const tx = rx / rl, ty = ry / rl;
@@ -202,7 +216,7 @@ type Fall = { b: number; from: Pos; to: Pos; t: number };
 type Scene = {
     balls: Balls; falls: Fall[]; now: number; kitchen: boolean;
     // la queue, et la place du joueur qui la tient (son style)
-    cue: CueView | null; shooter: number;
+    cue: CueView | null;
     // visée (mon tour) ; blanche en main : anneau autour, et à moitié transparente si la place ne convient pas
     aim: { angle: number; short: boolean } | null; ring: boolean; badPlace: boolean;
     // billes numérotées ; bille à toucher en premier ; poches de la noire (choisie ou imposée, et si on choisit)
@@ -215,7 +229,7 @@ type Anim = { shots: number; last: BillardShot; before: BillardState; next: Bill
 const nearestPocket = (p: Pos) => POCKETS.reduce((best, q) => (q.x - p.x) ** 2 + (q.y - p.y) ** 2 < (best.x - p.x) ** 2 + (best.y - p.y) ** 2 ? q : best);
 
 // Bille de la barre des joueurs : la même bille en 3D, de face
-function BallIcon({ball, set, numbered = false}: { ball: number; set: PoolBalls; numbered?: boolean }) {
+function BallIcon({ball, numbered = false}: { ball: number; numbered?: boolean }) {
     const ref = useRef<HTMLCanvasElement>(null);
     useEffect(() => {
         const el = ref.current;
@@ -223,15 +237,15 @@ function BallIcon({ball, set, numbered = false}: { ball: number; set: PoolBalls;
         const size = Math.max(12, Math.round(el.clientWidth * (window.devicePixelRatio || 1)));
         el.width = size;
         el.height = size;
-        paintBall(el, ball, IDENTITY, 0, set, numbered);
-    }, [ball, set, numbered]);
+        paintBall(el, ball, IDENTITY, 0, numbered);
+    }, [ball, numbered]);
     return <canvas ref={ref} className="billard-ball-icon" aria-hidden/>;
 }
 
 type Seat = { name: string; avatar: string | null; score: number | null; bot: boolean; away: boolean };
 
-function PlayerCard({seat, info, state, onTable, active, you, set}: {
-    seat: number; info: Seat; state: BillardState; onTable: (b: number) => boolean; active: boolean; you: boolean; set: PoolBalls;
+function PlayerCard({seat, info, state, onTable, active, you}: {
+    seat: number; info: Seat; state: BillardState; onTable: (b: number) => boolean; active: boolean; you: boolean;
 }) {
     const group = state.groups?.[seat] ?? null;
     const inPlay = ballsInPlay(state.rules);
@@ -258,15 +272,15 @@ function PlayerCard({seat, info, state, onTable, active, you, set}: {
                 <div className="billard-sockets" aria-label={label}>
                     {variant !== "huit" ? (
                         <>
-                            {active && next !== undefined && <span className="billard-socket eight"><BallIcon key={next} ball={next} set={set} numbered/></span>}
+                            {active && next !== undefined && <span className="billard-socket eight"><BallIcon key={next} ball={next} numbered/></span>}
                             <em>{variant === "suite" ? `${state.score[seat]} / ${need}` : active ? "à toucher" : ""}</em>
                         </>
                     ) : group ? (atEight ? (
                         <>
-                            <span className="billard-socket eight"><BallIcon ball={8} set={set}/></span>
+                            <span className="billard-socket eight"><BallIcon ball={8}/></span>
                             <em>à la noire</em>
                         </>
-                    ) : balls.map(b => <span key={b} className="billard-socket">{onTable(b) && <BallIcon ball={b} set={set}/>}</span>))
+                    ) : balls.map(b => <span key={b} className="billard-socket">{onTable(b) && <BallIcon ball={b}/>}</span>))
                         : <em>Table ouverte</em>}
                 </div>
             </div>
@@ -310,12 +324,6 @@ export default function BillardBoard({state, onPlay, small = false, players, you
         }
         return !on;
     });
-    // styles de la boutique : mon tapis et mes billes, la queue de chaque joueur (lus par le dessin, sans le relancer)
-    const myStyles = useMyStyles();
-    const tableStyle = poolTable(myStyles["pool-table"]);
-    const ballSet = poolBalls(myStyles["pool-balls"]);
-    const cues = useMemo(() => [0, 1].map(seat => poolCue(room?.members.find(m => m.id === room.seats[seat])?.cue)), [room]);
-    const looks = useRef<{ table: PoolTable; balls: PoolBalls; cues: PoolCue[] }>({table: tableStyle, balls: ballSet, cues});
 
     useEffect(() => {
         latest.current = state;
@@ -355,10 +363,9 @@ export default function BillardBoard({state, onPlay, small = false, players, you
         if (!el || !ctx || el.width === 0) return;
         const scale = el.width / (vertical ? VIEW_H : VIEW_W);
         const upright = vertical ? -Math.PI / 2 : 0;
-        const look = looks.current;
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, el.width, el.height);
-        ctx.drawImage(tableImage(el.width, el.height, vertical, scene.kitchen, look.table), 0, 0);
+        ctx.drawImage(tableImage(el.width, el.height, vertical, scene.kitchen), 0, 0);
         tableTransform(ctx, scale, vertical);
 
         // billes qui glissent dans une poche : elles rapetissent et s'éteignent
@@ -369,7 +376,7 @@ export default function BillardBoard({state, onPlay, small = false, players, you
             const at = {x: lerp(f.from.x, f.to.x, e), y: lerp(f.from.y, f.to.y, e)};
             ctx.save();
             ctx.globalAlpha = 1 - p * p;
-            drawBall(ctx, f.b, at, orient.current[f.b]!, scale, upright, look.balls, 1 - 0.45 * e, scene.numbered);
+            drawBall(ctx, f.b, at, orient.current[f.b]!, scale, upright, 1 - 0.45 * e, scene.numbered);
             ctx.fillStyle = `rgba(0,0,0,${0.6 * e})`;
             ctx.beginPath();
             ctx.arc(at.x, at.y, BALL_R * (1 - 0.45 * e), 0, Math.PI * 2);
@@ -380,7 +387,7 @@ export default function BillardBoard({state, onPlay, small = false, players, you
         scene.balls.forEach(p => p && drawShadow(ctx, p));
         scene.balls.forEach((p, b) => {
             if (!p || b === 0) return;
-            drawBall(ctx, b, p, orient.current[b]!, scale, upright, look.balls, 1, scene.numbered);
+            drawBall(ctx, b, p, orient.current[b]!, scale, upright, 1, scene.numbered);
             if (b === scene.next) {
                 ctx.strokeStyle = "#fbbf24";
                 ctx.lineWidth = 0.6;
@@ -393,7 +400,7 @@ export default function BillardBoard({state, onPlay, small = false, players, you
         if (white) {
             ctx.save();
             if (scene.badPlace) ctx.globalAlpha = 0.5;
-            drawBall(ctx, 0, white, orient.current[0]!, scale, upright, look.balls);
+            drawBall(ctx, 0, white, orient.current[0]!, scale, upright);
             ctx.restore();
             if (scene.ring) {
                 ctx.strokeStyle = "rgba(255,255,255,0.85)";
@@ -404,7 +411,7 @@ export default function BillardBoard({state, onPlay, small = false, players, you
                 ctx.stroke();
                 ctx.setLineDash([]);
             }
-            if (scene.aim) drawAim(ctx, scene.balls, white, scene.aim.angle, scene.aim.short);
+            if (scene.aim) drawAim(ctx, scene.balls, white, scene.aim.angle, scene.aim.short, scene.numbered);
         }
 
         // la queue, sur le calque fixe de la fenêtre
@@ -423,28 +430,24 @@ export default function BillardBoard({state, onPlay, small = false, players, you
         if (!scene.cue || scene.cue.alpha <= 0) return;
         const rect = el.getBoundingClientRect();
         tableTransform(lctx, rect.width / (vertical ? VIEW_H : VIEW_W) * ratio, vertical, rect.left * ratio, rect.top * ratio);
-        drawCue(lctx, scene.cue, look.cues[scene.shooter] ?? poolCue(null));
+        drawCue(lctx, scene.cue);
     }, [vertical]);
-
-    // Styles changés (lus, achetés, queue d'un joueur) : on redessine avec
-    useEffect(() => {
-        looks.current = {table: tableStyle, balls: ballSet, cues};
-        if (lastScene.current) paint(lastScene.current);
-    }, [tableStyle, ballSet, cues, paint]);
 
     // Table au repos (et ma visée)
     useEffect(() => {
         if (anim) return;
         const white = aimBalls[0];
+        // billes numérotées, au repos : le numéro bien lisible
+        if (numbered) orient.current = orient.current.map((m, b) => b === 0 ? m : facing(vertical));
         paint({
             balls: interactive ? aimBalls : display.balls, falls: [], now: 0, kitchen: display.kitchen,
             cue: interactive && white ? {at: white, angle, dist: BALL_R + CUE_GAP + power * CUE_PULL, alpha: 1, side: spin.x * CUE_SIDE} : null,
-            aim: interactive && lines && rules.aim !== "aucune" ? {angle, short: rules.aim === "courte"} : null, shooter: display.turn,
+            aim: interactive && lines && rules.aim !== "aucune" ? {angle, short: rules.aim === "courte"} : null,
             ring: interactive && display.ballInHand,
             numbered, next: numbered && display.winner === null ? lowest(display.balls) : null, pocket, choosing,
             badPlace: interactive && display.ballInHand && !!white && !canPlaceCue(display.balls, white, display.kitchen),
         });
-    }, [anim, aimBalls, angle, choosing, display, interactive, lines, numbered, paint, pocket, power, rules.aim, spin.x]);
+    }, [anim, aimBalls, angle, choosing, display, interactive, lines, numbered, paint, pocket, power, rules.aim, spin.x, vertical]);
 
     // Taille du canvas : la taille affichée, à la résolution de l'écran ; le calque suit défilement et fenêtre
     useEffect(() => {
@@ -504,7 +507,7 @@ export default function BillardBoard({state, onPlay, small = false, players, you
         let struck = false;
         let shown: Balls = last.from;
         let gone: number[] = [];
-        let t0 = -1;
+        let t0 = -1, previous = -1;
         let raf = 0;
 
         const cueAt = (t: number): CueView | null => {
@@ -524,7 +527,7 @@ export default function BillardBoard({state, onPlay, small = false, players, you
         };
 
         const tick = (now: number) => {
-            if (t0 < 0) t0 = now;
+            if (t0 < 0) t0 = previous = now;
             const t = now - t0;
             let balls: Balls;
             if (t < intro) {
@@ -553,9 +556,15 @@ export default function BillardBoard({state, onPlay, small = false, players, you
                     return a >= 1 ? q ?? null : p;
                 });
                 // rotation des billes qui roulent ; celles qui disparaissent glissent dans la poche
+                const turnBack = 1 - Math.exp(-(now - previous) / 90);
                 balls.forEach((p, b) => {
                     const q = shown[b];
-                    if (p && q) orient.current[b] = roll(orient.current[b]!, p.x - q.x, p.y - q.y);
+                    if (p && q) {
+                        const still = Math.abs(p.x - q.x) + Math.abs(p.y - q.y) < 1e-3;
+                        // arrêtée : une bille numérotée se tourne pour montrer son numéro
+                        orient.current[b] = !still ? roll(orient.current[b]!, p.x - q.x, p.y - q.y)
+                            : numbered && b !== 0 ? settle(orient.current[b]!, facing(vertical), turnBack) : orient.current[b]!;
+                    }
                     if (!p && q) {
                         falls.push({b, from: q, to: nearestPocket(q), t: now});
                         gone = [...gone, b];
@@ -564,7 +573,8 @@ export default function BillardBoard({state, onPlay, small = false, players, you
                 });
                 shown = balls;
             }
-            paint({balls, falls, now, kitchen: false, cue: cueAt(t), shooter: before.turn, aim: null, ring: false, badPlace: false,
+            previous = now;
+            paint({balls, falls, now, kitchen: false, cue: cueAt(t), aim: null, ring: false, badPlace: false,
                 numbered: before.rules.variant !== "huit", next: null, pocket: null, choosing: false});
             if (t < intro + rollMs + SHOT_OUTRO_MS) {
                 raf = requestAnimationFrame(tick);
@@ -747,7 +757,7 @@ export default function BillardBoard({state, onPlay, small = false, players, you
         <div className="billard">
             {createPortal(<canvas ref={cueLayer} className="billard-cue-layer" aria-hidden/>, document.body)}
             <div className="billard-hud">
-                <PlayerCard seat={0} info={seatInfo(0)} state={display} onTable={onTable} you={you === 0} set={ballSet}
+                <PlayerCard seat={0} info={seatInfo(0)} state={display} onTable={onTable} you={you === 0}
                             active={display.winner === null && (shooter ?? display.turn) === 0}/>
                 <div className="billard-status">
                     <p className={`billard-turn ${interactive ? "mine" : ""}`} aria-live="polite">{status}</p>
@@ -755,7 +765,7 @@ export default function BillardBoard({state, onPlay, small = false, players, you
                         {hint ?? (you < 0 ? "Tu regardes la partie" : watchers.length > 0 ? `${watchers.length} spectateur${watchers.length > 1 ? "s" : ""}` : "")}
                     </p>
                 </div>
-                <PlayerCard seat={1} info={seatInfo(1)} state={display} onTable={onTable} you={you === 1} set={ballSet}
+                <PlayerCard seat={1} info={seatInfo(1)} state={display} onTable={onTable} you={you === 1}
                             active={display.winner === null && (shooter ?? display.turn) === 1}/>
             </div>
             <div className={`billard-stage ${vertical ? "vertical" : ""}`}>
@@ -768,7 +778,7 @@ export default function BillardBoard({state, onPlay, small = false, players, you
                          setPower(0);
                      }} onKeyDown={onPowerKey}>
                     <div className="billard-power-fill" style={{height: `${power * 100}%`}}/>
-                    <div className="billard-power-cue" style={{transform: `translateY(${power * 80}%)`}}/>
+                    <div className="billard-power-cue" style={{...GAUGE_CUE, transform: `translateY(${power * 80}%)`}}/>
                     <span className="billard-power-value">{power > 0 ? Math.round(power * 100) : ""}</span>
                 </div>
                 <div className="billard-felt">
@@ -823,6 +833,12 @@ export default function BillardBoard({state, onPlay, small = false, players, you
         </div>
     );
 }
+
+// La queue de la jauge, aux couleurs de celle de la table
+const GAUGE_CUE = {
+    "--tip": CUE_LOOK.tip[1], "--ferrule": CUE_LOOK.ferrule[1], "--shaft": CUE_LOOK.shaft[1], "--joint": CUE_LOOK.joint[1], "--butt": CUE_LOOK.butt[1], "--ring": CUE_LOOK.inlay[1],
+    "--cap": CUE_LOOK.cap[0],
+} as CSSProperties;
 
 // Rappel quand on joue la noire
 const EIGHT_HINT: Record<BillardState["rules"]["eight"], string> = {

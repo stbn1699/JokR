@@ -1,5 +1,5 @@
 // Table des dés (voir DiceTable3D.tsx) : cadre de bois avec ses repères, tapis de feutre vu de dessus, les dés en 3D par-dessus.
-// Couleurs : le tapis de la boutique (variables posées par feltVars, Services/yamsFelts.ts ; sinon le classique)
+// Couleurs : le tapis (variables posées par feltVars, Services/yamsFelts.ts ; sinon le classique)
 .dice-table {
 	--rail        : clamp(10px, 2.4cqw, 22px);
 	position      : relative;

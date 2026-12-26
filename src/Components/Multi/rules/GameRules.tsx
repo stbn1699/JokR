@@ -417,7 +417,7 @@ function BillardRules() {
             </Part>
             <Part title="Le matériel">
                 <ul>
-                    <li>Une table de 9 pieds aux mesures officielles, avec 6 poches : 4 dans les coins et 2 au milieu des grands côtés.</li>
+                    <li>Une table de bar (7 pieds) aux mesures officielles, avec 6 poches : 4 dans les coins et 2 au milieu des grands côtés.</li>
                     <li>La blanche, 7 billes <strong className="mrules-red">rouges</strong>, 7 billes <strong className="mrules-yellow">jaunes</strong> et la
                         <strong> noire</strong> (la 8).</li>
                     <li>Les 15 billes sont en triangle : la noire au centre, une rouge et une jaune aux deux coins du fond, les autres au hasard.</li>

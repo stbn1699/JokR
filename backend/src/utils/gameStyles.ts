@@ -1,21 +1,17 @@
 /*
- * Styles des jeux, vendus dans la boutique : dés et tapis du Yams, tapis, billes et queue du billard. Leur aspect est
- * côté site (src/Services/gameStyles.ts et les catalogues de chaque sorte), avec les mêmes identifiants
- * « <préfixe>-<nom> ». Le style « classique » de chaque sorte est offert ; les autres sont au même prix.
- * On voit ses propres tapis et billes ; les dés et la queue sont ceux du joueur dont c'est le tour.
- * (Module sans dépendance : le site l'importe aussi.)
+ * Styles des jeux : les dés du Yams. Leur aspect est côté site (src/Services/diceSkins.ts), avec les mêmes identifiants
+ * « <préfixe>-<nom> ». Le style « classique » est offert ; aucun n'est en vente pour l'instant (`slugs` : ceux de la
+ * boutique), les autres se gagnent dans un passe de saison (seasons.ts). Les dés sont ceux du joueur dont c'est le tour.
+ * (Les tapis du Yams et les styles du billard ont été retirés le 2026-12-26 ; les colonnes yams_felt et pool_* de users
+ * ne servent plus. Module sans dépendance : le site l'importe aussi.)
  */
 
-export type StyleKind = "dice-skin" | "yams-felt" | "pool-table" | "pool-balls" | "pool-cue";
+export type StyleKind = "dice-skin";
 
 export type StyleSort = { prefix: string; price: number; slugs: readonly string[] };
 
 export const GAME_STYLES: Record<StyleKind, StyleSort> = {
-    "dice-skin": {prefix: "dice", price: 40, slugs: ["ebene", "rubis", "marbre", "bois", "or", "jade", "glace", "neon", "lave", "galaxie", "bonbon"]},
-    "yams-felt": {prefix: "yams-tapis", price: 50, slugs: ["casino", "royal", "velours", "cuir", "ardoise", "sable", "menthe", "nuit"]},
-    "pool-table": {prefix: "billard-tapis", price: 60, slugs: ["tournoi", "bordeaux", "noir", "violet", "erable", "or", "glace"]},
-    "pool-balls": {prefix: "billard-billes", price: 50, slugs: ["pastel", "neon", "retro", "bijoux", "bonbon", "chrome"]},
-    "pool-cue": {prefix: "billard-queue", price: 40, slugs: ["ebene", "carbone", "erable", "rouge", "neon", "or", "dragon"]},
+    "dice-skin": {prefix: "dice", price: 40, slugs: []},
 };
 
 export const STYLE_KINDS = Object.keys(GAME_STYLES) as StyleKind[];
