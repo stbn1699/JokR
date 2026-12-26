@@ -303,7 +303,7 @@ export function buildCategories(
     const markPrice = GAME_STYLES["mark-style"].price;
     categories.push({
         key: "morpion", section: "morpion", name: "Signes du morpion", kind: "marks",
-        hint: `Tes croix et tes ronds au morpion, vus par ton adversaire · ${markPrice} crédits chacun`,
+        hint: `Tes croix et tes ronds au morpion et au morpion ultime, vus par ton adversaire · ${markPrice} crédits chacun`,
         cover: <MarkThumb material="ice"/>,
         items: MARK_STYLES.map(style => ({
             id: style.id,

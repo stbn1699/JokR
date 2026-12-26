@@ -243,13 +243,14 @@ const COMMON: Record<GameEvent, (k: KitPlayer, arg?: number) => void> = {
     // trait qui barre l'alignement
     strike: () => pencil("stroke", {at: 0, ms: STRIKE_MS}, 1.5),
     // signes de glace : la glace crisse, puis craque quand le signe est fini ; le trait final la brise
-    iceCross: () => {
-        STROKES[0].forEach(s => ice("stroke", s));
+    // big : le grand signe d'une petite grille gagnée (morpion ultime)
+    iceCross: (_k, big = 0) => {
+        STROKES[0].forEach(s => ice("stroke", s, big ? 1.3 : 1));
         iceBreak("crack", 0.75, 0.42);
         FX.sparkle(0.46, 2);
     },
-    iceCircle: () => {
-        STROKES[1].forEach(s => ice("circle", s));
+    iceCircle: (_k, big = 0) => {
+        STROKES[1].forEach(s => ice("circle", s, big ? 1.3 : 1));
         iceBreak("crack", 0.75, 0.42);
         FX.sparkle(0.46, 2);
     },
@@ -260,12 +261,12 @@ const COMMON: Record<GameEvent, (k: KitPlayer, arg?: number) => void> = {
     // éphémère : l'ancien signe de glace s'effondre
     iceMelt: () => iceBreak("shatter", 0.5, 0),
     // signes de feu : ils s'enflamment le long du trait, puis crépitent ; le trait final flambe
-    fireCross: () => {
-        STROKES[0].forEach(s => fire("stroke", 0.6, s.at / 1000, s.ms / 1000));
+    fireCross: (_k, big = 0) => {
+        STROKES[0].forEach(s => fire("stroke", big ? 0.78 : 0.6, s.at / 1000, s.ms / 1000));
         fire("crackle", 0.8, 0.45, 0.6);
     },
-    fireCircle: () => {
-        STROKES[1].forEach(s => fire("circle", 0.6, s.at / 1000, s.ms / 1000));
+    fireCircle: (_k, big = 0) => {
+        STROKES[1].forEach(s => fire("circle", big ? 0.78 : 0.6, s.at / 1000, s.ms / 1000));
         fire("crackle", 0.8, 0.5, 0.6);
     },
     fireStrike: () => {

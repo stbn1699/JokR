@@ -95,7 +95,7 @@ const APPLIES_TO: Record<Kind, string> = {
     chips: "Roulette et Plinko",
     victory: "Fin de grille",
     dice: "Yams (multijoueur)",
-    marks: "Morpion (multijoueur)",
+    marks: "Morpion et morpion ultime",
     upgrade: "Le jeu",
 };
 

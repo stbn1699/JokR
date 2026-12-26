@@ -1,5 +1,5 @@
 /*
- * Signes du morpion (multijoueur) : au crayon (offerts), ou achetés dans la boutique (mêmes identifiants que
+ * Signes du morpion et du morpion ultime (multijoueur) : au crayon (offerts), ou achetés dans la boutique (mêmes identifiants que
  * backend/src/utils/gameStyles.ts). Chacun joue avec les siens, croix ou ronds selon sa place, et tout le salon les voit.
  * La matière décide du dessin (Components/Multi/Mark.tsx) et des sons (markSounds.ts, soundKits.ts).
  */
@@ -22,3 +22,11 @@ export const findMarkStyle = (id: string | null | undefined) => MARK_STYLES.find
 
 // Matière d'un identifiant (inconnu ou null : le crayon)
 export const markMaterial = (id: string | null | undefined): MarkMaterial => findMarkStyle(id)?.material ?? "pencil";
+
+export type MarkMaterials = [MarkMaterial, MarkMaterial];
+
+// Matière des signes de chaque place, d'après les styles des joueurs (`marks` du salon)
+export const markMaterials = (marks?: (string | null)[]): MarkMaterials => [markMaterial(marks?.[0]), markMaterial(marks?.[1])];
+
+// Ce que la matière du signe fait à sa case (classe de Multi.scss)
+export const MARK_CELL: Record<MarkMaterial, string> = {pencil: "", ice: "iced", fire: "burning"};

@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from "react";
 import {MARK_SOUNDS} from "../../Services/markSounds.ts";
-import type {MarkMaterial} from "../../Services/markStyles.ts";
+import type {MarkMaterials} from "../../Services/markStyles.ts";
 import {sound} from "../../Services/sound.ts";
 
 /**
@@ -41,7 +41,7 @@ export function drawingTimes({seat, owner = null, line = false, rub = false}: Dr
 // au-delà, tout est dessiné : revenir voir une grille ne redessine rien
 const FRESH_MS = 2600;
 
-const PENCILS: [MarkMaterial, MarkMaterial] = ["pencil", "pencil"];
+const PENCILS: MarkMaterials = ["pencil", "pencil"];
 
 /** État d'avant le dernier coup, tant qu'il se dessine (null : rien à animer). `count` : ce qui augmente de 1 à chaque coup. */
 export function useBeforeMove<S>(state: S, count: (s: S) => number, off: boolean): S | null {
@@ -64,7 +64,7 @@ export function useBeforeMove<S>(state: S, count: (s: S) => number, off: boolean
  * la partie a été interrompue). `move` change à chaque coup (null : rien à dessiner).
  */
 export function usePencil(move: object | null, drawing: Drawing | null, {winner, over, you, onSettled, materials = PENCILS}: {
-    winner: 0 | 1 | null; over: boolean; you: number; onSettled?: () => void; materials?: [MarkMaterial, MarkMaterial];
+    winner: 0 | 1 | null; over: boolean; you: number; onSettled?: () => void; materials?: MarkMaterials;
 }) {
     const times = drawing && drawingTimes(drawing);
     const [first, second] = materials;

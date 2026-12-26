@@ -190,8 +190,9 @@ $o-color : #ff88c9;
 	&.under { stroke : #ff7a14; stroke-width : 14; stroke-opacity : 0.85; }
 }
 
-// rien ne bouge au repos sur les petits plateaux (résultat, admin) et les grandes grilles
-.morpion-board.small, .morpion-board.dense {
+// rien ne bouge au repos sur les petits plateaux (résultat, admin), les grandes grilles, et au morpion ultime dans les
+// petites cases du plateau entier et sur la carte du téléphone
+.morpion-board.small, .morpion-board.dense, .ultime-board.small, .ultime-board .ultime-cell, .ultime-map {
 	.ice-twinkle, .fire-flame, .fire-ember { animation : none; }
 }
 

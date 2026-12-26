@@ -23,7 +23,7 @@ import {OWN_HUD} from "./multiGames.ts";
  */
 
 // players : noms des joueurs dans l'ordre des places (feuille de score du Yams) ; you : ma place (-1 : spectateur)
-// marks : signes du morpion de chaque place (boutique)
+// marks : signes de chaque place, au morpion et au morpion ultime (boutique)
 // room : le salon (billard : avatars et manches dans sa barre des joueurs ; Yams : les dés du joueur dont c'est le tour) ; onSettled : partie finie et animée (jeux de WAITS_END)
 type BoardProps = {
     game: RoomGameCode; state: unknown; onPlay?: (move: unknown) => void; small?: boolean; players: string[]; you?: number;
@@ -35,7 +35,7 @@ export function GameBoard({game, state, onPlay, small, players, you = -1, room, 
         case "morpion":
             return <MorpionBoard state={state as MorpionState} onPlay={onPlay} small={small} you={you} marks={marks} onSettled={onSettled}/>;
         case "ultime":
-            return <UltimeBoard state={state as UltimeState} onPlay={onPlay} small={small} you={you} onSettled={onSettled}/>;
+            return <UltimeBoard state={state as UltimeState} onPlay={onPlay} small={small} you={you} marks={marks} onSettled={onSettled}/>;
         case "quatre":
             return <QuatreBoard state={state as QuatreState} onPlay={onPlay} small={small} you={you} onSettled={onSettled}/>;
         case "yams":

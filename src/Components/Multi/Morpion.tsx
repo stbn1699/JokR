@@ -1,6 +1,6 @@
 import type {CSSProperties} from "react";
 import {morpionFading, morpionOver, type MorpionState} from "../../../backend/src/utils/morpion.ts";
-import {type MarkMaterial, markMaterial} from "../../Services/markStyles.ts";
+import {MARK_CELL, markMaterials} from "../../Services/markStyles.ts";
 import {Mark, Strike} from "./Mark.tsx";
 import {RUB_MS, useBeforeMove, usePencil} from "./pencil.ts";
 
@@ -13,16 +13,13 @@ import {RUB_MS, useBeforeMove, usePencil} from "./pencil.ts";
  * `marks` : style des signes de chaque place (boutique) ; tout le monde voit et entend la glace ou le feu de qui les a choisis.
  */
 
-// ce que la matière du signe fait à sa case
-const CELL: Record<MarkMaterial, string> = {pencil: "", ice: "iced", fire: "burning"};
-
 const cssVars = (vars: Record<string, string | number>) => vars as CSSProperties;
 
 // Plateau seul ; sans `onPlay`, en lecture (plateau final sur l'écran de résultat)
 export function MorpionBoard({state, onPlay, small = false, you = -1, marks, onSettled}: {
     state: MorpionState; marks?: (string | null)[]; onPlay?: (cell: number) => void; small?: boolean; you?: number; onSettled?: () => void;
 }) {
-    const materials: [MarkMaterial, MarkMaterial] = [markMaterial(marks?.[0]), markMaterial(marks?.[1])];
+    const materials = markMaterials(marks);
     const fading = morpionFading(state);
     const before = useBeforeMove(state, s => s.moves, small);
     const drawn = before ? state.order.at(-1) ?? null : null;
@@ -36,7 +33,7 @@ export function MorpionBoard({state, onPlay, small = false, you = -1, marks, onS
                 const playable = !!onPlay && cell === null;
                 return (
                     <button key={i} type="button" role="gridcell"
-                            className={`morpion-cell ${state.line?.includes(i) ? "line" : ""} ${playable ? "playable" : ""} ${fading === i ? "fading" : ""} ${cell === null ? "" : CELL[materials[cell]]}`}
+                            className={`morpion-cell ${state.line?.includes(i) ? "line" : ""} ${playable ? "playable" : ""} ${fading === i ? "fading" : ""} ${cell === null ? "" : MARK_CELL[materials[cell]]}`}
                             disabled={!playable} aria-label={`Case ${i + 1}${cell === null ? "" : cell === 0 ? ", croix" : ", rond"}${fading === i ? ", va s'effacer" : ""}`}
                             onClick={() => onPlay?.(i)}>
                         {cell !== null && <Mark seat={cell} material={materials[cell]} tilt={i} drawAt={drawn === i ? 0 : undefined}/>}
