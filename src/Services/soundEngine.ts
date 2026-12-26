@@ -1,6 +1,6 @@
 /*
  * Moteur des effets sonores : instruments synthétisés avec Web Audio, sans fichier à télécharger, sauf le
- * billard, le morpion et le Yams, qui jouent de vrais enregistrements (loadSamples / playSample).
+ * billard, le morpion, le Yams et Chromo, qui jouent de vrais enregistrements (loadSamples / playSample).
  *
  * Chaque instrument joue une note (fréquence, moment, force) avec de petites variations à chaque coup (accord, brillance,
  * position gauche / droite) pour que deux sons identiques ne sonnent jamais pareil. Une réverbération commune donne

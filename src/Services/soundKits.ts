@@ -1,5 +1,6 @@
 import {EJECT_MS, FALL_SHARE, fallMs} from "../Components/Multi/quatreMotion.ts";
 import {RUB_MS, STRIKE_MS, type Stroke, STROKES} from "../Components/Multi/pencil.ts";
+import {CARD_TAKES} from "./cardSamples.ts";
 import {DICE_TAKES} from "./diceSamples.ts";
 import {PENCIL_TAKES} from "./pencilSamples.ts";
 import {BILLARD_TAKES} from "./billardSamples.ts";
@@ -28,7 +29,8 @@ export type GameEvent =
     | "correct" | "wrong" | "tick" | "timeUp" | "streak"
     // Multijoueur
     | "cross" | "circle" | "strike" | "rub" | "drop" | "eject" | "release" | "align"
-    | "shake" | "dieFelt" | "dieWood" | "dieClack" | "dieKeep" | "combo" | "score" | "bonus" | "collide" | "rail" | "pocket" | "cue" | "break" | "turn"
+    | "shake" | "dieFelt" | "dieWood" | "dieClack" | "dieKeep" | "combo" | "score" | "bonus"
+    | "cardShuffle" | "cardSlide" | "cardPlace" | "chromoPlus" | "chromoSkip" | "chromoReverse" | "chromoWild" | "chromoLast" | "chromoOut" | "collide" | "rail" | "pocket" | "cue" | "break" | "turn"
     // pages
     | "open" | "buy" | "claim" | "unlock";
 
@@ -75,6 +77,12 @@ export class KitPlayer {
 }
 
 // ---------- Effets communs, à la couleur du kit ----------
+
+// Une carte de Chromo (prises : cardSamples.ts) ; le temps qu'elles chargent, un froissement synthétisé
+function paper(family: keyof typeof CARD_TAKES, gain: number, at = 0) {
+    if (playSample(`card-${family}`, CARD_TAKES[family], {gain, at, bright: 0.55})) return;
+    INSTRUMENTS.card({f: 1, vel: vary(gain, 0.1), at});
+}
 
 // Un trait de crayon : une vraie prise, ou le grattement synthétisé si elle n'est pas chargée
 function pencil(family: keyof typeof PENCIL_TAKES, {at, ms}: Pick<Stroke, "at" | "ms">, force: number) {
@@ -241,6 +249,33 @@ const COMMON: Record<GameEvent, (k: KitPlayer, arg?: number) => void> = {
     },
     // jetons alignés qui s'allument ; arg : combien
     align: (k, count = 4) => k.arp([0, 2, 4, 7, 9, 11, 14].slice(0, count), {step: 0.09, vel: 0.75, inst: "celesta", octave: 1}),
+    // Chromo : que du papier. Le paquet mélangé, une carte qui glisse (donne, pioche), une carte posée
+    cardShuffle: () => paper("shuffle", 0.8),
+    cardSlide: (_k, force = 0.5) => paper("slide", 0.2 + force * 0.6),
+    cardPlace: (_k, force = 0.8) => paper("place", 0.3 + force * 0.7),
+    // cartes à effet, juste après la pose. +2 et +4 (arg : cartes à piocher en tout) : autant de cartes qu'on effeuille
+    chromoPlus: (_k, count = 2) => {
+        for (let i = 0; i < Math.min(count, 8); i++) paper("slide", 0.45, i * 0.11);
+    },
+    chromoSkip: () => paper("flip", 0.8),
+    chromoReverse: () => {
+        paper("flip", 0.8);
+        paper("flip", 0.65, 0.3);
+    },
+    chromoWild: k => {
+        paper("shuffle", 0.55);
+        k.arp([0, 2, 4, 7], {at: 0.05, step: 0.07, vel: 0.35, inst: "celesta", octave: 1});
+    },
+    // dernière carte en main : on la tapote
+    chromoLast: k => {
+        paper("place", 0.7);
+        paper("place", 0.9, 0.22);
+        k.arp([4, 7], {at: 0.3, step: 0.1, vel: 0.35, inst: "celesta", octave: 1});
+    },
+    chromoOut: () => {
+        paper("shuffle", 0.7);
+        paper("place", 0.8, 0.5);
+    },
     // Yams : dés secoués, puis chaque choc du lancer (arg : force, de 0 à 1 ; voir Dice/diceNoises.ts)
     shake: () => {
         if (!playSample("shake", DICE_TAKES.shake, {gain: 0.6})) FX.rattle(0, 0.4, 26, 0.09, 2200);

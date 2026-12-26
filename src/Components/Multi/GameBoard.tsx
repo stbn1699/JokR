@@ -89,7 +89,7 @@ export default function DuelPlay({room, onSettled}: { room: RoomView<{ turn: num
             return;
         }
         // le temps que le signe se trace ou que le jeton tombe
-        if (myTurn && !over) window.setTimeout(() => sound.game("turn"), ["morpion", "ultime", "quatre", "yams"].includes(room.game) ? 750 : 350);
+        if (myTurn && !over) window.setTimeout(() => sound.game("turn"), ["morpion", "ultime", "quatre", "yams", "chromo"].includes(room.game) ? 750 : 350);
         // seulement quand le tour change
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [turn]);

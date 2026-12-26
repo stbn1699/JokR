@@ -5,8 +5,8 @@ $line  : rgba(255, 255, 255, 0.12);
 
 .chromo {
 	// largeur d'une carte de la main et de la table
-	--hand-w       : 10rem;
-	--table-w      : 12.5rem;
+	--hand-w       : min(12.5rem, 16.5vh);
+	--table-w      : min(14rem, 18vh);
 	container-type : inline-size;
 	display        : flex;
 	flex-direction : column;
@@ -121,11 +121,67 @@ $line  : rgba(255, 255, 255, 0.12);
 
 // Pioche, défausse, sens du jeu
 .chromo-table {
+	position        : relative;
+	z-index         : 0;
 	display         : flex;
 	align-items     : center;
 	justify-content : center;
-	gap             : 3rem;
-	padding         : 1.6rem 0 0.6rem;
+	gap             : calc(var(--table-w) * 0.32);
+	box-sizing      : border-box;
+	width           : calc(var(--table-w) * 3.45);
+	aspect-ratio    : 350 / 210;
+	margin          : 0.5rem 0 0.2rem;
+	border          : 2px solid rgba(255, 255, 255, 0.14);
+	border-radius   : 27% / 45%;
+	background      : radial-gradient(ellipse at 50% 35%, #2b2360, #130f33 85%);
+	box-shadow      : 0 1.2rem 2.6rem rgba(0, 0, 0, 0.45), inset 0 0 3rem rgba(0, 0, 0, 0.5);
+
+	// la table prend la couleur en cours, quand la carte est arrivée
+	&::before {
+		content          : "";
+		position         : absolute;
+		inset            : 0;
+		z-index          : -1;
+		border-radius    : inherit;
+		background-color : var(--halo);
+		opacity          : 0.38;
+		mask-image       : radial-gradient(ellipse at 50% 50%, #000 10%, transparent 78%);
+		transition       : background-color 0.5s 0.45s;
+	}
+}
+
+// sens du jeu : des flèches qui font le tour de la table
+.chromo-track {
+	position       : absolute;
+	inset          : 0;
+	z-index        : -1;
+	width          : 100%;
+	height         : 100%;
+	overflow       : visible;
+	pointer-events : none;
+
+	path {
+		fill            : none;
+		stroke          : var(--halo);
+		stroke-width    : 2.4;
+		stroke-linecap  : round;
+		stroke-linejoin : round;
+		opacity         : 0.85;
+		offset-rotate   : auto;
+		offset-distance : calc(var(--at) * 100%);
+		transition      : stroke 0.5s 0.45s;
+		animation       : chromo-turn 14s linear infinite;
+		animation-delay : calc(var(--at) * -14s);
+	}
+}
+
+@keyframes chromo-turn {
+	from { offset-distance : 0%; }
+	to { offset-distance : 100%; }
+}
+
+@media (prefers-reduced-motion : reduce) {
+	.chromo-track path { animation : none; }
 }
 
 .chromo-deck {
@@ -164,12 +220,14 @@ $line  : rgba(255, 255, 255, 0.12);
 
 .chromo-deck-count {
 	position      : absolute;
-	bottom        : -0.6rem;
+	bottom        : -0.8rem;
 	left          : 50%;
-	padding       : 0 0.5rem;
+	padding       : 0.1rem 0.7rem;
+	border        : 1px solid rgba(255, 255, 255, 0.3);
 	border-radius : 999px;
 	background    : #0c0a24;
-	font-size     : 0.85rem;
+	font-size     : 1.05rem;
+	font-weight   : 700;
 	transform     : translateX(-50%);
 }
 
@@ -177,15 +235,30 @@ $line  : rgba(255, 255, 255, 0.12);
 	position      : relative;
 	border-radius : 12%;
 	box-shadow    : 0 0 0 4px var(--halo), 0 0 40px var(--halo);
-	transition    : box-shadow 0.4s;
+	transition    : box-shadow 0.5s 0.45s;
+
+	// le tas : quelques cartes de travers dessous
+	&.piled::before, &.piled::after {
+		content       : "";
+		position      : absolute;
+		inset         : 0;
+		border-radius : 9%;
+		background    : linear-gradient(135deg, #e9e5f8, #b9b2d8);
+		box-shadow    : 0 3px 8px rgba(0, 0, 0, 0.4);
+	}
+
+	&.piled::before { transform : rotate(-7deg); }
+
+	&.piled::after { transform : rotate(5deg); }
 
 	// la carte d'avant, dessous, exactement à la même place : on la voit pendant qu'une carte vole vers la défausse
 	.under {
 		position : absolute;
+		z-index  : 1;
 		inset    : 0;
 	}
 
-	.top { position : relative; }
+	.top { position : relative; z-index : 1; }
 }
 
 // animations (chromoFx.ts) : les cartes qui volent, au-dessus du plateau et sous les feuilles
@@ -204,12 +277,46 @@ $line  : rgba(255, 255, 255, 0.12);
 	will-change   : transform;
 }
 
+// un mot au-dessus d'un joueur ou de la défausse : « +4 », « Passe ! », « Demi-tour ! »
+.chromo-fx-note {
+	position    : absolute;
+	color       : #ffd764;
+	font-size   : 2.6rem;
+	font-weight : 900;
+	line-height : 1;
+	white-space : nowrap;
+	text-shadow : 0 2px 0 #7a4a08, 0 3px 14px rgba(0, 0, 0, 0.9), 0 0 4px #000;
+	animation   : chromo-note 1.3s both;
+}
+
+@keyframes chromo-note {
+	0% { opacity : 0; transform : translate(-50%, -50%) scale(0.4); }
+	15% { opacity : 1; transform : translate(-50%, -50%) scale(1.2); }
+	25%, 70% { opacity : 1; transform : translate(-50%, -50%) scale(1); }
+	100% { opacity : 0; transform : translate(-50%, -130%) scale(1); }
+}
+
+// onde de couleur d'un Caméléon
+.chromo-fx-wave {
+	position      : absolute;
+	aspect-ratio  : 1;
+	border        : 0.9rem solid var(--wave);
+	border-radius : 50%;
+	animation     : chromo-wave 0.9s ease-out both;
+}
+
+@keyframes chromo-wave {
+	from { opacity : 0.95; transform : translate(-50%, -50%) scale(0.5); }
+	to { opacity : 0; transform : translate(-50%, -50%) scale(2.4); }
+}
+
 // pendant la donne, on attend avant de jouer
 .chromo[data-fx="deal"] :is(.chromo-hand, .chromo-actions, .chromo-deck) { pointer-events : none; }
 
 // la couleur annoncée avec un Caméléon
 .chromo-chosen {
 	position  : absolute;
+	z-index   : 2;
 	right     : -0.9rem;
 	bottom    : -0.9rem;
 	width     : 2.8rem;
@@ -220,6 +327,7 @@ $line  : rgba(255, 255, 255, 0.12);
 // cumul en cours
 .chromo-pending {
 	position        : absolute;
+	z-index         : 2;
 	top             : -1rem;
 	left            : -1rem;
 	display         : grid;
@@ -237,12 +345,6 @@ $line  : rgba(255, 255, 255, 0.12);
 
 @keyframes chromo-pop {
 	from { transform : scale(0.4); opacity : 0; }
-}
-
-.chromo-dir {
-	display   : grid;
-	font-size : 1.5rem;
-	opacity   : 0.6;
 }
 
 .chromo-status {
@@ -274,7 +376,7 @@ $line  : rgba(255, 255, 255, 0.12);
 	display         : flex;
 	justify-content : center;
 	width           : 100%;
-	padding         : 1.3rem 0.5rem 0.5rem;
+	padding         : 1.6rem 1.6rem calc(var(--hand-w) * 0.22);
 	box-sizing      : border-box;
 	overflow-x      : auto;
 	scrollbar-width : thin;
@@ -286,25 +388,28 @@ $line  : rgba(255, 255, 255, 0.12);
 	border      : none;
 	background  : none;
 	cursor      : default;
+	// éventail (fanStyle, dans Chromo.tsx) ; --up : carte levée
+	--up        : 0rem;
+	transform   : translateY(calc(var(--drop) * var(--hand-w) - var(--up))) rotate(var(--r));
 	transition  : transform 0.15s ease, filter 0.2s;
 	animation   : chromo-in 0.35s ease-out;
 
 	// chevauchement : entre 82 % de la carte et un petit écart, selon la place
 	& + & {
 		margin-left : clamp(calc(var(--hand-w) * -0.82),
-		                    calc((100cqw - 1rem - var(--cards) * var(--hand-w)) / max(var(--cards) - 1, 1)),
+		                    calc((100cqw - 3.6rem - var(--cards) * var(--hand-w)) / max(var(--cards) - 1, 1)),
 		                    0.35rem);
 	}
 
 	.chromo-card { width : var(--hand-w); }
 
 	&.can {
-		cursor    : pointer;
-		transform : translateY(-0.9rem);
+		--up   : 0.9rem;
+		cursor : pointer;
 
 		.chromo-card { box-shadow : 0 0 0 2px rgba(251, 191, 36, 0.9), 0 8px 20px rgba(0, 0, 0, 0.5); }
 
-		&:hover { transform : translateY(-1.4rem); }
+		&:hover { --up : 1.5rem; }
 	}
 
 	&.cannot { filter : brightness(0.55) saturate(0.7); }
@@ -408,7 +513,7 @@ $line  : rgba(255, 255, 255, 0.12);
 @media (max-width : 600px) {
 	.chromo {
 		--hand-w  : 5.4rem;
-		--table-w : 7rem;
+		--table-w : min(8rem, 26vw);
 		gap       : 0.5rem;
 	}
 
@@ -439,15 +544,15 @@ $line  : rgba(255, 255, 255, 0.12);
 
 	.chromo-seat-cards { gap : 0.2rem; }
 
-	.chromo-table { gap : 1.6rem; padding-top : 0.6rem; }
-
 	.chromo-status { font-size : 1.25rem; }
 
 	.chromo-log { font-size : 0.85rem; }
 
-	.chromo-hand { padding-top : 1.1rem; }
+	.chromo-hand { padding : 1.2rem 0.6rem calc(var(--hand-w) * 0.2); }
 
-	.chromo-hand-card.can { transform : translateY(-0.7rem); }
+	.chromo-hand-card.can { --up : 0.7rem; }
+
+	.chromo-fx-note { font-size : 1.7rem; }
 }
 
 // Téléphone et tablette : ma main en bas de l'écran, sous le pouce
@@ -458,5 +563,5 @@ $line  : rgba(255, 255, 255, 0.12);
 
 	.chromo-actions { margin-top : auto; }
 
-	.chromo-hand { padding-bottom : calc(0.8rem + env(safe-area-inset-bottom)); }
+	.chromo-hand { padding-bottom : calc(var(--hand-w) * 0.2 + 0.5rem + env(safe-area-inset-bottom)); }
 }

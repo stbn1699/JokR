@@ -141,7 +141,7 @@ const MIN_GAP_MS: Record<string, number> = {
     click: 30, tap: 30, slider: 25, open: 150, close: 150, coin: 45, xp: 40, notify: 400, levelUp: 800, victory: 1500,
     achievement: 600, reward: 800, move: 25, drag: 28, key: 20, ball: 30, collide: 20, rail: 25, pocket: 0, wheelTick: 20, tick: 200,
     hit: 0, near: 0, miss: 0, peg: 20, card: 40, chip: 40, drawHit: 0, drawMiss: 0, reelStop: 0,
-    dieFelt: 15, dieWood: 15, dieClack: 15,
+    cardSlide: 85, cardPlace: 40, dieFelt: 15, dieWood: 15, dieClack: 15,
 };
 const lastPlayed = new Map<string, number>();
 

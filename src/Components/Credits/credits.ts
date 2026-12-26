@@ -17,8 +17,8 @@ const CC0 = {name: "CC0 (domaine public)", url: "https://creativecommons.org/pub
 const CC_BY_SA_4 = {name: "CC BY-SA 4.0", url: "https://creativecommons.org/licenses/by-sa/4.0/deed.fr"};
 const mit = (url: string) => ({name: "MIT", url});
 
-// Enregistrements du billard, du morpion et du Yams (extraits dans src/assets/billard, crayon et des, voir
-// Services/billardSamples.ts, pencilSamples.ts et diceSamples.ts)
+// Enregistrements du billard, du morpion, du Yams et de Chromo (extraits dans src/assets/billard, crayon, des et
+// cartes, voir Services/billardSamples.ts, pencilSamples.ts, diceSamples.ts et cardSamples.ts)
 const freesound = (id: number, by: string, name: string, use: string): Credit =>
     ({name, by, use, url: `https://freesound.org/people/${by}/sounds/${id}/`, license: CC0});
 
@@ -38,6 +38,12 @@ export const SOUNDS: Credit[] = [
     freesound(854519, "Oldome", "Dice x3, wooden cup, felt board", "les dés du Yams sur le tapis"),
     freesound(854521, "Oldome", "Dice x3, wooden cup, wooden board", "les dés du Yams secoués, contre le bois et entre eux"),
     freesound(572451, "Vanalosswen", "Percentile Dice Rolling", "les dés du Yams qui se cognent"),
+    freesound(719539, "Cultureshock007", "Cards Loose shuffle with drawing and placing a single card", "les cartes de Chromo posées"),
+    freesound(842492, "khenshom", "Paper Shuffle and Slide noises", "les cartes de Chromo qui glissent"),
+    freesound(196575, "trundlefly", "card flipping", "les cartes de Chromo posées, retournées et mélangées"),
+    freesound(856497, "xkeril", "Turning page (heavy paper)", "les cartes de Chromo posées et retournées"),
+    freesound(823805, "Right_Kidney", "Riffle shuffle with bridge", "le paquet de Chromo mélangé"),
+    freesound(173141, "deameon1427", "tarot-shuffle", "le paquet de Chromo mélangé"),
 ];
 
 export const IMAGES: Credit[] = [

@@ -1,4 +1,4 @@
-import {CHROMO_FX, type ChromoEvent} from "../../../backend/src/utils/chromo.ts";
+import {CHROMO_FX, chromoCard, chromoNext, type ChromoEvent} from "../../../backend/src/utils/chromo.ts";
 import {chromoBackUrl, chromoCardUrl, type ChromoSkin} from "../../Services/chromoSkins.ts";
 import {sound} from "../../Services/sound.ts";
 
@@ -13,13 +13,25 @@ import {sound} from "../../Services/sound.ts";
  * attend que le précédent soit arrivé.
  * Les éléments du plateau sont retrouvés par leurs classes et data-* (voir Chromo.tsx) ; un élément absent (spectateur,
  * joueur hors de l'écran) fait simplement partir ou arriver la carte du centre de la pioche.
- * Avec « réduire les animations » (prefers-reduced-motion), ou quand la page n'est pas à l'écran, rien ne vole.
+ * Chaque carte sonne : elle glisse en partant de la pioche et claque en arrivant sur la défausse. Les cartes à effet ont
+ * en plus leur son, un mot au-dessus du joueur visé (« +4 », « Passe ! ») et une onde de la couleur choisie.
+ * Avec « réduire les animations » (prefers-reduced-motion), rien ne vole mais les sons restent ; quand la page n'est pas
+ * à l'écran, il ne se passe rien.
  * La fin de chaque effet (carte retirée, élément de nouveau visible) passe par des minuteurs, pas par la fin des
  * animations : quand la page passe en arrière-plan, le navigateur met les animations en pause, pas les minuteurs.
  */
 
 // durées (ms) : CHROMO_FX, dans backend/src/utils/chromo.ts, que le serveur lit aussi pour faire attendre les robots
 const {intro: INTRO, shuffle: SHUFFLE, deal: DEAL, play: FLIGHT, draw: DRAW, drawGap: DRAW_GAP} = CHROMO_FX;
+
+// part du vol où la carte paraît arrivée (le mouvement ralentit à la fin) : c'est là qu'elle claque
+const LANDING = 0.6;
+// les prises de pose montent doucement : le plus fort arrive ce temps après leur début
+const PLACE_LEAD_MS = 170;
+const NOTE_MS = 1300;
+
+// ce qu'il faut savoir de la table pour trouver le joueur visé par une carte
+export type ChromoTable = { dir: 1 | -1; seats: number; out: number[]; pending: number };
 
 type Rect = { x: number; y: number; w: number; h: number };
 
@@ -136,7 +148,7 @@ export class ChromoFx {
      */
     private fly(o: {
         delay: number; duration: number; from: () => Rect | null; to: () => Rect | null; face: number | null; flip?: boolean;
-        keep?: boolean; spin?: number; sound?: boolean;
+        keep?: boolean; spin?: number; sound?: "place" | "slide";
     }) {
         this.later(o.delay, () => {
             if (document.hidden) return;
@@ -150,7 +162,8 @@ export class ChromoFx {
             img.src = o.flip ? chromoBackUrl(this.skin) : faceUrl;
             Object.assign(img.style, {left: `${from.x}px`, top: `${from.y}px`, width: `${from.w}px`, height: `${from.h}px`});
             this.layer.appendChild(img);
-            if (o.sound) sound.game("card");
+            if (o.sound === "slide") sound.game("cardSlide");
+            if (o.sound === "place") this.later(o.duration * LANDING - PLACE_LEAD_MS, () => sound.game("cardPlace"));
 
             const dx = to.x + to.w / 2 - (from.x + from.w / 2);
             const dy = to.y + to.h / 2 - (from.y + from.h / 2);
@@ -217,9 +230,75 @@ export class ChromoFx {
                 ], {duration: SHUFFLE - 50 - cards * 6, delay: i * 6, easing: "ease-in-out"});
                 this.later(SHUFFLE - 50, () => img.remove());
             }
-            sound.game("card");
-            this.later(380, () => sound.game("card"));
+            sound.game("cardShuffle");
+            this.later(430, () => sound.game("cardShuffle"));
         });
+    }
+
+    // --- cartes à effet ---
+
+    // un mot qui monte au-dessus d'un élément du plateau
+    private note(at: Rect | null, text: string) {
+        if (!at || document.hidden) return;
+        const el = document.createElement("span");
+        el.className = "chromo-fx-note";
+        el.textContent = text;
+        // un joueur tout à droite ou tout à gauche : le mot reste à l'écran
+        const x = Math.max(60, Math.min(window.innerWidth - 60, at.x + at.w / 2));
+        Object.assign(el.style, {left: `${x}px`, top: `${at.y + at.h / 2}px`});
+        this.layer.appendChild(el);
+        this.later(NOTE_MS, () => el.remove());
+    }
+
+    // un joueur est touché : son cadre (ou ma main) tremble, et le mot s'affiche
+    private hit(seat: number, text: string) {
+        const mine = seat === this.you;
+        const el = this.q(mine ? ".chromo-hand" : `.chromo-seat[data-seat="${seat}"]`);
+        // sous le cadre d'un joueur, pour ne pas cacher son nom
+        const at = rectOf(el);
+        this.note(at && !mine ? {...at, y: at.y + at.h * 0.7} : at, text);
+        if (!el || this.still) return;
+        const anim = el.animate([0, -7, 7, -5, 5, 0].map(x => ({translate: `${x}px 0`})), {duration: 380});
+        this.anims.add(anim);
+        anim.onfinish = anim.oncancel = () => this.anims.delete(anim);
+    }
+
+    // l'onde de couleur d'un Caméléon, autour de la défausse
+    private wave(color: number | null) {
+        const at = rectOf(this.q(".chromo-discard .top"));
+        if (!at || color === null || this.still) return;
+        const el = document.createElement("span");
+        el.className = "chromo-fx-wave";
+        el.style.setProperty("--wave", this.skin.colors[color]!);
+        Object.assign(el.style, {left: `${at.x + at.w / 2}px`, top: `${at.y + at.h / 2}px`, width: `${at.h}px`});
+        this.layer.appendChild(el);
+        this.later(900, () => el.remove());
+    }
+
+    // la carte vient de se poser : son effet
+    private effect(card: number, color: number | null, seat: number, table: ChromoTable) {
+        const {kind} = chromoCard(card);
+        const target = chromoNext({hands: Array.from({length: table.seats}, () => []), dir: table.dir, out: table.out}, seat);
+        const discard = rectOf(this.q(".chromo-discard .top"));
+        switch (kind) {
+            case "plus2":
+            case "cameleon4":
+                if (kind === "cameleon4") this.wave(color);
+                sound.game("chromoPlus", Math.max(table.pending, kind === "plus2" ? 2 : 4));
+                return;
+            case "cameleon":
+                this.wave(color);
+                sound.game("chromoWild");
+                return;
+            case "saute":
+                sound.game("chromoSkip");
+                this.hit(target, "Passe !");
+                return;
+            case "demitour":
+                sound.game("chromoReverse");
+                this.note(discard, "Demi-tour !");
+                return;
+        }
     }
 
     // --- ce que le plateau appelle ---
@@ -251,9 +330,9 @@ export class ChromoFx {
                     if (card === undefined) continue;
                     const el = this.handCard(card);
                     this.hide(el, delay + DEAL);
-                    this.fly({delay, duration: DEAL, from: () => this.deck(), to: () => rectOf(el), face: card, flip: true, sound: r % 2 === 0});
+                    this.fly({delay, duration: DEAL, from: () => this.deck(), to: () => rectOf(el), face: card, flip: true, sound: "slide"});
                 } else {
-                    this.fly({delay, duration: DEAL, from: () => this.deck(), to: () => this.seat(seat), face: null, spin: -8});
+                    this.fly({delay, duration: DEAL, from: () => this.deck(), to: () => this.seat(seat), face: null, spin: -8, sound: "slide"});
                 }
                 arrivals.set(seat, delay + DEAL);
             }
@@ -271,13 +350,22 @@ export class ChromoFx {
         this.hideTopUntil(end);
         this.fly({
             delay: flipAt, duration: FLIGHT, from: () => this.deck(), to: () => rectOf(this.q(".chromo-discard .top")),
-            face: top, flip: true, keep: true, sound: true,
+            face: top, flip: true, keep: true, sound: "place",
         });
     }
 
     /** Un évènement arrivé du serveur. `newCards` : mes cartes apparues avec cette pioche (ordre d'arrivée). */
-    event(e: ChromoEvent, newCards: number[]) {
-        if (this.still || document.hidden) return;
+    event(e: ChromoEvent, newCards: number[], table: ChromoTable) {
+        if (document.hidden) return;
+        if (this.still) {
+            if (e.type === "play") {
+                sound.game("cardPlace");
+                this.effect(e.card, e.color, e.seat, table);
+            } else if (e.type === "draw") sound.game("cardSlide");
+            else if (e.type === "out") sound.game("chromoOut");
+            else if (e.type === "reshuffle") sound.game("cardShuffle");
+            return;
+        }
         switch (e.type) {
             case "play": {
                 const mine = e.seat === this.you;
@@ -286,26 +374,28 @@ export class ChromoFx {
                 const delay = this.slot(FLIGHT);
                 this.hideTopUntil(delay + FLIGHT);
                 this.fly({
-                    delay, duration: FLIGHT, face: e.card, keep: true, sound: true, spin: mine ? -6 : 8,
+                    delay, duration: FLIGHT, face: e.card, keep: true, sound: "place", spin: mine ? -6 : 8,
                     from: () => played ?? (mine ? this.handMiddle() : this.seat(e.seat)),
                     to: () => rectOf(this.q(".chromo-discard .top")),
                     // une carte d'un autre part de dos et se retourne en route
                     flip: !mine,
                 });
+                this.later(delay + FLIGHT * LANDING + 60, () => this.effect(e.card, e.color, e.seat, table));
                 return;
             }
             case "draw": {
                 const count = Math.min(e.count, CHROMO_FX.drawMax);
                 const delay = this.slot(DRAW + (count - 1) * DRAW_GAP);
+                if (e.pending) this.later(delay, () => this.hit(e.seat, `+${e.count}`));
                 for (let i = 0; i < count; i++) {
                     const at = delay + i * DRAW_GAP;
                     if (e.seat === this.you) {
                         const card = newCards[i];
                         const el = card === undefined ? null : this.handCard(card);
                         this.hide(el, at + DRAW);
-                        this.fly({delay: at, duration: DRAW, from: () => this.deck(), to: () => rectOf(el), face: card ?? null, flip: card !== undefined, sound: i === 0});
+                        this.fly({delay: at, duration: DRAW, from: () => this.deck(), to: () => rectOf(el), face: card ?? null, flip: card !== undefined, sound: "slide"});
                     } else {
-                        this.fly({delay: at, duration: DRAW, from: () => this.deck(), to: () => this.seat(e.seat), face: null, spin: -8, sound: i === 0});
+                        this.fly({delay: at, duration: DRAW, from: () => this.deck(), to: () => this.seat(e.seat), face: null, spin: -8, sound: "slide"});
                     }
                 }
                 return;
@@ -315,13 +405,21 @@ export class ChromoFx {
                 const {reshuffleCards: cards, reshuffleGap: gap} = CHROMO_FX;
                 const delay = this.slot(cards * gap + DRAW + SHUFFLE);
                 for (let i = 0; i < cards; i++) {
-                    this.fly({delay: delay + i * gap, duration: DRAW, from: () => rectOf(this.q(".chromo-discard .top")), to: () => this.deck(), face: null});
+                    this.fly({
+                        delay: delay + i * gap, duration: DRAW, face: null, sound: "slide",
+                        from: () => rectOf(this.q(".chromo-discard .top")), to: () => this.deck(),
+                    });
                 }
                 this.shuffle(delay + cards * gap + DRAW);
                 return;
             }
-            case "keep":
             case "out":
+                this.later(this.slot(0), () => {
+                    sound.game("chromoOut");
+                    this.hit(e.seat, "Éliminé !");
+                });
+                return;
+            case "keep":
             case "start":
                 return;
         }
