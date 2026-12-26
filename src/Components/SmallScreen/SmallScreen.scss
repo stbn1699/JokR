@@ -75,6 +75,54 @@
 	}
 }
 
+// Code du salon, quand on arrive par un lien d'invitation (touché : copié)
+.install-room {
+	display        : flex;
+	flex-direction : column;
+	align-items    : center;
+	gap            : 10px;
+	width          : min(100%, 420px);
+	padding        : 16px 14px;
+	box-sizing     : border-box;
+	border         : 2px solid #fbbf24;
+	border-radius  : 16px;
+	background     : rgba(251, 191, 36, 0.1);
+
+	button {
+		display         : flex;
+		flex-wrap       : wrap;
+		align-items     : center;
+		justify-content : center;
+		gap             : 6px 16px;
+		min-height      : 48px;
+		padding         : 0 8px;
+		border          : 0;
+		background      : none;
+		color           : #f8fafc;
+		font            : inherit;
+		cursor          : pointer;
+
+		&:focus-visible {
+			outline       : 3px solid #f8fafc;
+			border-radius : 8px;
+		}
+	}
+
+	strong {
+		font-size      : 36px;
+		font-weight    : 700;
+		letter-spacing : 0.16em;
+	}
+
+	span {
+		display     : inline-flex;
+		align-items : center;
+		gap         : 6px;
+		color       : #fde68a;
+		font-size   : 17px;
+	}
+}
+
 .install-button {
 	display         : inline-flex;
 	align-items     : center;

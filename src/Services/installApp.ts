@@ -48,6 +48,15 @@ export function installTarget(userAgent: string, maxTouchPoints: number): Instal
     return "android";
 }
 
+export type InvitedRoom = {code: string; tab: string};
+
+/** Salon du lien d'invitation ouvert (multijoueur ou Quizz) : son code est à entrer dans l'onglet `tab` de l'appli */
+export function invitedRoom(pathname: string): InvitedRoom | null {
+    const [, page, code] = /^\/(multijoueur|quizz\/salon)\/([a-z0-9]{5})\/?$/i.exec(pathname) ?? [];
+    if (!page || !code) return null;
+    return {code: code.toUpperCase(), tab: page.toLowerCase() === "multijoueur" ? "Multi" : "Quizz"};
+}
+
 // ---------- fenêtre d'installation du navigateur (Chrome, Edge, Samsung Internet) ----------
 
 type InstallPromptEvent = Event & {

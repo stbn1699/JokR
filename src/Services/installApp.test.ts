@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {installTarget, screenAccess} from "./installApp.ts";
+import {installTarget, screenAccess, invitedRoom} from "./installApp.ts";
 
 describe("screenAccess", () => {
     it("laisse le site sur un grand écran", () => {
@@ -37,5 +37,19 @@ describe("installTarget", () => {
         expect(installTarget(`${iphone} Instagram 350.0`, 5)).toBe("in-app");
         expect(installTarget(`${android} Discord/250.0`, 5)).toBe("in-app");
         expect(installTarget("Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36", 5)).toBe("in-app");
+    });
+});
+
+describe("invitedRoom : salon du lien d'invitation", () => {
+    it("lit le code des salons multijoueur et du Quizz", () => {
+        expect(invitedRoom("/multijoueur/J2SR8")).toEqual({code: "J2SR8", tab: "Multi"});
+        expect(invitedRoom("/multijoueur/j2sr8/")).toEqual({code: "J2SR8", tab: "Multi"});
+        expect(invitedRoom("/quizz/salon/ABCDE")).toEqual({code: "ABCDE", tab: "Quizz"});
+    });
+
+    it("rien pour les autres pages", () => {
+        for (const path of ["/", "/multijoueur", "/multijoueur/ABC", "/multijoueur/ABCDEF", "/quizz/multi", "/quizz/ABCDE"]) {
+            expect(invitedRoom(path)).toBeNull();
+        }
     });
 });
