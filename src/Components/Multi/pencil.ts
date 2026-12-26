@@ -1,13 +1,12 @@
 import {useEffect, useRef, useState} from "react";
-import {loadPencilSamples} from "../../Services/pencilSamples.ts";
-import {loadIceSamples} from "../../Services/iceSamples.ts";
+import {MARK_SOUNDS} from "../../Services/markSounds.ts";
 import type {MarkMaterial} from "../../Services/markStyles.ts";
 import {sound} from "../../Services/sound.ts";
 
 /**
  * Le crayon du morpion et du morpion ultime : les traits de chaque signe et leurs durées (ms), partagés par le dessin
  * (Morpion.tsx) et par les sons (soundKits.ts), pour que le grattement suive la mine.
- * Les signes de glace (boutique) suivent les mêmes durées, avec leur dessin (Mark.tsx) et leurs sons.
+ * Les signes de glace et de feu (boutique) suivent les mêmes durées, avec leur dessin (Mark.tsx) et leurs sons.
  */
 export type Stroke = { d: string; at: number; ms: number };
 
@@ -68,21 +67,20 @@ export function usePencil(move: object | null, drawing: Drawing | null, {winner,
     winner: 0 | 1 | null; over: boolean; you: number; onSettled?: () => void; materials?: [MarkMaterial, MarkMaterial];
 }) {
     const times = drawing && drawingTimes(drawing);
-    useEffect(loadPencilSamples, []);
-    const ice = materials.includes("ice");
+    const [first, second] = materials;
     useEffect(() => {
-        if (ice) loadIceSamples();
-    }, [ice]);
+        for (const material of [first, second]) MARK_SOUNDS[material].load();
+    }, [first, second]);
     useEffect(() => {
         if (!move || !drawing || !times) return;
-        const mark = (seat: 0 | 1, big: number) => materials[seat] === "ice" ? sound.game(seat === 0 ? "iceCross" : "iceCircle") : sound.game(seat === 0 ? "cross" : "circle", big);
+        const mark = (seat: 0 | 1, big: number) => sound.game(MARK_SOUNDS[materials[seat]].marks[seat], big);
         const timers: number[] = [];
         const later = (ms: number, play: () => void) => timers.push(window.setTimeout(play, ms));
         mark(drawing.seat, 0);
         const owner = drawing.owner ?? null;
-        if (drawing.rub) later(times.rubAt, () => sound.game(materials[drawing.seat] === "ice" ? "iceMelt" : "rub"));
+        if (drawing.rub) later(times.rubAt, () => sound.game(MARK_SOUNDS[materials[drawing.seat]].erase));
         if (owner !== null) later(times.ownerAt, () => mark(owner, 1));
-        if (drawing.line) later(times.strikeAt, () => sound.game(materials[winner ?? drawing.seat] === "ice" ? "iceStrike" : "strike"));
+        if (drawing.line) later(times.strikeAt, () => sound.game(MARK_SOUNDS[materials[winner ?? drawing.seat]].strike));
         if (winner !== null) later(times.end + 200, () => you < 0 || you === winner ? sound.play("victory") : sound.game("lose"));
         return () => timers.forEach(t => window.clearTimeout(t));
         // eslint-disable-next-line react-hooks/exhaustive-deps -- un coup ne sonne qu'une fois

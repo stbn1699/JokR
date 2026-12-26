@@ -5,9 +5,8 @@
 
 import {useEffect, useRef, useState} from "react";
 import {FaPencilAlt} from "react-icons/fa";
-import {loadIceSamples} from "../../Services/iceSamples.ts";
+import {MARK_SOUNDS} from "../../Services/markSounds.ts";
 import type {MarkMaterial} from "../../Services/markStyles.ts";
-import {loadPencilSamples} from "../../Services/pencilSamples.ts";
 import {sound} from "../../Services/sound.ts";
 import {Mark, Strike} from "../Multi/Mark.tsx";
 
@@ -31,22 +30,19 @@ export function MarkPreview({material}: { material: MarkMaterial }) {
     const [playing, setPlaying] = useState(false);
     const timers = useRef<number[]>([]);
     useEffect(() => {
-        if (material === "ice") loadIceSamples();
-        else loadPencilSamples();
+        MARK_SOUNDS[material].load();
         const running = timers.current;
         return () => running.forEach(t => window.clearTimeout(t));
     }, [material]);
 
-    const ice = material === "ice";
     const play = () => {
         setTake(t => t + 1);
         setPlaying(true);
         const later = (ms: number, run: () => void) => timers.current.push(window.setTimeout(run, ms));
         for (const [cell, at] of Object.entries(DRAWN)) {
-            const cross = BOARD[Number(cell)] === 0;
-            later(at, () => sound.game(ice ? cross ? "iceCross" : "iceCircle" : cross ? "cross" : "circle"));
+            later(at, () => sound.game(MARK_SOUNDS[material].marks[BOARD[Number(cell)] ?? 0]));
         }
-        later(STRIKE_AT, () => sound.game(ice ? "iceStrike" : "strike"));
+        later(STRIKE_AT, () => sound.game(MARK_SOUNDS[material].strike));
         later(END_MS, () => setPlaying(false));
     };
 

@@ -8,8 +8,9 @@ describe("shop", () => {
         expect(gradients.every(i => i.kind === "background" && i.price === 15)).toBe(true);
     });
 
-    it("vend les signes de glace du morpion", () => {
+    it("vend les signes de glace et de feu du morpion", () => {
         expect(shopItem("signes-glace")).toMatchObject({kind: "mark-style", price: 50});
+        expect(shopItem("signes-feu")).toMatchObject({kind: "mark-style", price: 50});
         expect(shopItem("signes-classique")).toBeUndefined();
     });
 

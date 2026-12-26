@@ -13,7 +13,7 @@ export type StyleSort = { prefix: string; price: number; slugs: readonly string[
 
 export const GAME_STYLES: Record<StyleKind, StyleSort> = {
     "dice-skin": {prefix: "dice", price: 40, slugs: []},
-    "mark-style": {prefix: "signes", price: 50, slugs: ["glace"]},
+    "mark-style": {prefix: "signes", price: 50, slugs: ["glace", "feu"]},
 };
 
 export const STYLE_KINDS = Object.keys(GAME_STYLES) as StyleKind[];

@@ -2,6 +2,7 @@ import {EJECT_MS, FALL_SHARE, fallMs} from "../Components/Multi/quatreMotion.ts"
 import {RUB_MS, STRIKE_MS, type Stroke, STROKES} from "../Components/Multi/pencil.ts";
 import {CARD_TAKES} from "./cardSamples.ts";
 import {DICE_TAKES} from "./diceSamples.ts";
+import {FIRE_TAKES} from "./fireSamples.ts";
 import {ICE_TAKES} from "./iceSamples.ts";
 import {PENCIL_TAKES} from "./pencilSamples.ts";
 import {BILLARD_TAKES} from "./billardSamples.ts";
@@ -29,7 +30,7 @@ export type GameEvent =
     // Quizz
     | "correct" | "wrong" | "tick" | "timeUp" | "streak"
     // Multijoueur
-    | "cross" | "circle" | "strike" | "rub" | "iceCross" | "iceCircle" | "iceStrike" | "iceMelt" | "drop" | "eject" | "release" | "align"
+    | "cross" | "circle" | "strike" | "rub" | "iceCross" | "iceCircle" | "iceStrike" | "iceMelt" | "fireCross" | "fireCircle" | "fireStrike" | "fireOut" | "drop" | "eject" | "release" | "align"
     | "shake" | "dieFelt" | "dieWood" | "dieClack" | "dieKeep" | "combo" | "score" | "bonus"
     | "cardShuffle" | "cardSlide" | "cardPlace" | "chromoPlus" | "chromoSkip" | "chromoReverse" | "chromoWild" | "chromoLast" | "chromoOut" | "collide" | "rail" | "pocket" | "cue" | "break" | "turn"
     // pages
@@ -100,6 +101,12 @@ function ice(family: "stroke" | "circle", {at, ms}: Pick<Stroke, "at" | "ms">, f
 
 function iceBreak(family: "crack" | "shatter", gain: number, at: number) {
     if (!playSample(`ice-${family}`, ICE_TAKES[family], {gain, at})) FX.sparkle(at, family === "crack" ? 2 : 5);
+}
+
+// Le feu du morpion : la flamme souffle le temps du trait, puis crépite ; sans les prises, un souffle synthétisé
+function fire(family: "stroke" | "circle" | "flare" | "crackle", gain: number, at: number, dur: number) {
+    const fit = family === "stroke" || family === "circle" ? dur + 0.18 : undefined;
+    if (!playSample(`fire-${family}`, FIRE_TAKES[family], {gain, at, fit}) && family !== "crackle") FX.scratch(at, dur, gain, 0.6, family === "circle");
 }
 
 const COMMON: Record<GameEvent, (k: KitPlayer, arg?: number) => void> = {
@@ -252,6 +259,24 @@ const COMMON: Record<GameEvent, (k: KitPlayer, arg?: number) => void> = {
     },
     // éphémère : l'ancien signe de glace s'effondre
     iceMelt: () => iceBreak("shatter", 0.5, 0),
+    // signes de feu : ils s'enflamment le long du trait, puis crépitent ; le trait final flambe
+    fireCross: () => {
+        STROKES[0].forEach(s => fire("stroke", 0.6, s.at / 1000, s.ms / 1000));
+        fire("crackle", 0.8, 0.45, 0.6);
+    },
+    fireCircle: () => {
+        STROKES[1].forEach(s => fire("circle", 0.6, s.at / 1000, s.ms / 1000));
+        fire("crackle", 0.8, 0.5, 0.6);
+    },
+    fireStrike: () => {
+        fire("flare", 0.75, 0, STRIKE_MS / 1000);
+        fire("crackle", 0.9, 0.5, 0.6);
+    },
+    // éphémère : l'ancien signe de feu s'éteint
+    fireOut: () => {
+        fire("stroke", 0.3, 0, 0.2);
+        fire("crackle", 0.6, 0.1, 0.6);
+    },
     // gomme : quatre allers-retours
     rub: () => FX.rub(0, RUB_MS / 1000, 4),
     // Quatre en ligne. arg : rangées que le jeton descend ; il frotte contre la plaque à chaque rangée passée, claque au

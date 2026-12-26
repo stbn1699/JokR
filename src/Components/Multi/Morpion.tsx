@@ -10,8 +10,11 @@ import {RUB_MS, useBeforeMove, usePencil} from "./pencil.ts";
  * allumée, est montré sur l'écran de résultat (Results).
  * Le dernier signe posé se trace au crayon (voir pencil.ts), puis un trait barre l'alignement ; en éphémère, l'ancien
  * signe est gommé.
- * `marks` : style des signes de chaque place (boutique) ; tout le monde voit et entend la glace de celui qui l'a choisie.
+ * `marks` : style des signes de chaque place (boutique) ; tout le monde voit et entend la glace ou le feu de qui les a choisis.
  */
+
+// ce que la matière du signe fait à sa case
+const CELL: Record<MarkMaterial, string> = {pencil: "", ice: "iced", fire: "burning"};
 
 const cssVars = (vars: Record<string, string | number>) => vars as CSSProperties;
 
@@ -33,7 +36,7 @@ export function MorpionBoard({state, onPlay, small = false, you = -1, marks, onS
                 const playable = !!onPlay && cell === null;
                 return (
                     <button key={i} type="button" role="gridcell"
-                            className={`morpion-cell ${state.line?.includes(i) ? "line" : ""} ${playable ? "playable" : ""} ${fading === i ? "fading" : ""} ${cell !== null && materials[cell] === "ice" ? "iced" : ""}`}
+                            className={`morpion-cell ${state.line?.includes(i) ? "line" : ""} ${playable ? "playable" : ""} ${fading === i ? "fading" : ""} ${cell === null ? "" : CELL[materials[cell]]}`}
                             disabled={!playable} aria-label={`Case ${i + 1}${cell === null ? "" : cell === 0 ? ", croix" : ", rond"}${fading === i ? ", va s'effacer" : ""}`}
                             onClick={() => onPlay?.(i)}>
                         {cell !== null && <Mark seat={cell} material={materials[cell]} tilt={i} drawAt={drawn === i ? 0 : undefined}/>}

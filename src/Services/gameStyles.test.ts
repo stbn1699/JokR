@@ -28,6 +28,7 @@ describe("styles des jeux", () => {
         // retiré de la boutique
         expect(diceSkin("dice-jade")).toBe(DICE_SKINS[0]);
         expect(markMaterial("signes-glace")).toBe("ice");
+        expect(markMaterial("signes-feu")).toBe("fire");
         expect(markMaterial("signes-inconnu")).toBe("pencil");
         expect(markMaterial(null)).toBe("pencil");
     });
