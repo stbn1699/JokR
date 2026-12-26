@@ -242,7 +242,9 @@ export default function Bouchon({daily = false, replayDate, challengeId, level, 
 
     return (
         <div className={`puzzle-layout bouchon ${challenge.layoutClass}`}>
-            <GameToolbar gameName="Bouchon" label={challenge.toolbarLabel} clock={flow.clock} canUndo={canUndo} canRedo={canRedo} onUndo={undo} onRedo={redo} rules={rules}/>
+            <GameToolbar gameName="Bouchon" label={challenge.toolbarLabel} clock={flow.clock} canUndo={canUndo} canRedo={canRedo} onUndo={undo} onRedo={redo}
+                         onReset={reset} canReset={playing && moves.length > 0}
+                         rules={rules}/>
 
             <div className="options">
                 <h2 className="title">Bouchon</h2>

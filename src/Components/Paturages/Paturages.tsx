@@ -238,7 +238,9 @@ export default function Paturages({daily = false, replayDate, challengeId, level
 
     return (
         <div className={`puzzle-layout paturages ${challenge.layoutClass}`}>
-            <GameToolbar gameName="Pâturages" label={challenge.toolbarLabel} clock={flow.clock} canUndo={canUndo} canRedo={canRedo} onUndo={undo} onRedo={redo} rules={rules}/>
+            <GameToolbar gameName="Pâturages" label={challenge.toolbarLabel} clock={flow.clock} canUndo={canUndo} canRedo={canRedo} onUndo={undo} onRedo={redo}
+                         onReset={reset} canReset={canReset}
+                         rules={rules}/>
 
             <div className="options">
                 <h2 className="title">Pâturages</h2>

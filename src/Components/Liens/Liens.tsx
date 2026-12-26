@@ -204,7 +204,9 @@ export default function Liens({daily = false, replayDate, challengeId, level, le
 
     return (
         <div className={`puzzle-layout liens ${challenge.layoutClass}`}>
-            <GameToolbar gameName="Liens" label={challenge.toolbarLabel} clock={flow.clock} canUndo={canUndo} canRedo={canRedo} onUndo={undo} onRedo={redo} rules={rules}/>
+            <GameToolbar gameName="Liens" label={challenge.toolbarLabel} clock={flow.clock} canUndo={canUndo} canRedo={canRedo} onUndo={undo} onRedo={redo}
+                         onReset={reset} canReset={playing && hasInput}
+                         rules={rules}/>
 
             <div className="options">
                 <h2 className="title">Liens</h2>

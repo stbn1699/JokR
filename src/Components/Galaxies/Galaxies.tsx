@@ -124,6 +124,7 @@ export default function Galaxies({daily = false, replayDate, challengeId, level,
                 clock={flow.clock}
                 canUndo={playing && game.canUndo} canRedo={playing && game.canRedo}
                 onUndo={game.undo} onRedo={game.redo}
+                onReset={game.reset} canReset={playing && game.hasInput}
                 showErrors={showErrors} onToggleErrors={setShowErrors} errorCount={errorCount}
                 rules={rules}
             />

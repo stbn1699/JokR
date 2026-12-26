@@ -9,17 +9,19 @@ type ResetButtonProps = {
     // Vrai quand il y a quelque chose à effacer (sinon le bouton est grisé)
     enabled: boolean;
     onReset: () => void;
+    // Icône seule, pour la barre d'outils du téléphone
+    compact?: boolean;
 };
 
 // Le bouton ne prend pas le focus : la case sélectionnée dans la grille le garde
 const keepGridFocus = (e: MouseEvent<HTMLButtonElement>) => e.preventDefault();
 
 /**
- * Bouton « Vider la grille » du panneau Actions : efface tout ce que le joueur a saisi
+ * Bouton « Vider la grille » (panneau Actions, et barre d'outils sur téléphone) : efface tout ce que le joueur a saisi
  * (les cases et indices donnés restent), sans relancer le chrono ni changer de partie.
  * Une confirmation est demandée avant, pour ne pas perdre sa grille sur un clic malheureux.
  */
-export default function ResetButton({enabled, onReset}: ResetButtonProps) {
+export default function ResetButton({enabled, onReset, compact = false}: ResetButtonProps) {
     const [confirming, setConfirming] = useState(false);
 
     // Échap ferme la confirmation
@@ -40,9 +42,9 @@ export default function ResetButton({enabled, onReset}: ResetButtonProps) {
 
     return (
         <>
-            <button type="button" className="reset-grid-button" disabled={!enabled} onMouseDown={keepGridFocus}
-                    onClick={() => setConfirming(true)} title="Effacer tout ce que tu as saisi">
-                <FaEraser aria-hidden/> Vider la grille
+            <button type="button" className={compact ? undefined : "reset-grid-button"} disabled={!enabled} onMouseDown={keepGridFocus}
+                    onClick={() => setConfirming(true)} aria-label="Vider la grille" title="Effacer tout ce que tu as saisi">
+                <FaEraser aria-hidden/>{!compact && " Vider la grille"}
             </button>
 
             {confirming && createPortal(

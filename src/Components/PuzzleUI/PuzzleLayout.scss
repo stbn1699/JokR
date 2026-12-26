@@ -483,11 +483,13 @@
 		gap            : 0.5rem;
 		padding        : 0 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
 
-		// Barre d'outils : nom du jeu, chrono, annuler / rétablir, erreurs, règles
+		// Barre d'outils : nom du jeu, chrono, annuler / rétablir, vider, erreurs, règles.
+		// Sur une ligne si tout tient, sinon les boutons passent dessous, sur toute la largeur
 		.game-toolbar {
 			order       : 0;
 			flex        : none;
 			display     : flex;
+			flex-wrap   : wrap;
 			align-items : center;
 			gap         : 0.5rem;
 			min-height  : 2.6rem;
@@ -509,18 +511,21 @@
 		}
 
 		.game-toolbar-title {
-			flex           : 1;
-			min-width      : 0;
+			flex           : 999 0 auto;
 			display        : flex;
 			flex-direction : column;
 			line-height    : 1.1;
 
 			strong {
-				font-size : 1.6rem;
+				font-size   : 1.6rem;
+				white-space : nowrap;
 			}
 		}
 
 		.game-toolbar-label {
+			// ne compte pas dans la largeur du titre : un long libellé est coupé, il ne pousse pas les boutons
+			width         : 0;
+			min-width     : 100%;
 			overflow      : hidden;
 			text-overflow : ellipsis;
 			white-space   : nowrap;
@@ -537,10 +542,12 @@
 		}
 
 		.game-toolbar-buttons {
+			flex    : 1 0 auto;
 			display : flex;
 			gap     : 0.3rem;
 
 			button {
+				flex            : 1 0 auto;
 				position        : relative;
 				display         : flex;
 				align-items     : center;

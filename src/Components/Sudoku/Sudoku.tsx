@@ -133,6 +133,7 @@ export default function Sudoku({daily = false, replayDate, challengeId, level, l
                 clock={flow.clock}
                 canUndo={playing && canUndo} canRedo={playing && canRedo}
                 onUndo={undo} onRedo={redo}
+                onReset={reset} canReset={playing && hasInput}
                 showErrors={showErrors} onToggleErrors={setShowErrors} errorCount={conflicts.size}
                 rules={rules}
             />

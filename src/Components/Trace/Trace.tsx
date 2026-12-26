@@ -115,6 +115,7 @@ export default function Trace({daily = false, replayDate, challengeId, level, le
                 clock={flow.clock}
                 canUndo={playing && game.canUndo} canRedo={playing && game.canRedo}
                 onUndo={game.undo} onRedo={game.redo}
+                onReset={game.clear} canReset={playing && game.hasInput}
                 rules={rules}
             />
 

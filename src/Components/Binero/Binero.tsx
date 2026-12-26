@@ -134,6 +134,7 @@ export default function Binero({daily = false, replayDate, challengeId, level, l
                 clock={flow.clock}
                 canUndo={playing && game.canUndo} canRedo={playing && game.canRedo}
                 onUndo={game.undo} onRedo={game.redo}
+                onReset={game.reset} canReset={playing && game.hasInput}
                 showErrors={showErrors} onToggleErrors={setShowErrors} errorCount={conflicts.size}
                 rules={rules}
             />

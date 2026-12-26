@@ -229,6 +229,7 @@ export default function Coloria({daily = false, replayDate, challengeId, level, 
     return (
         <div className={`puzzle-layout coloria ${challenge.layoutClass}`}>
             <GameToolbar gameName="Coloria" label={challenge.toolbarLabel} clock={flow.clock} canUndo={canUndo} canRedo={canRedo} onUndo={undo} onRedo={redo}
+                         onReset={reset} canReset={playing && hasInput}
                          showErrors={showErrors} onToggleErrors={setShowErrors} errorCount={conflicts.size} rules={rules}/>
 
             <div className="options">

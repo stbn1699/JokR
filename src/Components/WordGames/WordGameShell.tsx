@@ -48,7 +48,8 @@ export default function WordGameShell({className, gameCode, gameName, flow, cloc
         <div className={`puzzle-layout word-game ${className} ${challenge.layoutClass}`}>
             <GameToolbar gameName={gameName} label={challenge.toolbarLabel} clock={clock}
                          canUndo={history?.canUndo ?? false} canRedo={history?.canRedo ?? false}
-                         onUndo={history?.onUndo ?? noop} onRedo={history?.onRedo ?? noop} rules={<>{rules}{credit}</>}/>
+                         onUndo={history?.onUndo ?? noop} onRedo={history?.onRedo ?? noop}
+                         onReset={history?.onReset} canReset={history?.canReset} rules={<>{rules}{credit}</>}/>
 
             <div className="options">
                 <h2 className="title">{gameName}</h2>

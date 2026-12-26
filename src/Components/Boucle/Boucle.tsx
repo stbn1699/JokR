@@ -213,7 +213,9 @@ export default function Boucle({daily = false, replayDate, challengeId, level, l
 
     return (
         <div className={`puzzle-layout boucle ${challenge.layoutClass}`}>
-            <GameToolbar gameName="Boucle" label={challenge.toolbarLabel} clock={flow.clock} canUndo={canUndo} canRedo={canRedo} onUndo={undo} onRedo={redo} rules={rules}/>
+            <GameToolbar gameName="Boucle" label={challenge.toolbarLabel} clock={flow.clock} canUndo={canUndo} canRedo={canRedo} onUndo={undo} onRedo={redo}
+                         onReset={reset} canReset={playing && links.length > 0}
+                         rules={rules}/>
 
             <div className="options">
                 <h2 className="title">Boucle</h2>

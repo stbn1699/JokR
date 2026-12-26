@@ -1,6 +1,7 @@
 import {type MouseEvent, type ReactNode, useState} from "react";
 import {FaExclamationTriangle, FaQuestion, FaRedo, FaUndo} from "react-icons/fa";
 import GameTimer from "./GameTimer.tsx";
+import ResetButton from "./ResetButton.tsx";
 import type {Clock} from "./useGameFlow.ts";
 import "../SuccessPopup/SuccessPopup.scss";
 
@@ -13,6 +14,9 @@ type GameToolbarProps = {
     canRedo: boolean;
     onUndo: () => void;
     onRedo: () => void;
+    // « Vider la grille » : efface toutes les saisies du joueur (absent : pas de bouton)
+    onReset?: () => void;
+    canReset?: boolean;
     // « Montrer les coups interdits » (absent : pas de bouton, ex. Tracé, où un coup interdit ne peut pas être joué)
     showErrors?: boolean;
     onToggleErrors?: (value: boolean) => void;
@@ -28,7 +32,7 @@ const keepGridFocus = (e: MouseEvent<HTMLButtonElement>) => e.preventDefault();
 
 /**
  * Barre d'outils des jeux sur téléphone (cachée sur grand écran, où le panneau Actions fait le même travail) :
- * nom du jeu, chrono, annuler / rétablir, montrer les coups interdits et règles.
+ * nom du jeu, chrono, annuler / rétablir, vider la grille, montrer les coups interdits et règles.
  * Tout tient sur une ligne au-dessus de la grille, pour jouer sans faire défiler la page.
  */
 export default function GameToolbar(props: GameToolbarProps) {
@@ -52,6 +56,7 @@ export default function GameToolbar(props: GameToolbarProps) {
                         aria-label="Rétablir">
                     <FaRedo aria-hidden/>
                 </button>
+                {props.onReset && <ResetButton compact enabled={props.canReset ?? false} onReset={props.onReset}/>}
                 {props.onToggleErrors && (
                     <button type="button" className={`errors ${props.showErrors ? "active" : ""}`} aria-pressed={props.showErrors}
                             onMouseDown={keepGridFocus} onClick={() => props.onToggleErrors?.(!props.showErrors)}

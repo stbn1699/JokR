@@ -273,6 +273,7 @@ export default function Tuyaux({daily = false, replayDate, challengeId, level, l
     return (
         <div className={`puzzle-layout tuyaux ${challenge.layoutClass}`}>
             <GameToolbar gameName="Tuyaux" label={challenge.toolbarLabel} clock={flow.clock} canUndo={canUndo} canRedo={canRedo} onUndo={undo} onRedo={redo}
+                         onReset={reset} canReset={playing && hasInput}
                          showErrors={showErrors} onToggleErrors={setShowErrors} errorCount={open.size} rules={rules}/>
 
             <div className="options">
