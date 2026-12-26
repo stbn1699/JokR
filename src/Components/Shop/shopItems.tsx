@@ -32,7 +32,10 @@ import {imageCss, useImageBackgrounds} from "../../Services/imageBackgrounds.ts"
 import {DEFAULT_VICTORY_ID, setMyVictoryEffect, VICTORY_EFFECTS, VICTORY_PRICE} from "../../Services/victoryEffects.ts";
 import {DICE_SKINS} from "../../Services/diceSkins.ts";
 import {equipStyle, type StyleKind} from "../../Services/gameStyles.ts";
+import {MARK_STYLES} from "../../Services/markStyles.ts";
+import {GAME_STYLES} from "../../../backend/src/utils/gameStyles.ts";
 import {DicePreview, DiceThumb} from "./DiceArt.tsx";
+import {MarkPreview, MarkThumb} from "./MarkArt.tsx";
 import {IMAGE_VEIL} from "./SiteBackground.tsx";
 import {Previews} from "./ShopPreviews.tsx";
 import PlinkoPreview from "./PlinkoPreview.tsx";
@@ -46,12 +49,13 @@ import {UPGRADE_SECTIONS} from "../../Services/upgrades.ts";
 
 // ce que l'objet personnalise (pour l'utiliser une fois acheté)
 // (pattern : un motif, à porter avec deux couleurs ; color : une couleur de motif)
-export type Kind = "background" | "pattern" | "color" | "ball" | "chips" | "victory" | "dice"
+export type Kind = "background" | "pattern" | "color" | "ball" | "chips" | "victory" | "dice" | "marks"
     | "upgrade";
 
-// les objets qui sont des styles de jeu (dés, tapis, billes, queue) : leur sorte (voir Services/gameStyles.ts)
+// les objets qui sont des styles de jeu (dés, signes du morpion) : leur sorte (voir Services/gameStyles.ts)
 export const STYLE_OF: Partial<Record<Kind, StyleKind>> = {
     "dice": "dice-skin",
+    "marks": "mark-style",
 };
 
 // Vignettes en largeur : ce qui couvre un écran ou une table (billes, jetons, dés… ont une vignette plus haute)
@@ -92,7 +96,7 @@ export type Category = {
 };
 
 // Les rubriques de la boutique
-export type SectionKey = "fonds" | "plinko" | "jetons" | "victoire" | "des"
+export type SectionKey = "fonds" | "plinko" | "jetons" | "victoire" | "des" | "morpion"
     | "ameliorations" | "ameliorations-plinko" | "ameliorations-keno"
     | "ameliorations-roulette" | "ameliorations-loterie" | "ameliorations-roue" | "ameliorations-boutique";
 
@@ -295,6 +299,23 @@ export function buildCategories(
         })),
     });
 
+    // Signes du morpion : la fiche les trace, avec leurs sons
+    const markPrice = GAME_STYLES["mark-style"].price;
+    categories.push({
+        key: "morpion", section: "morpion", name: "Signes du morpion", kind: "marks",
+        hint: `Tes croix et tes ronds au morpion, vus par ton adversaire · ${markPrice} crédits chacun`,
+        cover: <MarkThumb material="ice"/>,
+        items: MARK_STYLES.map(style => ({
+            id: style.id,
+            name: style.name,
+            price: style.free ? 0 : markPrice,
+            free: style.free,
+            description: style.description,
+            thumb: <MarkThumb material={style.material}/>,
+            preview: <MarkPreview key={style.id} material={style.material}/>,
+        })),
+    });
+
     if (chipSets) {
         const classic = chipSets.sets.find(s => s.id === DEFAULT_CHIP_SET_ID) ?? chipSets.sets[0];
         categories.push({
@@ -354,7 +375,7 @@ export function buildCategories(
 
 /*
  * Met en place un objet possédé : le fond (setBackground : celui de la session), la bille, les jetons,
- * l'effet de victoire ou un style de jeu (dés, tapis, billes, queue). Le serveur vérifie qu'on le possède.
+ * l'effet de victoire ou un style de jeu (dés, signes du morpion). Le serveur vérifie qu'on le possède.
  */
 export async function equip(kind: Kind, id: string, setBackground: (id: string | null) => void) {
     if (kind === "background") {

@@ -12,7 +12,7 @@ export interface ShopState {
     chipSet: string | null;
     // effet de victoire choisi (null : les confettis)
     victoryEffect: string | null;
-    // styles des jeux choisis (dés et tapis du Yams, tapis, billes et queue du billard ; null : le classique)
+    // styles des jeux choisis (dés du Yams, signes du morpion ; null : le classique)
     styles: Record<StyleKind, string | null>;
     owned: string[];
     // prix de chaque objet, donné par le serveur

@@ -53,6 +53,9 @@ export type UsersTable = {
     victory_effect: string | null;
     // dés choisis dans la boutique (Yams), null : les dés classiques
     dice_skin: string | null;
+    // signes du morpion choisis dans la boutique, null : au crayon
+    mark_style: string | null;
+    // styles retirés de la boutique le 2026-12-26
     yams_felt: string | null;
     pool_table: string | null;
     pool_balls: string | null;

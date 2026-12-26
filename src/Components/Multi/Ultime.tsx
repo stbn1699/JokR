@@ -1,6 +1,6 @@
 import {type CSSProperties, useEffect, useState, useSyncExternalStore} from "react";
 import {ultimeOver, ultimePlayable, type UltimeState} from "../../../backend/src/utils/morpionUltime.ts";
-import {Mark, Strike} from "./Morpion.tsx";
+import {Mark, Strike} from "./Mark.tsx";
 import {useBeforeMove, usePencil} from "./pencil.ts";
 
 /**

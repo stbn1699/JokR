@@ -1,11 +1,13 @@
 import {useEffect, useRef, useState} from "react";
 import {loadPencilSamples} from "../../Services/pencilSamples.ts";
+import {loadIceSamples} from "../../Services/iceSamples.ts";
+import type {MarkMaterial} from "../../Services/markStyles.ts";
 import {sound} from "../../Services/sound.ts";
 
 /**
  * Le crayon du morpion et du morpion ultime : les traits de chaque signe et leurs durées (ms), partagés par le dessin
  * (Morpion.tsx) et par les sons (soundKits.ts), pour que le grattement suive la mine.
- * Un autre « style » de signes (cosmétiques, plus tard) n'aurait qu'à changer ces traits et les sons qui vont avec.
+ * Les signes de glace (boutique) suivent les mêmes durées, avec leur dessin (Mark.tsx) et leurs sons.
  */
 export type Stroke = { d: string; at: number; ms: number };
 
@@ -40,6 +42,8 @@ export function drawingTimes({seat, owner = null, line = false, rub = false}: Dr
 // au-delà, tout est dessiné : revenir voir une grille ne redessine rien
 const FRESH_MS = 2600;
 
+const PENCILS: [MarkMaterial, MarkMaterial] = ["pencil", "pencil"];
+
 /** État d'avant le dernier coup, tant qu'il se dessine (null : rien à animer). `count` : ce qui augmente de 1 à chaque coup. */
 export function useBeforeMove<S>(state: S, count: (s: S) => number, off: boolean): S | null {
     const [seen, setSeen] = useState<{ state: S; before: S | null }>({state, before: null});
@@ -60,21 +64,25 @@ export function useBeforeMove<S>(state: S, count: (s: S) => number, off: boolean
  * Sons du coup qui se dessine, et fin de partie : `onSettled` est appelé une fois le dernier trait vu (tout de suite si
  * la partie a été interrompue). `move` change à chaque coup (null : rien à dessiner).
  */
-export function usePencil(move: object | null, drawing: Drawing | null, {winner, over, you, onSettled}: {
-    winner: 0 | 1 | null; over: boolean; you: number; onSettled?: () => void;
+export function usePencil(move: object | null, drawing: Drawing | null, {winner, over, you, onSettled, materials = PENCILS}: {
+    winner: 0 | 1 | null; over: boolean; you: number; onSettled?: () => void; materials?: [MarkMaterial, MarkMaterial];
 }) {
     const times = drawing && drawingTimes(drawing);
     useEffect(loadPencilSamples, []);
+    const ice = materials.includes("ice");
+    useEffect(() => {
+        if (ice) loadIceSamples();
+    }, [ice]);
     useEffect(() => {
         if (!move || !drawing || !times) return;
-        const mark = (seat: 0 | 1, big: number) => sound.game(seat === 0 ? "cross" : "circle", big);
+        const mark = (seat: 0 | 1, big: number) => materials[seat] === "ice" ? sound.game(seat === 0 ? "iceCross" : "iceCircle") : sound.game(seat === 0 ? "cross" : "circle", big);
         const timers: number[] = [];
         const later = (ms: number, play: () => void) => timers.push(window.setTimeout(play, ms));
         mark(drawing.seat, 0);
         const owner = drawing.owner ?? null;
-        if (drawing.rub) later(times.rubAt, () => sound.game("rub"));
+        if (drawing.rub) later(times.rubAt, () => sound.game(materials[drawing.seat] === "ice" ? "iceMelt" : "rub"));
         if (owner !== null) later(times.ownerAt, () => mark(owner, 1));
-        if (drawing.line) later(times.strikeAt, () => sound.game("strike"));
+        if (drawing.line) later(times.strikeAt, () => sound.game(materials[winner ?? drawing.seat] === "ice" ? "iceStrike" : "strike"));
         if (winner !== null) later(times.end + 200, () => you < 0 || you === winner ? sound.play("victory") : sound.game("lose"));
         return () => timers.forEach(t => window.clearTimeout(t));
         // eslint-disable-next-line react-hooks/exhaustive-deps -- un coup ne sonne qu'une fois

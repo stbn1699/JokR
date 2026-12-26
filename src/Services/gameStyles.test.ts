@@ -2,11 +2,13 @@ import {describe, expect, it} from "vitest";
 import {GAME_STYLES, type StyleKind} from "../../backend/src/utils/gameStyles.ts";
 import {isSeasonItem, SEASON_ITEMS} from "../../backend/src/utils/seasons.ts";
 import {DICE_SKINS, diceSkin} from "./diceSkins.ts";
+import {MARK_STYLES, markMaterial} from "./markStyles.ts";
 
 // chaque catalogue du site : le classique (offert) d'abord, puis les styles vendus par le serveur, dans le même ordre
 // (les styles des passes de saison à part : ils se gagnent)
 const CATALOGS: Record<StyleKind, { id: string; slug: string; free: boolean; season?: boolean }[]> = {
     "dice-skin": DICE_SKINS,
+    "mark-style": MARK_STYLES,
 };
 
 describe("styles des jeux", () => {
@@ -25,5 +27,8 @@ describe("styles des jeux", () => {
         expect(diceSkin(null)).toBe(DICE_SKINS[0]);
         // retiré de la boutique
         expect(diceSkin("dice-jade")).toBe(DICE_SKINS[0]);
+        expect(markMaterial("signes-glace")).toBe("ice");
+        expect(markMaterial("signes-inconnu")).toBe("pencil");
+        expect(markMaterial(null)).toBe("pencil");
     });
 });

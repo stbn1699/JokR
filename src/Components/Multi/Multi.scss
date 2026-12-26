@@ -366,6 +366,14 @@ $panel   : #02061735;
 	// la case s'allume quand le trait passe
 	&.line { background : #78350f; animation : morpion-lit 0.25s var(--strike, 0s) backwards; }
 
+	// du givre gagne la case d'un signe de glace
+	&.iced {
+		background-image : radial-gradient(circle at 0 0, rgba(191, 233, 255, 0.34), transparent 42%),
+			radial-gradient(circle at 100% 100%, rgba(191, 233, 255, 0.28), transparent 40%),
+			radial-gradient(circle at 100% 0, rgba(191, 233, 255, 0.16), transparent 30%);
+		box-shadow       : inset 0 0 0 2px rgba(191, 233, 255, 0.28);
+	}
+
 	.small &.line { animation : none; }
 
 	&:disabled { color : inherit; }
@@ -383,49 +391,6 @@ $panel   : #02061735;
 	transition : opacity 0.15s ease;
 }
 
-.morpion-mark {
-	width          : 80%;
-	height         : 80%;
-	fill           : none;
-	stroke-width   : 12;
-	stroke-linecap : round;
-
-	.morpion-ghost & { margin : auto; }
-
-	&.x { stroke : $x-color; }
-
-	&.o { stroke : $o-color; }
-}
-
-// tracé au crayon : chaque trait part à --at et dure --ms (voir pencil.ts)
-.drawing > path {
-	stroke-dasharray : 1 2;
-	animation        : pencil-draw var(--ms) var(--at) cubic-bezier(0.35, 0.1, 0.45, 1) both;
-}
-
-@keyframes pencil-draw {
-	0% { stroke-dashoffset : 1; opacity : 0; }
-	1% { opacity : 1; }
-	100% { stroke-dashoffset : 0; opacity : 1; }
-}
-
-// trait qui barre l'alignement
-.morpion-strike {
-	position       : absolute;
-	inset          : 0;
-	width          : 100%;
-	height         : 100%;
-	pointer-events : none;
-
-	path {
-		fill           : none;
-		stroke         : #f9fafb;
-		stroke-width   : 6;
-		stroke-linecap : round;
-		filter         : drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
-	}
-}
-
 // éphémère : l'ancien signe, frotté à la gomme
 .morpion-rubbed {
 	position       : absolute;
@@ -435,6 +400,14 @@ $panel   : #02061735;
 	animation      : pencil-rub var(--ms) var(--at) linear both;
 
 	.morpion-mark { margin : auto; }
+}
+
+// signe de glace : il fond au lieu d'être gommé
+.morpion-rubbed.ice { animation-name : ice-melt; }
+
+@keyframes ice-melt {
+	0% { opacity : 0.6; filter : none; transform : none; }
+	100% { opacity : 0; filter : blur(3px); transform : translateY(14%) scale(0.75, 0.45); }
 }
 
 @keyframes pencil-rub {
@@ -447,8 +420,6 @@ $panel   : #02061735;
 }
 
 @media (prefers-reduced-motion : reduce) {
-	.drawing > path { animation : none; }
-
 	.morpion-rubbed { display : none; }
 }
 

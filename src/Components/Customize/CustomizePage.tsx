@@ -27,7 +27,7 @@ import {buildCategories, equip, isWide, type Item, type Kind, type SectionKey, S
 import {Previews} from "../Shop/ShopPreviews.tsx";
 import Loader from "../Loader/Loader.tsx";
 
-type RubricKey = "fond" | "bille" | "jetons" | "victoire" | "des";
+type RubricKey = "fond" | "bille" | "jetons" | "victoire" | "des" | "morpion";
 type Rubric = { key: RubricKey; name: string; section: SectionKey; kind: Kind; shop: string; more: string };
 
 const RUBRICS: Rubric[] = [
@@ -36,6 +36,7 @@ const RUBRICS: Rubric[] = [
     {key: "jetons", name: "Jetons", section: "jetons", kind: "chips", shop: "/boutique/jetons", more: "Plus de jetons"},
     {key: "victoire", name: "Effet de victoire", section: "victoire", kind: "victory", shop: "/boutique/victoire", more: "Plus d'effets"},
     {key: "des", name: "Dés du Yams", section: "des", kind: "dice", shop: SEASON_PATH, more: "Voir le passe"},
+    {key: "morpion", name: "Signes du morpion", section: "morpion", kind: "marks", shop: "/boutique/morpion", more: "Plus de signes"},
 ];
 
 export default function CustomizePage() {
@@ -60,8 +61,8 @@ export default function CustomizePage() {
         return () => controller.abort();
     }, [auth.isLoggedIn]);
 
-    // les dés du Yams : seulement pour qui en a gagné (passe de saison)
-    const rubrics = RUBRICS.filter(r => r.kind !== "dice" || DICE_SKINS.some(s => !s.free && owned.includes(s.id)));
+    // les dés du Yams : seulement pour qui en a gagné (passe de saison) ; les signes du morpion : comme le multijoueur, en test
+    const rubrics = RUBRICS.filter(r => r.kind === "dice" ? DICE_SKINS.some(s => !s.free && owned.includes(s.id)) : r.kind !== "marks" || auth.isAdmin);
     const rubric = rubrics.find(r => r.key === search.get("rubrique")) ?? rubrics[0]!;
     const categories = buildCategories(imageSets, balls, chipSets);
     const loading = !imageSets || !balls || !chipSets;

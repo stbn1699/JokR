@@ -1,17 +1,19 @@
 /*
- * Styles des jeux : les dés du Yams. Leur aspect est côté site (src/Services/diceSkins.ts), avec les mêmes identifiants
- * « <préfixe>-<nom> ». Le style « classique » est offert ; aucun n'est en vente pour l'instant (`slugs` : ceux de la
- * boutique), les autres se gagnent dans un passe de saison (seasons.ts). Les dés sont ceux du joueur dont c'est le tour.
+ * Styles des jeux : les dés du Yams et les signes du morpion. Leur aspect est côté site (src/Services/diceSkins.ts et
+ * markStyles.ts), avec les mêmes identifiants « <préfixe>-<nom> ». Le style « classique » est offert ; `slugs` : ceux
+ * qu'on achète dans la boutique ; d'autres se gagnent dans un passe de saison (seasons.ts). Tout le salon les voit : les
+ * dés du joueur dont c'est le tour, les signes de chaque joueur.
  * (Les tapis du Yams et les styles du billard ont été retirés le 2026-12-26 ; les colonnes yams_felt et pool_* de users
  * ne servent plus. Module sans dépendance : le site l'importe aussi.)
  */
 
-export type StyleKind = "dice-skin";
+export type StyleKind = "dice-skin" | "mark-style";
 
 export type StyleSort = { prefix: string; price: number; slugs: readonly string[] };
 
 export const GAME_STYLES: Record<StyleKind, StyleSort> = {
     "dice-skin": {prefix: "dice", price: 40, slugs: []},
+    "mark-style": {prefix: "signes", price: 50, slugs: ["glace"]},
 };
 
 export const STYLE_KINDS = Object.keys(GAME_STYLES) as StyleKind[];

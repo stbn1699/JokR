@@ -23,16 +23,17 @@ import {OWN_HUD} from "./multiGames.ts";
  */
 
 // players : noms des joueurs dans l'ordre des places (feuille de score du Yams) ; you : ma place (-1 : spectateur)
+// marks : signes du morpion de chaque place (boutique)
 // room : le salon (billard : avatars et manches dans sa barre des joueurs ; Yams : les dés du joueur dont c'est le tour) ; onSettled : partie finie et animée (jeux de WAITS_END)
 type BoardProps = {
     game: RoomGameCode; state: unknown; onPlay?: (move: unknown) => void; small?: boolean; players: string[]; you?: number;
-    room?: RoomView; onSettled?: () => void;
+    room?: RoomView; onSettled?: () => void; marks?: (string | null)[];
 };
 
-export function GameBoard({game, state, onPlay, small, players, you = -1, room, onSettled}: BoardProps): ReactNode {
+export function GameBoard({game, state, onPlay, small, players, you = -1, room, onSettled, marks}: BoardProps): ReactNode {
     switch (game) {
         case "morpion":
-            return <MorpionBoard state={state as MorpionState} onPlay={onPlay} small={small} you={you} onSettled={onSettled}/>;
+            return <MorpionBoard state={state as MorpionState} onPlay={onPlay} small={small} you={you} marks={marks} onSettled={onSettled}/>;
         case "ultime":
             return <UltimeBoard state={state as UltimeState} onPlay={onPlay} small={small} you={you} onSettled={onSettled}/>;
         case "quatre":
@@ -118,7 +119,7 @@ export default function DuelPlay({room, onSettled}: { room: RoomView<{ turn: num
                 </p>
             )}
             <GameBoard game={room.game} state={state} onPlay={myTurn && !sending && room.phase === "playing" ? play : undefined} you={mySeat}
-                       room={room} onSettled={onSettled}
+                       room={room} onSettled={onSettled} marks={room.seats.map(id => room.members.find(m => m.id === id)?.marks ?? null)}
                        players={room.seats.map(id => room.members.find(m => m.id === id)?.name ?? "?")}/>
             {error && <p className="multi-error" role="alert">{error}</p>}
         </section>

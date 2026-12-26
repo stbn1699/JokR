@@ -12,6 +12,7 @@ export type BuyResult = { ok: true; credits: number } | { ok: false; reason: "ow
 // colonne de users de chaque style de jeu
 export const STYLE_COLUMNS = {
     "dice-skin": "dice_skin",
+    "mark-style": "mark_style",
 } as const satisfies Record<StyleKind, string>;
 export const STYLE_COLUMN_LIST = Object.values(STYLE_COLUMNS);
 
@@ -112,7 +113,7 @@ export class ShopRepository {
         await this.db.updateTable("users").set({victory_effect: itemId}).where("id", "=", userId).execute();
     }
 
-    // Style d'un jeu choisi (dés, tapis, billes, queue ; null : le classique)
+    // Style d'un jeu choisi (dés, signes du morpion ; null : le classique)
     async setStyle(userId: string, kind: StyleKind, itemId: string | null): Promise<void> {
         await this.db.updateTable("users").set({[STYLE_COLUMNS[kind]]: itemId}).where("id", "=", userId).execute();
     }

@@ -31,5 +31,6 @@ export type User = {
     background: string | null;
     // dés choisis dans la boutique (Yams), null : les dés classiques
     dice_skin?: string | null;
-    pool_cue?: string | null;
+    // signes du morpion choisis dans la boutique, null : au crayon
+    mark_style?: string | null;
 };

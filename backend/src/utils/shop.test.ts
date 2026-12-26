@@ -8,6 +8,11 @@ describe("shop", () => {
         expect(gradients.every(i => i.kind === "background" && i.price === 15)).toBe(true);
     });
 
+    it("vend les signes de glace du morpion", () => {
+        expect(shopItem("signes-glace")).toMatchObject({kind: "mark-style", price: 50});
+        expect(shopItem("signes-classique")).toBeUndefined();
+    });
+
     it("ne vend plus les styles du Yams ni du billard", () => {
         for (const id of ["dice-ebene", "dice-classique", "yams-tapis-casino", "billard-queue-or"]) expect(shopItem(id)).toBeUndefined();
         // les dés du passe de saison se gagnent toujours

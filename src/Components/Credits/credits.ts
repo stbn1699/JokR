@@ -17,8 +17,8 @@ const CC0 = {name: "CC0 (domaine public)", url: "https://creativecommons.org/pub
 const CC_BY_SA_4 = {name: "CC BY-SA 4.0", url: "https://creativecommons.org/licenses/by-sa/4.0/deed.fr"};
 const mit = (url: string) => ({name: "MIT", url});
 
-// Enregistrements du billard, du morpion, du Yams et de Chromo (extraits dans src/assets/billard, crayon, des et
-// cartes, voir Services/billardSamples.ts, pencilSamples.ts, diceSamples.ts et cardSamples.ts)
+// Enregistrements du billard, du morpion, du Yams et de Chromo (extraits dans src/assets/billard, crayon, glace, des
+// et cartes, voir Services/billardSamples.ts, pencilSamples.ts, iceSamples.ts, diceSamples.ts et cardSamples.ts)
 const freesound = (id: number, by: string, name: string, use: string): Credit =>
     ({name, by, use, url: `https://freesound.org/people/${by}/sounds/${id}/`, license: CC0});
 
@@ -35,6 +35,11 @@ export const SOUNDS: Credit[] = [
     freesound(619911, "BJP09", "Crossing off with pencil", "les traits de crayon du morpion"),
     freesound(860361, "sokworks", "Pencil Circle", "les ronds au crayon du morpion"),
     freesound(683677, "B.Harkins", "Pencil Circling on Paper", "les ronds au crayon du morpion"),
+    freesound(15776, "stefanl", "ice_carving", "les signes de glace du morpion qui se taillent"),
+    freesound(593623, "Rehanjo", "Skates on Ice", "les signes de glace du morpion qui se taillent"),
+    freesound(262635, "j_p_higgins", "Ice Crack 1", "les signes de glace du morpion qui craquent"),
+    freesound(624163, "wwstudioswastaken", "ice_cracking_01", "les signes de glace du morpion qui craquent"),
+    freesound(264420, "RMSound", "ICICLES breaking series", "la glace du morpion qui se brise"),
     freesound(854519, "Oldome", "Dice x3, wooden cup, felt board", "les dés du Yams sur le tapis"),
     freesound(854521, "Oldome", "Dice x3, wooden cup, wooden board", "les dés du Yams secoués, contre le bois et entre eux"),
     freesound(572451, "Vanalosswen", "Percentile Dice Rolling", "les dés du Yams qui se cognent"),

@@ -18,6 +18,7 @@ import {plinkoBallFile, usePlinkoBalls} from "../../Services/plinkoBalls.ts";
 import {chipFile, useChipSets} from "../../Services/chipSets.ts";
 import {findImageBackground, imageCss, useImageBackgrounds} from "../../Services/imageBackgrounds.ts";
 import {findVictoryEffect} from "../../Services/victoryEffects.ts";
+import {findMarkStyle} from "../../Services/markStyles.ts";
 import {findDiceSkin} from "../../Services/diceSkins.ts";
 
 // Nom d'un objet (fond ou bille de Plinko), avec son aperçu
@@ -29,6 +30,8 @@ export default function ItemName({id}: { id: string | null }) {
     if (victory) return <span className="stats-item">Effet {victory.name.toLowerCase()}</span>;
     const dice = findDiceSkin(id);
     if (dice) return <span className="stats-item">Dés {dice.name.toLowerCase()}</span>;
+    const marks = findMarkStyle(id);
+    if (marks) return <span className="stats-item">Signes du morpion : {marks.name.toLowerCase()}</span>;
     // retirés de la boutique, mais encore dans les anciens achats
     if (id?.startsWith("dice-") || id?.startsWith("yams-tapis-")) return <span className="stats-item">Style du Yams (retiré)</span>;
     if (id?.startsWith("billard-")) return <span className="stats-item">Style de billard (retiré)</span>;

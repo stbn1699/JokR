@@ -130,7 +130,8 @@ export const tierBackgroundLevel = (id: unknown): number | undefined => (typeof 
 
 /*
  * Tout ce que la boutique vend, rangé par catégorie (succès « Tous les … » et « Toute la boutique », voir
- * utils/achievements.ts) : seulement ce qui s'achète (prix > 0), sans les cadeaux ni les fonds des paliers.
+ * utils/achievements.ts) : seulement ce qui s'achète (prix > 0), sans les cadeaux ni les fonds des paliers, ni les
+ * styles du multijoueur tant qu'il est réservé aux administrateurs (personne d'autre ne peut les acheter).
  */
 export function shopCategoryItems(): Record<string, string[]> {
     const ids = (kind: ShopItem["kind"], prefix?: string) => Object.values(SHOP_ITEMS)

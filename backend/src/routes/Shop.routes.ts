@@ -12,6 +12,7 @@ import {DEFAULT_BALL, plinkoBall, plinkoBallSets} from "../utils/plinkoBalls.js"
 import {chipSet, chipSets, DEFAULT_CHIP_SET} from "../utils/chipSets.js";
 import {imageBackgroundSets} from "../utils/backgroundSets.js";
 import {defaultStyleId, isStyleKind} from "../utils/gameStyles.js";
+import {rooms} from "./Multi.routes.js";
 import {discountedPrice} from "../utils/upgrades.js";
 import {ADVENT_ITEMS} from "../utils/advent.js";
 import {SEASON_ITEMS} from "../utils/seasons.js";
@@ -38,7 +39,7 @@ const router = Router();
 const db = createDb(pool);
 const shop = new ShopRepository(db);
 
-// Styles des jeux du multijoueur (dés, tapis, billes, queues) : en test, réservés aux administrateurs
+// Styles des jeux du multijoueur : en vente pour les administrateurs seulement, comme l'onglet Multijoueur (en test)
 const betaRefused = async (kind: string, userId: string) => isStyleKind(kind) && !await isAdmin(db, userId);
 
 router.use(requireAuth);
@@ -142,7 +143,7 @@ router.put("/victory-effect", asyncHandler(async (req: Request, res: Response<un
 router.put("/style", asyncHandler(async (req: Request, res: Response<unknown, AuthLocals>) => {
     const userId = res.locals.userId!;
     const kind: unknown = req.body?.kind;
-    if (!isStyleKind(kind) || await betaRefused(kind, userId)) return void res.status(400).json({status: "error", message: "Ce style n'existe pas"});
+    if (!isStyleKind(kind)) return void res.status(400).json({status: "error", message: "Ce style n'existe pas"});
     let itemId: unknown = req.body?.itemId ?? null;
     if (itemId === defaultStyleId(kind)) itemId = null;
     if (itemId !== null) {
@@ -151,6 +152,7 @@ router.put("/style", asyncHandler(async (req: Request, res: Response<unknown, Au
         if (!res.locals.ghost && !await shop.owns(userId, item.id)) return void res.status(403).json({status: "error", message: "Achète-le d'abord"});
     }
     await shop.setStyle(userId, kind, itemId as string | null);
+    rooms.setStyle(userId, kind, itemId as string | null);
     res.status(200).json({status: "ok", data: {kind, itemId}});
 }));
 

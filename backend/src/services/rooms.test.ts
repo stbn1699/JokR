@@ -134,6 +134,25 @@ describe("salons", () => {
         expect(rooms.size()).toBe(0);
     });
 
+    it("montre à tous les signes du morpion de chaque joueur, jusqu'au plateau final", () => {
+        const rooms = createRooms();
+        const {code, token: a} = rooms.create("morpion", {userId: "u1", name: "Alice", avatar: null, marks: "signes-glace"});
+        const {token: b} = rooms.join(code, {userId: "u2", name: "Bob", avatar: null}, null);
+        rooms.start(code, a);
+        // choisi dans la boutique en pleine partie : vu tout de suite
+        rooms.setStyle("u2", "mark-style", "signes-glace");
+        expect(rooms.view(code, a).members[1]!.marks).toBe("signes-glace");
+        rooms.setStyle("u2", "mark-style", null);
+        // Bob voit la glace d'Alice, et garde son crayon
+        expect(rooms.view(code, b).members.map(m => m.marks)).toEqual(["signes-glace", null]);
+        const first = (rooms.view(code, a).state as { turn: number }).turn;
+        const tokens = first === 0 ? [a, b] : [b, a];
+        [0, 3, 1, 4, 2].forEach((cell, i) => rooms.play(code, tokens[i % 2]!, cell));
+        const {players} = rooms.view(code, b).result!;
+        expect(players.find(p => p.name === "Alice")!.marks).toBe("signes-glace");
+        expect(players.find(p => p.name === "Bob")!.marks).toBeNull();
+    });
+
     it("montre les dés de la boutique de chaque joueur (Yams), repris en revenant dans le salon", () => {
         const rooms = createRooms();
         const {code, token: a} = rooms.create("yams", {userId: "u1", name: "Alice", avatar: null, dice: "dice-or"});

@@ -2,6 +2,7 @@ import {EJECT_MS, FALL_SHARE, fallMs} from "../Components/Multi/quatreMotion.ts"
 import {RUB_MS, STRIKE_MS, type Stroke, STROKES} from "../Components/Multi/pencil.ts";
 import {CARD_TAKES} from "./cardSamples.ts";
 import {DICE_TAKES} from "./diceSamples.ts";
+import {ICE_TAKES} from "./iceSamples.ts";
 import {PENCIL_TAKES} from "./pencilSamples.ts";
 import {BILLARD_TAKES} from "./billardSamples.ts";
 import {degree, FX, INSTRUMENTS, type InstrumentName, pick, playSample, SCALES, vary, Walker} from "./soundEngine.ts";
@@ -28,7 +29,7 @@ export type GameEvent =
     // Quizz
     | "correct" | "wrong" | "tick" | "timeUp" | "streak"
     // Multijoueur
-    | "cross" | "circle" | "strike" | "rub" | "drop" | "eject" | "release" | "align"
+    | "cross" | "circle" | "strike" | "rub" | "iceCross" | "iceCircle" | "iceStrike" | "iceMelt" | "drop" | "eject" | "release" | "align"
     | "shake" | "dieFelt" | "dieWood" | "dieClack" | "dieKeep" | "combo" | "score" | "bonus"
     | "cardShuffle" | "cardSlide" | "cardPlace" | "chromoPlus" | "chromoSkip" | "chromoReverse" | "chromoWild" | "chromoLast" | "chromoOut" | "collide" | "rail" | "pocket" | "cue" | "break" | "turn"
     // pages
@@ -89,6 +90,16 @@ function pencil(family: keyof typeof PENCIL_TAKES, {at, ms}: Pick<Stroke, "at" |
     const start = at / 1000, dur = ms / 1000;
     if (playSample(family, PENCIL_TAKES[family], {gain: 0.75 * force, at: start, fit: dur})) return;
     FX.scratch(start, dur, force, 1, family === "circle");
+}
+
+// La glace du morpion : la lame crisse le temps du trait ; sans les prises, un frottement clair et un tintement
+function ice(family: "stroke" | "circle", {at, ms}: Pick<Stroke, "at" | "ms">, force = 1) {
+    const start = at / 1000, dur = ms / 1000;
+    if (!playSample(`ice-${family}`, ICE_TAKES[family], {gain: 0.6 * force, at: start, fit: dur + 0.12})) FX.scratch(start, dur, force, 1, family === "circle");
+}
+
+function iceBreak(family: "crack" | "shatter", gain: number, at: number) {
+    if (!playSample(`ice-${family}`, ICE_TAKES[family], {gain, at})) FX.sparkle(at, family === "crack" ? 2 : 5);
 }
 
 const COMMON: Record<GameEvent, (k: KitPlayer, arg?: number) => void> = {
@@ -224,6 +235,23 @@ const COMMON: Record<GameEvent, (k: KitPlayer, arg?: number) => void> = {
     circle: (_k, big = 0) => STROKES[1].forEach(s => pencil("circle", s, big ? 1.3 : 1)),
     // trait qui barre l'alignement
     strike: () => pencil("stroke", {at: 0, ms: STRIKE_MS}, 1.5),
+    // signes de glace : la glace crisse, puis craque quand le signe est fini ; le trait final la brise
+    iceCross: () => {
+        STROKES[0].forEach(s => ice("stroke", s));
+        iceBreak("crack", 0.75, 0.42);
+        FX.sparkle(0.46, 2);
+    },
+    iceCircle: () => {
+        STROKES[1].forEach(s => ice("circle", s));
+        iceBreak("crack", 0.75, 0.42);
+        FX.sparkle(0.46, 2);
+    },
+    iceStrike: () => {
+        ice("stroke", {at: 0, ms: STRIKE_MS}, 1.2);
+        iceBreak("shatter", 0.95, 0.12);
+    },
+    // éphémère : l'ancien signe de glace s'effondre
+    iceMelt: () => iceBreak("shatter", 0.5, 0),
     // gomme : quatre allers-retours
     rub: () => FX.rub(0, RUB_MS / 1000, 4),
     // Quatre en ligne. arg : rangées que le jeton descend ; il frotte contre la plaque à chaque rangée passée, claque au
