@@ -8,7 +8,7 @@ import {useSoundEnabled} from "../../Services/sound.ts";
 import SoundSettingsDialog from "../SoundSettings/SoundSettingsDialog.tsx";
 
 /**
- * Numéro de version, lien vers les nouveautés, la page Confidentialité et, pour les invités, les paramètres sonores
+ * Numéro de version, lien vers les nouveautés, les pages Confidentialité et Crédits et, pour les invités, les paramètres sonores
  * (connecté, ils sont dans le menu du compte) :
  * dans le coin en bas à droite sur ordinateur, en bas de page sur téléphone.
  */
@@ -23,6 +23,7 @@ export default function AppFooter() {
                 v{__APP_VERSION__} · Nouveautés
             </Link>
             <Link to="/confidentialite">Confidentialité</Link>
+            <Link to="/credits">Crédits et sources</Link>
             {!isLoggedIn && <button type="button" className="app-footer-sound" aria-haspopup="dialog" onClick={() => setSoundOpen(true)}>
                 {soundOn ? "Sons : oui" : "Sons : non"}
             </button>}

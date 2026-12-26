@@ -1,0 +1,10 @@
+// Page Crédits et sources : mise en page des pages Nouveautés et Confidentialité
+.changelog.credits {
+	li, .credits-people {
+		overflow-wrap : anywhere;
+	}
+
+	.credits-license {
+		opacity : 0.75;
+	}
+}

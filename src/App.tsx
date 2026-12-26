@@ -11,6 +11,7 @@
  * - /profile : Profil du joueur connecté
  * - /hasard : Onglet des jeux de hasard (à venir)
  * - /nouveautes : Nouveautés (CHANGELOG.md) ; le numéro de version est en bas à droite
+ * - /credits : Crédits et sources (sons, photos, icônes, données et logiciels faits par d'autres)
  * - /quizz : Quizz, deux entrées : /quizz/solo (choix des thèmes) puis /quizz/solo/jouer?themes=… (time attack), et
  *   /quizz/multi (salons entre amis) puis /quizz/salon/:code (un salon, le lien partagé) ;
  *   /quizz/:topicId : fiche d'un thème ; /quizz/creer : créer un thème (brouillons) ; /quizz/duel/:duelId : un ancien
@@ -54,6 +55,7 @@ import Leaderboard from "./Components/Leaderboard/Leaderboard.tsx";
 import DailyHistory from "./Components/DailyHistory/DailyHistory.tsx";
 import Changelog from "./Components/Changelog/Changelog.tsx";
 import PrivacyPage from "./Components/Privacy/PrivacyPage.tsx";
+import CreditsPage from "./Components/Credits/CreditsPage.tsx";
 import Hasard from "./Components/Hasard/Hasard.tsx";
 import AppFooter from "./Components/AppFooter/AppFooter.tsx";
 import AdminRoutes, {LegacyStatsRedirect} from "./Components/Admin/AdminRoutes.tsx";
@@ -169,6 +171,7 @@ function App() {
                 <Route path="/classements" element={<Leaderboard/>}/>
                 <Route path="/nouveautes" element={<Changelog/>}/>
                 <Route path="/confidentialite" element={<PrivacyPage/>}/>
+                <Route path="/credits" element={<CreditsPage/>}/>
                 <Route path={ADVENT_PATH} element={<AdventPage/>}/>
                 <Route path={SEASON_PATH} element={<SeasonPage/>}/>
                 <Route path={`${SEASON_PATH}/niveaux`} element={<SeasonLevelsMap/>}/>

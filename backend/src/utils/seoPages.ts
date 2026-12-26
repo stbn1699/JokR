@@ -90,6 +90,11 @@ const STATIC_PAGES: Record<string, PageMeta> = {
         description: "Les données que JokR garde sur toi, pourquoi, et comment les supprimer.",
         index: true,
     },
+    "/credits": {
+        title: "Crédits et sources – JokR",
+        description: "Les sons, photos, icônes, données et logiciels libres utilisés par JokR, avec leurs auteurs et leurs licences.",
+        index: true,
+    },
     "/hasard": {
         title: "Jeux de hasard – JokR",
         description: "Plinko, roulette, machines à sous, blackjack, keno et poker, avec des jetons virtuels : aucun argent réel.",

@@ -1,0 +1,82 @@
+/*
+ * Tout ce que JokR utilise et qui a été fait par d'autres (page /credits).
+ * À compléter dès qu'on ajoute un son, une image, une police, des données ou une bibliothèque venus d'ailleurs.
+ */
+
+export type Credit = {
+    name: string;
+    url: string;
+    // auteur ou autrice, si ce n'est pas déjà le nom
+    by?: string;
+    // à quoi ça sert dans JokR
+    use: string;
+    license: { name: string; url: string };
+};
+
+const CC0 = {name: "CC0 (domaine public)", url: "https://creativecommons.org/publicdomain/zero/1.0/deed.fr"};
+const CC_BY_SA_4 = {name: "CC BY-SA 4.0", url: "https://creativecommons.org/licenses/by-sa/4.0/deed.fr"};
+const mit = (url: string) => ({name: "MIT", url});
+
+// Enregistrements du billard (extraits dans src/assets/billard, voir Services/billardSamples.ts)
+const freesound = (id: number, by: string, name: string, use: string): Credit =>
+    ({name, by, use, url: `https://freesound.org/people/${by}/sounds/${id}/`, license: CC0});
+
+export const SOUNDS: Credit[] = [
+    freesound(886454, "harrisonlace", "Billiards Cue Strike x 3", "la queue qui frappe"),
+    freesound(350918, "csaszi", "BILLIARD pool shots", "la queue, les billes et les bandes"),
+    freesound(62331, "bsumusictech", "Pool balls", "les billes et les bandes"),
+    freesound(443067, "AmberdeMeillon", "Pool Table Ball Hit", "les billes et les bandes"),
+    freesound(539854, "Za-Games", "billiard ball clack", "les billes"),
+    freesound(204187, "reg7783", "pool break", "la casse"),
+    freesound(441857, "Yarmonics", "pool ball falling, enregistré par Stuart Bowditch", "les billes qui tombent"),
+    freesound(365525, "Caitlin_100", "Potting snooker balls", "les billes qui tombent"),
+];
+
+export const IMAGES: Credit[] = [
+    {
+        name: "Game-icons.net", by: "Lorc, Delapouite et les autres artistes du site", url: "https://game-icons.net/",
+        use: "beaucoup d'icônes des jeux, des succès et de la boutique, recolorées",
+        license: {name: "CC BY 3.0", url: "https://creativecommons.org/licenses/by/3.0/deed.fr"},
+    },
+    {
+        name: "Font Awesome 5", by: "Fonticons", url: "https://fontawesome.com/", use: "les icônes des boutons et des menus",
+        license: {name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/deed.fr"},
+    },
+    {
+        name: "Flat Color Icons", by: "Icons8", url: "https://github.com/icons8/flat-color-icons", use: "quelques icônes de la connexion",
+        license: mit("https://opensource.org/license/mit"),
+    },
+    {
+        name: "Ionicons 5", by: "Ionic", url: "https://ionic.io/ionicons", use: "une icône",
+        license: mit("https://github.com/ionic-team/ionicons/blob/main/LICENSE"),
+    },
+    {
+        name: "Josefin Slab", by: "Santiago Orozco", url: "https://fonts.google.com/specimen/Josefin+Slab", use: "la police du site",
+        license: {name: "SIL Open Font License 1.1", url: "https://openfontlicense.org/"},
+    },
+];
+
+export const DATA: Credit[] = [
+    {
+        name: "Lexique 4.10", by: "B. New, C. Pallier et al.", url: "https://www.lexique.org",
+        use: "les mots de Devimot, Échelle, Mots mêlés et Mots à caser, triés et transformés en grilles ; les listes qui en sont tirées restent sous la même licence",
+        license: CC_BY_SA_4,
+    },
+    {
+        name: "Wikipédia", by: "ses contributrices et contributeurs", url: "https://fr.wikipedia.org/",
+        use: "les textes des thèmes du Quizz créés par les joueurs, avec un lien vers l'article sur chaque fiche",
+        license: CC_BY_SA_4,
+    },
+    {name: "Wikidata", url: "https://www.wikidata.org/", use: "une partie des questions du Quizz (capitales, chimie, géographie, littérature, peinture)", license: CC0},
+];
+
+export const SOFTWARE: Credit[] = [
+    {name: "React", by: "Meta", url: "https://react.dev/", use: "l'interface", license: mit("https://github.com/facebook/react/blob/main/LICENSE")},
+    {name: "React Router", by: "Remix Software", url: "https://reactrouter.com/", use: "les pages", license: mit("https://github.com/remix-run/react-router/blob/main/LICENSE.md")},
+    {name: "React Icons", by: "kamijin_fanta", url: "https://react-icons.github.io/react-icons/", use: "les icônes citées plus haut", license: mit("https://github.com/react-icons/react-icons/blob/master/LICENSE")},
+    {name: "three.js", by: "mrdoob et al.", url: "https://threejs.org/", use: "la 3D", license: mit("https://github.com/mrdoob/three.js/blob/dev/LICENSE")},
+    {name: "cannon-es", by: "Stefan Hedman et pmndrs", url: "https://github.com/pmndrs/cannon-es", use: "les dés du Yams qui roulent", license: mit("https://github.com/pmndrs/cannon-es/blob/master/LICENSE")},
+    {name: "Express", by: "TJ Holowaychuk et al.", url: "https://expressjs.com/", use: "le serveur", license: mit("https://github.com/expressjs/express/blob/master/LICENSE")},
+    {name: "Kysely", by: "Sami Koskimäki", url: "https://kysely.dev/", use: "les requêtes à la base de données", license: mit("https://github.com/kysely-org/kysely/blob/master/LICENSE")},
+    {name: "PostgreSQL", by: "PostgreSQL Global Development Group", url: "https://www.postgresql.org/", use: "la base de données", license: {name: "PostgreSQL License", url: "https://www.postgresql.org/about/licence/"}},
+];
