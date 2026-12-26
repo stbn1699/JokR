@@ -330,11 +330,13 @@ $panel   : #02061735;
 }
 
 .morpion-board {
+	position              : relative;
 	display               : grid;
 	grid-template-columns : repeat(var(--size, 3), minmax(0, 1fr));
 	grid-template-rows    : repeat(var(--size, 3), minmax(0, 1fr));
 	gap                   : 8px;
-	width                 : min(24rem, 100%);
+	// toute la hauteur libre, comme le quatre en ligne
+	width                 : min(46rem, 100%, max(14rem, calc(100dvh - 17rem - var(--series, 0rem))));
 	aspect-ratio          : 1;
 	padding               : 8px;
 	border-radius         : 16px;
@@ -361,9 +363,16 @@ $panel   : #02061735;
 		&:hover .morpion-ghost { opacity : 0.35; }
 	}
 
-	&.line { background : #78350f; }
+	// la case s'allume quand le trait passe
+	&.line { background : #78350f; animation : morpion-lit 0.25s var(--strike, 0s) backwards; }
+
+	.small &.line { animation : none; }
 
 	&:disabled { color : inherit; }
+}
+
+@keyframes morpion-lit {
+	from { background : #1e293b; }
 }
 
 .morpion-ghost {
@@ -386,23 +395,69 @@ $panel   : #02061735;
 	&.x { stroke : $x-color; }
 
 	&.o { stroke : $o-color; }
-
-	// signe posé (pas l'aperçu au survol) : petite apparition
-	.morpion-cell > & { animation : morpion-pop 0.18s ease-out; }
 }
 
-@keyframes morpion-pop {
-	from { transform : scale(0.6); opacity : 0; }
-	to { transform : scale(1); opacity : 1; }
+// tracé au crayon : chaque trait part à --at et dure --ms (voir pencil.ts)
+.drawing > path {
+	stroke-dasharray : 1 2;
+	animation        : pencil-draw var(--ms) var(--at) cubic-bezier(0.35, 0.1, 0.45, 1) both;
 }
 
-// plateau final : la ligne gagnante ressort
+@keyframes pencil-draw {
+	0% { stroke-dashoffset : 1; opacity : 0; }
+	1% { opacity : 1; }
+	100% { stroke-dashoffset : 0; opacity : 1; }
+}
+
+// trait qui barre l'alignement
+.morpion-strike {
+	position       : absolute;
+	inset          : 0;
+	width          : 100%;
+	height         : 100%;
+	pointer-events : none;
+
+	path {
+		fill           : none;
+		stroke         : #f9fafb;
+		stroke-width   : 6;
+		stroke-linecap : round;
+		filter         : drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+	}
+}
+
+// éphémère : l'ancien signe, frotté à la gomme
+.morpion-rubbed {
+	position       : absolute;
+	inset          : 0;
+	display        : flex;
+	pointer-events : none;
+	animation      : pencil-rub var(--ms) var(--at) linear both;
+
+	.morpion-mark { margin : auto; }
+}
+
+@keyframes pencil-rub {
+	0% { opacity : 0.35; transform : none; }
+	20% { transform : translateX(-3%); }
+	40% { opacity : 0.25; transform : translateX(3%); }
+	60% { transform : translateX(-3%); }
+	80% { opacity : 0.1; transform : translateX(3%); }
+	100% { opacity : 0; transform : none; }
+}
+
+@media (prefers-reduced-motion : reduce) {
+	.drawing > path { animation : none; }
+
+	.morpion-rubbed { display : none; }
+}
+
 // grande grille : plus large, cases serrées
 .morpion-board.dense {
 	gap     : 3px;
 	padding : 4px;
 
-	&:not(.small) { width : min(32rem, 100%, calc(100dvh - 17rem)); }
+	&:not(.small) { width : min(100%, max(14rem, calc(100dvh - 17rem - var(--series, 0rem)))); }
 
 	.morpion-cell { border-radius : 4px; }
 }
@@ -700,11 +755,12 @@ $red    : #f8676b;
 
 // Morpion ultime
 .ultime-board {
+	position              : relative;
 	display               : grid;
 	grid-template-columns : repeat(3, minmax(0, 1fr));
 	grid-template-rows    : repeat(3, minmax(0, 1fr));
 	gap                   : 10px;
-	width                 : min(32rem, 100%);
+	width                 : min(100%, max(16rem, calc(100dvh - 17rem - var(--series, 0rem))));
 	aspect-ratio          : 1;
 	padding               : 10px;
 	border-radius         : 16px;
@@ -781,6 +837,12 @@ $red    : #f8676b;
 	pointer-events  : none;
 
 	.morpion-mark { width : 85%; height : 85%; stroke-width : 10; }
+
+	&.drawing { animation : ultime-cover 0.2s var(--at) backwards; }
+}
+
+@keyframes ultime-cover {
+	from { background : transparent; }
 }
 
 // Morpion ultime sur téléphone (voir ZoomedBoard) : une grille en grand, la carte des 9 grilles en dessous

@@ -45,7 +45,7 @@ export default function CreditsPage() {
                     <p className="changelog-current">Merci à toutes les personnes dont le travail fait vivre JokR</p>
 
                     <article className="changelog-version">
-                        <h2>Sons du billard</h2>
+                        <h2>Sons du billard et du morpion</h2>
                         <p>De vrais enregistrements partagés sur Freesound, dont on a découpé de courts extraits. Les autres sons
                             de JokR sont fabriqués par le site.</p>
                         <List credits={SOUNDS}/>

@@ -24,4 +24,4 @@ export const multiGameName = (code: RoomGameCode) => MULTI_GAMES.find(g => g.cod
 export const OWN_HUD: RoomGameCode[] = ["billard", "chromo"];
 
 // Jeux dont la page attend la fin de l'animation du dernier coup (onSettled) avant l'écran de résultat
-export const WAITS_END: RoomGameCode[] = [...OWN_HUD, "quatre"];
+export const WAITS_END: RoomGameCode[] = [...OWN_HUD, "quatre", "morpion", "ultime"];

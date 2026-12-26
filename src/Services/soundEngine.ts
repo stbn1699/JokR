@@ -1,6 +1,6 @@
 /*
  * Moteur des effets sonores : instruments synthétisés avec Web Audio, sans fichier à télécharger, sauf le
- * billard, qui joue de vrais enregistrements (loadSamples / playSample).
+ * billard et le morpion, qui jouent de vrais enregistrements (loadSamples / playSample).
  *
  * Chaque instrument joue une note (fréquence, moment, force) avec de petites variations à chaque coup (accord, brillance,
  * position gauche / droite) pour que deux sons identiques ne sonnent jamais pareil. Une réverbération commune donne
@@ -211,9 +211,10 @@ export function loadSamples(urls: Record<string, string>) {
 
 /**
  * Joue une prise au hasard parmi `takes`. Faux si aucune n'est chargée : à l'appelant de jouer un son synthétisé.
+ * `at` : départ (s) ; `fit` : durée voulue (s), la prise est un peu accélérée ou ralentie pour s'en approcher.
  * `gain` : volume ; `bright` (0 à 1) : un choc doux est aussi plus mat, pas seulement moins fort.
  */
-export function playSample(family: string, takes: readonly string[], o: { gain: number; bright?: number }): boolean {
+export function playSample(family: string, takes: readonly string[], o: { gain: number; bright?: number; at?: number; fit?: number }): boolean {
     const b = bus;
     const ready = takes.filter(t => samples.has(t));
     if (!b || ready.length === 0) return false;
@@ -226,7 +227,8 @@ export function playSample(family: string, takes: readonly string[], o: { gain: 
     const out = output(b, rand(-0.2, 0.2), reverbSend * 0.4);
     const source = b.ctx.createBufferSource();
     source.buffer = buffer;
-    source.playbackRate.value = vary(1, 0.04);
+    const rate = o.fit ? Math.max(0.8, Math.min(1.25, (buffer.duration - start) / o.fit)) : 1;
+    source.playbackRate.value = rate * vary(1, 0.04);
     const gain = b.ctx.createGain();
     gain.gain.value = o.gain;
     const tone = b.ctx.createBiquadFilter();
@@ -234,7 +236,7 @@ export function playSample(family: string, takes: readonly string[], o: { gain: 
     tone.frequency.value = 2500 + 15500 * Math.max(0, Math.min(1, o.bright ?? 1));
     source.connect(tone).connect(gain).connect(out);
     releaseAfter(source, out);
-    source.start(0, start);
+    source.start(b.ctx.currentTime + (o.at ?? 0), start);
     return true;
 }
 
@@ -311,16 +313,21 @@ function osc(b: Bus, out: AudioNode, o: Osc) {
 
 type Noise = { at: number; dur: number; gain: number; type: BiquadFilterType; f: number; to?: number; q?: number; attack?: number };
 
-function noise(b: Bus, out: AudioNode, n: Noise) {
-    const ctx = b.ctx;
+// Une seconde de bruit blanc, fabriquée une fois
+function noiseSource(ctx: BaseAudioContext): AudioBuffer {
     if (!noiseBuffer) {
         noiseBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
         const data = noiseBuffer.getChannelData(0);
         for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     }
+    return noiseBuffer;
+}
+
+function noise(b: Bus, out: AudioNode, n: Noise) {
+    const ctx = b.ctx;
     const t = ctx.currentTime + n.at;
     const src = ctx.createBufferSource();
-    src.buffer = noiseBuffer;
+    src.buffer = noiseSource(ctx);
     // lecture à un endroit différent à chaque fois
     const offset = Math.random() * 0.5;
     const filter = ctx.createBiquadFilter();
@@ -337,6 +344,24 @@ function noise(b: Bus, out: AudioNode, n: Noise) {
     releaseAfter(src, out);
     src.start(t, offset);
     src.stop(t + n.dur + 0.05);
+}
+
+// Bruit dont le volume suit une courbe (grattements, frottements)
+function texture(b: Bus, out: AudioNode, n: { at: number; dur: number; gain: number; type: BiquadFilterType; f: number; q: number; curve: Float32Array<ArrayBuffer> }) {
+    const ctx = b.ctx, t = ctx.currentTime + n.at;
+    const src = ctx.createBufferSource();
+    src.buffer = noiseSource(ctx);
+    const filter = ctx.createBiquadFilter();
+    filter.type = n.type;
+    filter.Q.value = n.q;
+    filter.frequency.value = n.f;
+    const env = ctx.createGain();
+    env.gain.value = 0;
+    env.gain.setValueCurveAtTime(n.curve.map(v => v * n.gain), t, n.dur);
+    src.connect(filter).connect(env).connect(out);
+    releaseAfter(src, out);
+    src.start(t, Math.random() * 0.4);
+    src.stop(t + n.dur);
 }
 
 // ---------- Instruments ----------
@@ -479,6 +504,32 @@ export const FX = {
         const out = output(b, 0, reverbSend);
         osc(b, out, {f, to: f * 0.3, at, dur: 0.3, gain});
         noise(b, out, {at, dur: 0.18, gain: gain * 0.5, type: "lowpass", f: 1800, to: 180});
+    },
+    // Trait de crayon sur une feuille : la mine gratte le grain du papier au rythme de la
+    // main (lente aux bouts, vive au milieu ; `round` : régulière, comme dans un rond)
+    scratch(at: number, dur: number, vel: number, pitch = 1, round = false) {
+        const b = current;
+        if (!b) return;
+        const pan = rand(-0.15, 0.15), out = output(b, pan, 0.05), p = vary(pitch, 0.06);
+        const speed = (x: number) => round ? 0.75 + 0.25 * Math.sin(x * Math.PI * 4 - 1) : Math.sin(Math.PI * Math.min(1, x * 0.9 + 0.08)) ** 0.6;
+        // le grain : le volume saute au hasard ~600 fois par seconde
+        const steps = Math.max(12, Math.round(dur * 600));
+        const grain = (rough: number) => Float32Array.from({length: steps}, (_, i) => {
+            const x = i / (steps - 1), edge = Math.min(1, x * 14, (1 - x) * 9);
+            return edge * speed(x) * (1 - rough + rough * Math.random() ** 1.6 * 1.7);
+        });
+        // la mine, sèche et aiguë, puis le papier, plus discret ; pas de grave : ce serait un choc, pas un grattement
+        texture(b, out, {at, dur, gain: 0.6 * vel, type: "bandpass", f: 5200 * p, q: 0.8, curve: grain(0.85)});
+        texture(b, out, {at, dur, gain: 0.45 * vel, type: "bandpass", f: 2700 * p, q: 1, curve: grain(0.8)});
+    },
+    // Gomme : frottements sourds, en allers-retours
+    rub(at: number, dur: number, times: number) {
+        const b = current;
+        if (!b) return;
+        const out = output(b, rand(-0.15, 0.15), 0.05);
+        const curve = Float32Array.from({length: 80}, (_, i) => Math.abs(Math.sin(Math.PI * times * i / 79)) * rand(0.75, 1));
+        texture(b, out, {at, dur, gain: 0.75, type: "bandpass", f: 900, q: 0.8, curve});
+        texture(b, out, {at, dur, gain: 0.6, type: "lowpass", f: 320, q: 0.7, curve});
     },
     // Jeton de plastique contre une plaque creuse ; pitch : 1 = jeton posé, body : part du choc grave du plateau
     plastic(at: number, vel: number, pitch = 1, body = 1) {

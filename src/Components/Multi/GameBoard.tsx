@@ -32,9 +32,9 @@ type BoardProps = {
 export function GameBoard({game, state, onPlay, small, players, you = -1, room, onSettled}: BoardProps): ReactNode {
     switch (game) {
         case "morpion":
-            return <MorpionBoard state={state as MorpionState} onPlay={onPlay} small={small}/>;
+            return <MorpionBoard state={state as MorpionState} onPlay={onPlay} small={small} you={you} onSettled={onSettled}/>;
         case "ultime":
-            return <UltimeBoard state={state as UltimeState} onPlay={onPlay} small={small}/>;
+            return <UltimeBoard state={state as UltimeState} onPlay={onPlay} small={small} you={you} onSettled={onSettled}/>;
         case "quatre":
             return <QuatreBoard state={state as QuatreState} onPlay={onPlay} small={small} you={you} onSettled={onSettled}/>;
         case "yams":
@@ -79,8 +79,7 @@ export default function DuelPlay({room, onSettled}: { room: RoomView<{ turn: num
     const over = !!end && ((end.winner ?? null) !== null || end.draw === true);
     const myTurn = !!state && mySeat === state.turn && !between;
 
-    // Sons : un coup joué (pion posé), puis « à toi » quand vient mon tour.
-    // Le quatre en ligne, le billard et le Yams font leurs propres sons (jetons, billes, dés).
+    // Son « à toi » quand vient mon tour. Les coups eux-mêmes sonnent dans chaque plateau (crayon, jetons, billes, dés).
     const turn = state?.turn;
     const firstTurn = useRef(true);
     useEffect(() => {
@@ -89,9 +88,8 @@ export default function DuelPlay({room, onSettled}: { room: RoomView<{ turn: num
             firstTurn.current = false;
             return;
         }
-        if (room.game === "morpion" || room.game === "ultime") sound.game("move");
-        // quatre en ligne : le temps que le jeton tombe
-        if (myTurn && !over) window.setTimeout(() => sound.game("turn"), room.game === "quatre" ? 750 : 350);
+        // le temps que le signe se trace ou que le jeton tombe
+        if (myTurn && !over) window.setTimeout(() => sound.game("turn"), ["morpion", "ultime", "quatre"].includes(room.game) ? 750 : 350);
         // seulement quand le tour change
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [turn]);

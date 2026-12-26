@@ -1,4 +1,6 @@
 import {EJECT_MS, FALL_SHARE, fallMs} from "../Components/Multi/quatreMotion.ts";
+import {RUB_MS, STRIKE_MS, type Stroke, STROKES} from "../Components/Multi/pencil.ts";
+import {PENCIL_TAKES} from "./pencilSamples.ts";
 import {BILLARD_TAKES} from "./billardSamples.ts";
 import {degree, FX, INSTRUMENTS, type InstrumentName, pick, playSample, SCALES, vary, Walker} from "./soundEngine.ts";
 
@@ -24,7 +26,7 @@ export type GameEvent =
     // Quizz
     | "correct" | "wrong" | "tick" | "timeUp" | "streak"
     // Multijoueur
-    | "drop" | "eject" | "release" | "align" | "dice" | "collide" | "rail" | "pocket" | "cue" | "break" | "turn"
+    | "cross" | "circle" | "strike" | "rub" | "drop" | "eject" | "release" | "align" | "dice" | "collide" | "rail" | "pocket" | "cue" | "break" | "turn"
     // pages
     | "open" | "buy" | "claim" | "unlock";
 
@@ -71,6 +73,13 @@ export class KitPlayer {
 }
 
 // ---------- Effets communs, à la couleur du kit ----------
+
+// Un trait de crayon : une vraie prise, ou le grattement synthétisé si elle n'est pas chargée
+function pencil(family: keyof typeof PENCIL_TAKES, {at, ms}: Pick<Stroke, "at" | "ms">, force: number) {
+    const start = at / 1000, dur = ms / 1000;
+    if (playSample(family, PENCIL_TAKES[family], {gain: 0.75 * force, at: start, fit: dur})) return;
+    FX.scratch(start, dur, force, 1, family === "circle");
+}
 
 const COMMON: Record<GameEvent, (k: KitPlayer, arg?: number) => void> = {
     move: k => k.play(k.walker.next(), {vel: vary(0.75, 0.15)}),
@@ -199,6 +208,14 @@ const COMMON: Record<GameEvent, (k: KitPlayer, arg?: number) => void> = {
         k.arp(Array.from({length: top}, (_, i) => i * 2), {step: 0.045, vel: 0.55, inst: "celesta"});
     },
 
+    // Morpion : crayon sur une feuille, un grattement par trait (mêmes instants que le dessin, voir pencil.ts).
+    // arg 1 : grand signe d'une grille gagnée (morpion ultime), plus appuyé
+    cross: (_k, big = 0) => STROKES[0].forEach(s => pencil("stroke", s, big ? 1.3 : 1)),
+    circle: (_k, big = 0) => STROKES[1].forEach(s => pencil("circle", s, big ? 1.3 : 1)),
+    // trait qui barre l'alignement
+    strike: () => pencil("stroke", {at: 0, ms: STRIKE_MS}, 1.5),
+    // gomme : quatre allers-retours
+    rub: () => FX.rub(0, RUB_MS / 1000, 4),
     // Quatre en ligne. arg : rangées que le jeton descend ; il frotte contre la plaque à chaque rangée passée, claque au
     // fond, puis rebondit (mêmes instants que l'animation, voir quatreMotion.ts)
     drop: (_k, rows = 6) => {

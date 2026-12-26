@@ -1,6 +1,7 @@
-import {useEffect, useState, useSyncExternalStore} from "react";
-import {ultimePlayable, type UltimeState} from "../../../backend/src/utils/morpionUltime.ts";
-import {Mark} from "./Morpion.tsx";
+import {type CSSProperties, useEffect, useState, useSyncExternalStore} from "react";
+import {ultimeOver, ultimePlayable, type UltimeState} from "../../../backend/src/utils/morpionUltime.ts";
+import {Mark, Strike} from "./Morpion.tsx";
+import {useBeforeMove, usePencil} from "./pencil.ts";
 
 /**
  * Plateau du morpion ultime : 9 petites grilles en grand morpion.
@@ -25,10 +26,20 @@ const useZoomed = () => useSyncExternalStore(subscribeZoom, () => window.matchMe
 const GRID_NAMES = ["en haut à gauche", "en haut", "en haut à droite", "à gauche", "au centre", "à droite", "en bas à gauche", "en bas", "en bas à droite"];
 
 type Props = { state: UltimeState; onPlay?: (cell: number) => void; small?: boolean };
+// le coup qui se trace au crayon : sa case, puis le départ (ms) du grand signe et du trait final (voir pencil.ts)
+type Fresh = { cell: number; ownerAt?: number; strikeAt: number } | null;
+const played = (s: UltimeState) => s.cells.filter(c => c !== null).length;
 
-export default function UltimeBoard({state, onPlay, small = false}: Props) {
+export default function UltimeBoard({state, onPlay, small = false, you = -1, onSettled}: Props & { you?: number; onSettled?: () => void }) {
     const zoomed = useZoomed();
-    const board = zoomed && !small ? <ZoomedBoard state={state} onPlay={onPlay}/> : <FullBoard state={state} onPlay={onPlay} small={small}/>;
+    const before = useBeforeMove(state, played, small);
+    const cell = before ? state.last : null;
+    const grid = cell === null ? null : state.boards[Math.floor(cell / 9)];
+    const owner = grid === 0 || grid === 1 ? grid : null;
+    const times = usePencil(before, before && {seat: before.turn, owner, line: state.line !== null},
+        {winner: state.winner, over: ultimeOver(state), you, onSettled});
+    const fresh: Fresh = cell === null || !times ? null : {cell, ownerAt: owner === null ? undefined : times.ownerAt, strikeAt: times.strikeAt};
+    const board = zoomed && !small ? <ZoomedBoard state={state} onPlay={onPlay} fresh={fresh}/> : <FullBoard state={state} onPlay={onPlay} small={small} fresh={fresh}/>;
     if (!state.byGrids) return board;
     // conquête, ou départage aux grilles : le compte des petites grilles
     const count = (mark: 0 | 1) => state.boards.filter(b => b === mark).length;
@@ -40,22 +51,25 @@ export default function UltimeBoard({state, onPlay, small = false}: Props) {
     );
 }
 
-function FullBoard({state, onPlay, small = false}: Props) {
+function FullBoard({state, onPlay, small = false, fresh}: Props & { fresh: Fresh }) {
     const playable = onPlay ? ultimePlayable(state) : [];
     return (
         <div className={`ultime-board ${small ? "small" : ""}`} role="grid" aria-label="Plateau du morpion ultime">
-            {state.boards.map((_, g) => <SmallGrid key={g} state={state} g={g} playable={playable} onPlay={onPlay}/>)}
+            {state.boards.map((_, g) => <SmallGrid key={g} state={state} g={g} playable={playable} onPlay={onPlay} fresh={fresh}/>)}
+            {state.line && <Strike line={state.line} size={3} drawAt={fresh?.strikeAt}/>}
         </div>
     );
 }
 
 // une petite grille : ses 9 cases, et le grand signe de son gagnant par-dessus
-function SmallGrid({state, g, playable, onPlay, className = ""}: {
-    state: UltimeState; g: number; playable: number[]; onPlay?: (cell: number) => void; className?: string;
+function SmallGrid({state, g, playable, onPlay, fresh, className = ""}: {
+    state: UltimeState; g: number; playable: number[]; onPlay?: (cell: number) => void; fresh: Fresh; className?: string;
 }) {
     const owner = state.boards[g];
+    // grille qui vient d'être gagnée : le grand signe se trace après le petit
+    const ownerAt = fresh && Math.floor(fresh.cell / 9) === g ? fresh.ownerAt : undefined;
     return (
-        <div className={`ultime-small ${className} ${playable.includes(g) ? "playable" : ""} ${state.line?.includes(g) ? "line" : ""} ${owner === "draw" ? "full" : ""}`}>
+        <div data-sound="off" className={`ultime-small ${className} ${playable.includes(g) ? "playable" : ""} ${state.line?.includes(g) ? "line" : ""} ${owner === "draw" ? "full" : ""}`}>
             {state.cells.slice(g * 9, g * 9 + 9).map((cell, c) => {
                 const i = g * 9 + c;
                 const canPlay = playable.includes(g) && cell === null;
@@ -64,18 +78,22 @@ function SmallGrid({state, g, playable, onPlay, className = ""}: {
                             className={`ultime-cell ${state.last === i ? "last" : ""} ${canPlay ? "playable" : ""}`}
                             aria-label={`Grille ${g + 1}, case ${c + 1}${cell === null ? "" : cell === 0 ? ", croix" : ", rond"}`}
                             onClick={() => onPlay?.(i)}>
-                        {cell !== null && <Mark seat={cell}/>}
-                        {canPlay && className && <span className="morpion-ghost"><Mark seat={state.turn}/></span>}
+                        {cell !== null && <Mark seat={cell} tilt={i} drawAt={fresh?.cell === i ? 0 : undefined}/>}
+                        {canPlay && className && <span className="morpion-ghost"><Mark seat={state.turn} tilt={i}/></span>}
                     </button>
                 );
             })}
-            {(owner === 0 || owner === 1) && <span className="ultime-owner"><Mark seat={owner}/></span>}
+            {(owner === 0 || owner === 1) && (
+                <span className={`ultime-owner ${ownerAt === undefined ? "" : "drawing"}`} style={{"--at": `${ownerAt ?? 0}ms`} as CSSProperties}>
+                    <Mark seat={owner} tilt={g} drawAt={ownerAt}/>
+                </span>
+            )}
         </div>
     );
 }
 
 // Téléphone : la grille regardée en grand, la carte des 9 grilles pour changer
-function ZoomedBoard({state, onPlay}: { state: UltimeState; onPlay?: (cell: number) => void }) {
+function ZoomedBoard({state, onPlay, fresh}: Props & { fresh: Fresh }) {
     const playable = onPlay ? ultimePlayable(state) : [];
     const [focus, setFocus] = useState(() => state.forced ?? (state.last !== null ? Math.floor(state.last / 9) : 4));
 
@@ -102,7 +120,7 @@ function ZoomedBoard({state, onPlay}: { state: UltimeState; onPlay?: (cell: numb
 
     return (
         <div className="ultime-zoom" role="group" aria-label={`Morpion ultime : grille ${GRID_NAMES[focus]}`}>
-            <SmallGrid state={state} g={focus} playable={playable} onPlay={onPlay} className="big"/>
+            <SmallGrid key={focus} state={state} g={focus} playable={playable} onPlay={onPlay} fresh={fresh} className="big"/>
             <div className="ultime-nav">
                 <div className="ultime-map" role="group" aria-label="Carte des grilles">
                     {state.boards.map((b, g) => (
