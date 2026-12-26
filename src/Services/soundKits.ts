@@ -1,5 +1,7 @@
 import {EJECT_MS, FALL_SHARE, fallMs} from "../Components/Multi/quatreMotion.ts";
 import {RUB_MS, STRIKE_MS, type Stroke, STROKES} from "../Components/Multi/pencil.ts";
+import type {DiscMaterial} from "./discStyles.ts";
+import {DISC_TAKES} from "./discSamples.ts";
 import {CARD_TAKES} from "./cardSamples.ts";
 import {DICE_TAKES} from "./diceSamples.ts";
 import {FIRE_TAKES} from "./fireSamples.ts";
@@ -16,6 +18,10 @@ import {degree, FX, INSTRUMENTS, type InstrumentName, pick, playSample, SCALES, 
  * chaque jeu. Les notes suivent une mélodie (Walker) plutôt que de répéter le même son.
  */
 
+// Jetons du quatre en ligne dans les matières de la boutique (discSounds.ts)
+type StyledDisc = Exclude<DiscMaterial, "classic">;
+type DiscEvent = `${StyledDisc}${"Drop" | "Eject" | "Release"}`;
+
 export type GameEvent =
 // tous les jeux
     | "move" | "select" | "drag" | "key" | "erase" | "undo" | "redo" | "reset" | "start" | "error" | "lose" | "complete"
@@ -31,6 +37,7 @@ export type GameEvent =
     | "correct" | "wrong" | "tick" | "timeUp" | "streak"
     // Multijoueur
     | "cross" | "circle" | "strike" | "rub" | "iceCross" | "iceCircle" | "iceStrike" | "iceMelt" | "fireCross" | "fireCircle" | "fireStrike" | "fireOut" | "drop" | "eject" | "release" | "align"
+    | DiscEvent
     | "shake" | "dieFelt" | "dieWood" | "dieClack" | "dieKeep" | "combo" | "score" | "bonus"
     | "cardShuffle" | "cardSlide" | "cardPlace" | "chromoPlus" | "chromoSkip" | "chromoReverse" | "chromoWild" | "chromoLast" | "chromoOut" | "collide" | "rail" | "pocket" | "cue" | "break" | "turn"
     // pages
@@ -108,6 +115,61 @@ function fire(family: "stroke" | "circle" | "flare" | "crackle", gain: number, a
     const fit = family === "stroke" || family === "circle" ? dur + 0.18 : undefined;
     if (!playSample(`fire-${family}`, FIRE_TAKES[family], {gain, at, fit}) && family !== "crackle") FX.scratch(at, dur, gain, 0.6, family === "circle");
 }
+
+// Un jeton de la boutique qui touche la grille : le choc du plastique dessous, plus discret, et sa matière par-dessus
+const DISC_HIT: Record<StyledDisc, { thud: number; pitch: number; hit: (at: number, force: number) => void }> = {
+    ice: {thud: 0.3, pitch: 1.35, hit: (at, force) => {
+        discTake("icecube", 0.75 * force, at, () => FX.sparkle(at, 2));
+        if (force > 0.7) iceBreak("crack", 0.3 * force, at);
+    }},
+    fire: {thud: 0.55, pitch: 0.75, hit: (at, force) => {
+        if (force > 0.5) fire("flare", 0.45 * force, at, 0.3);
+        fire("crackle", 0.5 * force, at + 0.04, 0.3);
+    }},
+    metal: {thud: 0.2, pitch: 1.2, hit: (at, force) => discTake("coin", 0.8 * force, at, () => FX.sparkle(at, 2))},
+    biscuit: {thud: 0.45, pitch: 0.7, hit: (at, force) => discTake("crunch", 0.75 * force, at)},
+    gem: {thud: 0.2, pitch: 1.4, hit: (at, force) => discTake("crystal", 0.6 * force, at, () => FX.sparkle(at, 3))},
+};
+
+function discTake(family: keyof typeof DISC_TAKES, gain: number, at: number, fallback?: () => void) {
+    if (!playSample(`disc-${family}`, DISC_TAKES[family], {gain, at})) fallback?.();
+}
+
+// Les trois sons d'une matière, calés sur les mêmes durées que ceux du plastique (drop, eject, release)
+function discEvents(material: StyledDisc) {
+    const {thud, pitch, hit} = DISC_HIT[material];
+    const land = (at: number, force: number) => {
+        FX.plastic(at, thud * force, pitch, 1);
+        hit(at, force);
+    };
+    return {
+        // arg : rangées descendues ; les rebonds ne gardent que la matière, tout bas
+        drop: (_k: KitPlayer, rows = 6) => {
+            const fall = fallMs(rows) / 1000, bounce = fall / FALL_SHARE;
+            for (let r = 1; r < rows; r++) FX.plastic(fallMs(r) / 1000, 0.06 + 0.02 * r, pitch, 0);
+            if (material === "fire") fire("stroke", 0.3, 0, fall);
+            land(fall, 0.55 + 0.07 * rows);
+            FX.plastic(bounce * 0.88, 0.25 * thud, pitch, 0.4);
+            if (material !== "fire" && material !== "biscuit") hit(bounce * 0.88, 0.22);
+        },
+        eject: () => {
+            FX.plastic(0, 0.4, pitch, 0);
+            hit(0.05, 0.5);
+            land(EJECT_MS / 1000 * FALL_SHARE, 0.7);
+        },
+        // arg : combien de jetons ; quelques prises suffisent, les autres ne font que rouler
+        release: (_k: KitPlayer, count = 10) => {
+            FX.plastic(0, 0.6, 0.7, 1);
+            for (let i = 0; i < Math.min(count, 12); i++) FX.plastic(0.12 + Math.random() * 0.55, vary(0.3, 0.5), vary(pitch, 0.2), 0.3);
+            for (let i = 0; i < Math.min(count, 5); i++) hit(0.12 + i * 0.12 + Math.random() * 0.08, vary(0.45, 0.3));
+        },
+    };
+}
+
+const DISCS = Object.fromEntries((Object.keys(DISC_HIT) as StyledDisc[]).flatMap(material => {
+    const {drop, eject, release} = discEvents(material);
+    return [[`${material}Drop`, drop], [`${material}Eject`, eject], [`${material}Release`, release]];
+})) as Record<DiscEvent, (k: KitPlayer, arg?: number) => void>;
 
 const COMMON: Record<GameEvent, (k: KitPlayer, arg?: number) => void> = {
     move: k => k.play(k.walker.next(), {vel: vary(0.75, 0.15)}),
@@ -303,6 +365,7 @@ const COMMON: Record<GameEvent, (k: KitPlayer, arg?: number) => void> = {
     },
     // jetons alignés qui s'allument ; arg : combien
     align: (k, count = 4) => k.arp([0, 2, 4, 7, 9, 11, 14].slice(0, count), {step: 0.09, vel: 0.75, inst: "celesta", octave: 1}),
+    ...DISCS,
     // Chromo : que du papier. Le paquet mélangé, une carte qui glisse (donne, pioche), une carte posée
     cardShuffle: () => paper("shuffle", 0.8),
     cardSlide: (_k, force = 0.5) => paper("slide", 0.2 + force * 0.6),

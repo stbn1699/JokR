@@ -64,6 +64,7 @@ const SECTIONS: Section[] = [
     {key: "jetons", tab: "cosmetiques", name: "Jetons", collections: false},
     {key: "victoire", tab: "cosmetiques", name: "Effets de victoire", collections: false},
     {key: "morpion", tab: "cosmetiques", name: "Morpion", collections: false, beta: true},
+    {key: "quatre", tab: "cosmetiques", name: "Quatre en ligne", collections: false, beta: true},
     ...UPGRADE_SECTIONS.map(u => ({key: u.key as SectionKey, tab: "ameliorations" as const, name: u.name, collections: false})),
 ];
 
@@ -83,6 +84,7 @@ const WORDS: Record<Kind, { owned: string; worn: string; use: string; current: s
     victory: {owned: "Possédé", worn: "Utilisé", use: "Utiliser cet effet", current: "Effet actuel", free: "Offert"},
     dice: {owned: "Possédés", worn: "Utilisés", use: "Utiliser ces dés", current: "Dés actuels", free: "Offerts"},
     marks: {owned: "Possédés", worn: "Utilisés", use: "Utiliser ces signes", current: "Signes actuels", free: "Offerts"},
+    discs: {owned: "Possédés", worn: "Utilisés", use: "Utiliser ces jetons", current: "Jetons actuels", free: "Offerts"},
     upgrade: {owned: "Débloquée", worn: "Active", use: "Activer", current: "Active", free: "Offerte"},
 };
 
@@ -96,6 +98,7 @@ const APPLIES_TO: Record<Kind, string> = {
     victory: "Fin de grille",
     dice: "Yams (multijoueur)",
     marks: "Morpion et morpion ultime",
+    discs: "Quatre en ligne",
     upgrade: "Le jeu",
 };
 

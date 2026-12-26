@@ -55,6 +55,8 @@ export type UsersTable = {
     dice_skin: string | null;
     // signes du morpion choisis dans la boutique, null : au crayon
     mark_style: string | null;
+    // jetons du quatre en ligne choisis dans la boutique, null : les classiques
+    disc_style: string | null;
     // styles retirés de la boutique le 2026-12-26
     yams_felt: string | null;
     pool_table: string | null;

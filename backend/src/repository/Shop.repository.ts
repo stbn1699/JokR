@@ -13,6 +13,7 @@ export type BuyResult = { ok: true; credits: number } | { ok: false; reason: "ow
 export const STYLE_COLUMNS = {
     "dice-skin": "dice_skin",
     "mark-style": "mark_style",
+    "disc-style": "disc_style",
 } as const satisfies Record<StyleKind, string>;
 export const STYLE_COLUMN_LIST = Object.values(STYLE_COLUMNS);
 

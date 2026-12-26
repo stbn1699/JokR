@@ -3,8 +3,8 @@ import {shopService} from "./shop.service.ts";
 import {defaultStyleId, type StyleKind, STYLE_KINDS} from "../../backend/src/utils/gameStyles.ts";
 
 /*
- * Styles des jeux choisis par le joueur (dés du Yams, signes du morpion) : lus avec le reste de la boutique (GET /shop), une fois, et
- * partagés dans tout le site. Catalogues : diceSkins.ts, markStyles.ts ; identifiants : backend/src/utils/gameStyles.ts.
+ * Styles des jeux choisis par le joueur (dés du Yams, signes du morpion, jetons du quatre en ligne) : lus avec le reste de la boutique (GET /shop), une fois, et
+ * partagés dans tout le site. Catalogues : diceSkins.ts, markStyles.ts, discStyles.ts ; identifiants : backend/src/utils/gameStyles.ts.
  */
 
 export type {StyleKind} from "../../backend/src/utils/gameStyles.ts";

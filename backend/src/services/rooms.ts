@@ -163,8 +163,8 @@ const MAX_MEMBERS = 12;
 export const NAME_MIN = 2;
 export const NAME_MAX = 16;
 
-// dice, marks : dés (Yams) et signes (morpion) choisis par le joueur, null ou absent : les classiques
-export type Identity = { userId: string; name: string; avatar: string | null; dice?: string | null; marks?: string | null } | { userId: null; name: string };
+// dice, marks, discs : dés (Yams), signes (morpion) et jetons (quatre en ligne) choisis par le joueur, null ou absent : les classiques
+export type Identity = { userId: string; name: string; avatar: string | null; dice?: string | null; marks?: string | null; discs?: string | null } | { userId: null; name: string };
 
 type Member = {
     id: string;
@@ -172,14 +172,18 @@ type Member = {
     name: string;
     userId: string | null;
     avatar: string | null;
-    // dés (Yams) et signes (morpion) choisis, null : les classiques
+    // dés (Yams), signes (morpion) et jetons (quatre en ligne) choisis, null : les classiques
     dice: string | null;
     marks: string | null;
+    discs: string | null;
     lastSeen: number;
     online: boolean;
     // robot : son niveau (1 à 5) ; null pour un humain
     bot: number | null;
 };
+
+// où un membre garde chaque sorte de style
+const STYLE_FIELDS = {"dice-skin": "dice", "mark-style": "marks", "disc-style": "discs"} as const satisfies Record<StyleKind, keyof Member>;
 
 export type RoomPhase = "lobby" | "playing";
 
@@ -188,7 +192,7 @@ export type RoomResult = {
     id: number;
     game: RoomGameCode;
     // points : total du joueur dans les jeux à score (Yams), null sinon
-    players: { id: string; name: string; avatar: string | null; seat: number; rank: number; points: number | null; marks: string | null }[];
+    players: { id: string; name: string; avatar: string | null; seat: number; rank: number; points: number | null; marks: string | null; discs: string | null }[];
     audience: string[];
     // série finie : `points` compte les victoires ou les points de toute la série (null : une seule partie)
     series: { unit: SeriesUnit; target: number } | null;
@@ -232,6 +236,7 @@ export type RoomMemberView = {
     id: string; name: string; avatar: string | null; account: boolean; online: boolean; seat: number | null;
     dice: string | null;
     marks: string | null;
+    discs: string | null;
     // robot : son niveau (1 à 5)
     bot: number | null;
 };
@@ -419,6 +424,7 @@ export function createRooms(now: () => number = Date.now, schedule: Schedule = d
             userId: identity.userId, avatar: identity.userId ? identity.avatar : null,
             dice: identity.userId ? identity.dice ?? null : null,
             marks: identity.userId ? identity.marks ?? null : null,
+            discs: identity.userId ? identity.discs ?? null : null,
             lastSeen: now(), online: true, bot,
         };
         room.members.push(member);
@@ -437,7 +443,7 @@ export function createRooms(now: () => number = Date.now, schedule: Schedule = d
             code: room.code, game: room.game, phase: room.phase, capacity: ROOM_GAMES[room.game].maxSeats,
             minPlayers: ROOM_GAMES[room.game].minSeats, version: room.version, you: member?.id ?? null, hostId: room.hostId,
             members: room.members.map(m => ({
-                id: m.id, name: m.name, avatar: m.avatar, account: m.userId !== null, online: m.online, dice: m.dice, marks: m.marks,
+                id: m.id, name: m.name, avatar: m.avatar, account: m.userId !== null, online: m.online, dice: m.dice, marks: m.marks, discs: m.discs,
                 seat: room.seats.includes(m.id) ? room.seats.indexOf(m.id) : null, bot: m.bot,
             })),
             seats: room.seats, state: seen(room, room.game, room.state, member), round: room.round, scores: room.scores, draws: room.draws,
@@ -515,7 +521,7 @@ export function createRooms(now: () => number = Date.now, schedule: Schedule = d
     function finish(room: Room, state: unknown, ranks: number[], points: number[] | null) {
         const players = room.seats.map((id, seat) => {
             const m = room.members.find(x => x.id === id)!;
-            return {id, name: m.name, avatar: m.avatar, seat, rank: ranks[seat]!, points: points?.[seat] ?? null, marks: m.marks};
+            return {id, name: m.name, avatar: m.avatar, seat, rank: ranks[seat]!, points: points?.[seat] ?? null, marks: m.marks, discs: m.discs};
         }).sort((x, y) => x.rank - y.rank);
         // tout le monde premier : match nul ; sinon une victoire de plus pour chaque premier
         if (players.every(p => p.rank === 1)) room.draws++;
@@ -543,7 +549,7 @@ export function createRooms(now: () => number = Date.now, schedule: Schedule = d
 
         // Style choisi dans la boutique pendant qu'on est dans un salon : tout le salon le voit tout de suite
         setStyle(userId: string, kind: StyleKind, id: string | null): void {
-            const field = kind === "dice-skin" ? "dice" : "marks";
+            const field = STYLE_FIELDS[kind];
             for (const room of rooms.values()) {
                 const member = room.members.find(m => m.userId === userId);
                 if (!member || member[field] === id) continue;
@@ -559,11 +565,14 @@ export function createRooms(now: () => number = Date.now, schedule: Schedule = d
                 ?? (identity.userId ? room.members.find(m => m.userId === identity.userId) : undefined);
             if (known) {
                 known.lastSeen = now();
-                // dés ou signes changés dans la boutique depuis : pris en revenant
-                if (identity.userId && ((identity.dice ?? null) !== known.dice || (identity.marks ?? null) !== known.marks)) {
-                    known.dice = identity.dice ?? null;
-                    known.marks = identity.marks ?? null;
-                    touch(room);
+                // style changé dans la boutique depuis : pris en revenant
+                if (identity.userId) {
+                    for (const field of Object.values(STYLE_FIELDS)) {
+                        const id = identity[field] ?? null;
+                        if (known[field] === id) continue;
+                        known[field] = id;
+                        touch(room);
+                    }
                 }
                 return {token: known.token};
             }

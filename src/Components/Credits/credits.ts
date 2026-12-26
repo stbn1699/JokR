@@ -17,8 +17,8 @@ const CC0 = {name: "CC0 (domaine public)", url: "https://creativecommons.org/pub
 const CC_BY_SA_4 = {name: "CC BY-SA 4.0", url: "https://creativecommons.org/licenses/by-sa/4.0/deed.fr"};
 const mit = (url: string) => ({name: "MIT", url});
 
-// Enregistrements du billard, du morpion, du Yams et de Chromo (extraits dans src/assets/billard, crayon, glace,
-// feu, des et cartes, voir Services/billardSamples.ts, pencilSamples.ts, iceSamples.ts, fireSamples.ts, diceSamples.ts et cardSamples.ts)
+// Enregistrements du billard, du morpion, du quatre en ligne, du Yams et de Chromo (extraits dans src/assets/billard, crayon, glace,
+// feu, palets, des et cartes, voir Services/billardSamples.ts, pencilSamples.ts, iceSamples.ts, fireSamples.ts, discSamples.ts, diceSamples.ts et cardSamples.ts)
 const freesound = (id: number, by: string, name: string, use: string): Credit =>
     ({name, by, use, url: `https://freesound.org/people/${by}/sounds/${id}/`, license: CC0});
 
@@ -35,6 +35,16 @@ export const SOUNDS: Credit[] = [
     freesound(619911, "BJP09", "Crossing off with pencil", "les traits de crayon du morpion"),
     freesound(860361, "sokworks", "Pencil Circle", "les ronds au crayon du morpion"),
     freesound(683677, "B.Harkins", "Pencil Circling on Paper", "les ronds au crayon du morpion"),
+    freesound(552453, "MPTSound", "Coin drop.wav", "les pièces du Quatre en ligne"),
+    freesound(400116, "The-Sacha-Rush", "Natural Metal Coin Sound 5.wav", "les pièces du Quatre en ligne"),
+    freesound(533777, "keatonmarek", "Dropping Single Coin On Floor 5.wav", "les pièces du Quatre en ligne"),
+    freesound(886008, "EerieLime", "cookie crunch", "les biscuits du Quatre en ligne"),
+    freesound(334210, "WasabiWielder", "Eating Biscuit", "les biscuits du Quatre en ligne"),
+    freesound(444786, "ross_sinc", "Cookie Crunch.wav", "les biscuits du Quatre en ligne"),
+    freesound(573160, "fleurescence", "wine glass clink", "les pierres précieuses du Quatre en ligne"),
+    freesound(745014, "tix99", "Glass Ping", "les pierres précieuses du Quatre en ligne"),
+    freesound(560298, "RoyalRose", "Glass Clink1.m4a", "les pierres précieuses du Quatre en ligne"),
+    freesound(837694, "Valerie-Vivegnis", "Ice cube falling in glass 5", "les jetons de glace du Quatre en ligne"),
     freesound(15776, "stefanl", "ice_carving", "les signes de glace du morpion qui se taillent"),
     freesound(593623, "Rehanjo", "Skates on Ice", "les signes de glace du morpion qui se taillent"),
     freesound(262635, "j_p_higgins", "Ice Crack 1", "les signes de glace du morpion qui craquent"),

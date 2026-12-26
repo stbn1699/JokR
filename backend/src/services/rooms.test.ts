@@ -153,6 +153,24 @@ describe("salons", () => {
         expect(players.find(p => p.name === "Bob")!.marks).toBeNull();
     });
 
+    it("montre à tous les jetons du quatre en ligne de chaque joueur, jusqu'au plateau final", () => {
+        const rooms = createRooms();
+        const {code, token: a} = rooms.create("quatre", {userId: "u1", name: "Alice", avatar: null, discs: "palets-metal"});
+        const {token: b} = rooms.join(code, {userId: "u2", name: "Bob", avatar: null, marks: "signes-feu"}, null);
+        rooms.start(code, a);
+        rooms.setStyle("u2", "disc-style", "palets-gemme");
+        // les signes du morpion ne changent pas avec les jetons
+        expect(rooms.view(code, a).members.map(m => [m.discs, m.marks])).toEqual([["palets-metal", null], ["palets-gemme", "signes-feu"]]);
+        // changés ailleurs : pris en revenant dans le salon
+        rooms.join(code, {userId: "u1", name: "Alice", avatar: null, discs: "palets-biscuit"}, a);
+        const first = (rooms.view(code, a).state as { turn: number }).turn;
+        const tokens = first === 0 ? [a, b] : [b, a];
+        [0, 1, 0, 1, 0, 1, 0].forEach((col, i) => rooms.play(code, tokens[i % 2]!, col));
+        const {players} = rooms.view(code, b).result!;
+        expect(players.find(p => p.name === "Alice")!.discs).toBe("palets-biscuit");
+        expect(players.find(p => p.name === "Bob")!.discs).toBe("palets-gemme");
+    });
+
     it("montre les dés de la boutique de chaque joueur (Yams), repris en revenant dans le salon", () => {
         const rooms = createRooms();
         const {code, token: a} = rooms.create("yams", {userId: "u1", name: "Alice", avatar: null, dice: "dice-or"});

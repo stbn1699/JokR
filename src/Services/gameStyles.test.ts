@@ -2,6 +2,7 @@ import {describe, expect, it} from "vitest";
 import {GAME_STYLES, type StyleKind} from "../../backend/src/utils/gameStyles.ts";
 import {isSeasonItem, SEASON_ITEMS} from "../../backend/src/utils/seasons.ts";
 import {DICE_SKINS, diceSkin} from "./diceSkins.ts";
+import {DISC_STYLES, discMaterial} from "./discStyles.ts";
 import {MARK_STYLES, markMaterial} from "./markStyles.ts";
 
 // chaque catalogue du site : le classique (offert) d'abord, puis les styles vendus par le serveur, dans le même ordre
@@ -9,6 +10,7 @@ import {MARK_STYLES, markMaterial} from "./markStyles.ts";
 const CATALOGS: Record<StyleKind, { id: string; slug: string; free: boolean; season?: boolean }[]> = {
     "dice-skin": DICE_SKINS,
     "mark-style": MARK_STYLES,
+    "disc-style": DISC_STYLES,
 };
 
 describe("styles des jeux", () => {
@@ -31,5 +33,8 @@ describe("styles des jeux", () => {
         expect(markMaterial("signes-feu")).toBe("fire");
         expect(markMaterial("signes-inconnu")).toBe("pencil");
         expect(markMaterial(null)).toBe("pencil");
+        expect(discMaterial("palets-gemme")).toBe("gem");
+        expect(discMaterial("palets-inconnu")).toBe("classic");
+        expect(discMaterial(null)).toBe("classic");
     });
 });

@@ -9,9 +9,9 @@ import {api} from "../api/api.ts";
 export type RoomGameCode = "morpion" | "ultime" | "quatre" | "yams" | "chromo" | "billard";
 
 // bot : niveau du robot (1 à 5), null pour un humain
-// dice, marks : dés (Yams) et signes (morpion) choisis, null : les classiques
+// dice, marks, discs : dés (Yams), signes (morpion) et jetons (quatre en ligne) choisis, null : les classiques
 export type RoomMember = {
-    id: string; name: string; avatar: string | null; account: boolean; online: boolean; seat: number | null; bot: number | null; dice: string | null; marks: string | null;
+    id: string; name: string; avatar: string | null; account: boolean; online: boolean; seat: number | null; bot: number | null; dice: string | null; marks: string | null; discs: string | null;
 };
 
 // Dernière partie finie : classement (du premier au dernier, ex æquo possibles), membres présents à la fin, plateau final
@@ -19,7 +19,7 @@ export type RoomResult<S = unknown> = {
     id: number;
     game: RoomGameCode;
     // seat : place pendant la partie ; points : total dans les jeux à score (Yams), null sinon
-    players: { id: string; name: string; avatar: string | null; seat: number; rank: number; points: number | null; marks: string | null }[];
+    players: { id: string; name: string; avatar: string | null; seat: number; rank: number; points: number | null; marks: string | null; discs: string | null }[];
     audience: string[];
     // match en plusieurs victoires ou course aux points : `points` en est le total (null : une seule partie)
     series: { unit: "wins" | "points"; target: number } | null;

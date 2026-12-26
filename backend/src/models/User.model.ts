@@ -33,4 +33,6 @@ export type User = {
     dice_skin?: string | null;
     // signes du morpion choisis dans la boutique, null : au crayon
     mark_style?: string | null;
+    // jetons du quatre en ligne choisis dans la boutique, null : les classiques
+    disc_style?: string | null;
 };

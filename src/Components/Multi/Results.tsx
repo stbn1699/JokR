@@ -26,7 +26,7 @@ export default function Results({result, you, onBack}: ResultsProps) {
     const iWon = winners.some(p => p.id === you) && !allFirst;
 
     const seated = [...players].sort((a, b) => a.seat - b.seat);
-    const board = <div className={`multi-results-board game-${result.game}`}><GameBoard game={result.game} state={result.state} small marks={seated.map(p => p.marks)}
+    const board = <div className={`multi-results-board game-${result.game}`}><GameBoard game={result.game} state={result.state} small marks={seated.map(p => p.marks)} discs={seated.map(p => p.discs)}
                                                                                       players={seated.map(p => p.name)}/></div>;
 
     if (players.length <= 2) {

@@ -32,6 +32,8 @@ import {imageCss, useImageBackgrounds} from "../../Services/imageBackgrounds.ts"
 import {DEFAULT_VICTORY_ID, setMyVictoryEffect, VICTORY_EFFECTS, VICTORY_PRICE} from "../../Services/victoryEffects.ts";
 import {DICE_SKINS} from "../../Services/diceSkins.ts";
 import {equipStyle, type StyleKind} from "../../Services/gameStyles.ts";
+import {DISC_STYLES} from "../../Services/discStyles.ts";
+import {DiscPreview, DiscThumb} from "./DiscArt.tsx";
 import {MARK_STYLES} from "../../Services/markStyles.ts";
 import {GAME_STYLES} from "../../../backend/src/utils/gameStyles.ts";
 import {DicePreview, DiceThumb} from "./DiceArt.tsx";
@@ -49,13 +51,14 @@ import {UPGRADE_SECTIONS} from "../../Services/upgrades.ts";
 
 // ce que l'objet personnalise (pour l'utiliser une fois acheté)
 // (pattern : un motif, à porter avec deux couleurs ; color : une couleur de motif)
-export type Kind = "background" | "pattern" | "color" | "ball" | "chips" | "victory" | "dice" | "marks"
+export type Kind = "background" | "pattern" | "color" | "ball" | "chips" | "victory" | "dice" | "marks" | "discs"
     | "upgrade";
 
-// les objets qui sont des styles de jeu (dés, signes du morpion) : leur sorte (voir Services/gameStyles.ts)
+// les objets qui sont des styles de jeu (dés, signes du morpion, jetons du quatre en ligne) : leur sorte (voir Services/gameStyles.ts)
 export const STYLE_OF: Partial<Record<Kind, StyleKind>> = {
     "dice": "dice-skin",
     "marks": "mark-style",
+    "discs": "disc-style",
 };
 
 // Vignettes en largeur : ce qui couvre un écran ou une table (billes, jetons, dés… ont une vignette plus haute)
@@ -96,7 +99,7 @@ export type Category = {
 };
 
 // Les rubriques de la boutique
-export type SectionKey = "fonds" | "plinko" | "jetons" | "victoire" | "des" | "morpion"
+export type SectionKey = "fonds" | "plinko" | "jetons" | "victoire" | "des" | "morpion" | "quatre"
     | "ameliorations" | "ameliorations-plinko" | "ameliorations-keno"
     | "ameliorations-roulette" | "ameliorations-loterie" | "ameliorations-roue" | "ameliorations-boutique";
 
@@ -316,6 +319,23 @@ export function buildCategories(
         })),
     });
 
+    // Jetons du quatre en ligne : la fiche en fait tomber quelques-uns, avec leurs sons
+    const discPrice = GAME_STYLES["disc-style"].price;
+    categories.push({
+        key: "quatre", section: "quatre", name: "Jetons du Quatre en ligne", kind: "discs",
+        hint: `Tes jetons au Quatre en ligne, jaunes ou rouges, vus et entendus par ton adversaire · ${discPrice} crédits chacun`,
+        cover: <DiscThumb material="gem"/>,
+        items: DISC_STYLES.map(style => ({
+            id: style.id,
+            name: style.name,
+            price: style.free ? 0 : discPrice,
+            free: style.free,
+            description: style.description,
+            thumb: <DiscThumb material={style.material}/>,
+            preview: <DiscPreview key={style.id} id={style.id}/>,
+        })),
+    });
+
     if (chipSets) {
         const classic = chipSets.sets.find(s => s.id === DEFAULT_CHIP_SET_ID) ?? chipSets.sets[0];
         categories.push({
@@ -375,7 +395,7 @@ export function buildCategories(
 
 /*
  * Met en place un objet possédé : le fond (setBackground : celui de la session), la bille, les jetons,
- * l'effet de victoire ou un style de jeu (dés, signes du morpion). Le serveur vérifie qu'on le possède.
+ * l'effet de victoire ou un style de jeu (dés, signes du morpion, jetons du quatre en ligne). Le serveur vérifie qu'on le possède.
  */
 export async function equip(kind: Kind, id: string, setBackground: (id: string | null) => void) {
     if (kind === "background") {

@@ -1,7 +1,11 @@
+import "./Quatre.scss";
 import {type CSSProperties, useEffect, useId, useRef, useState} from "react";
 import {FaEject} from "react-icons/fa";
 import {quatreCanEject, quatreOver, type QuatreState} from "../../../backend/src/utils/quatreEnLigne.ts";
+import {DISC_SOUNDS} from "../../Services/discSounds.ts";
+import {discMaterials} from "../../Services/discStyles.ts";
 import {sound} from "../../Services/sound.ts";
+import {Disc, DiscBurst, DiscDefs, DiscLight} from "./Disc.tsx";
 import {dropMs, EJECT_MS, landingMs, type QuatreMotion, quatreMotion} from "./quatreMotion.ts";
 
 /**
@@ -9,39 +13,28 @@ import {dropMs, EJECT_MS, landingMs, type QuatreMotion, quatreMotion} from "./qu
  * devant. Les jetons tombent donc vraiment derrière la plaque, et restent ronds à toutes les tailles.
  * - Jaune à étoile : place 0 ; rouge à anneau : place 1 (le motif les distingue sans la couleur).
  * - À mon tour, un jeton attend au-dessus de la grille et suit la colonne survolée ; la case d'arrivée est cerclée.
+ * - `discs` : jetons de chaque place (boutique) ; tout le monde les voit et les entend. Leurs petits effets sont dans une
+ *   couche HTML par-dessus le SVG, absente des plateaux finaux et des très grandes grilles.
  * - Ce qui bouge (chute, retrait, grille vidée entre deux parties) vient de quatreMotion.ts, avec les sons.
  * - Éjection : sous chaque colonne dont le jeton du bas est à moi, un bouton le retire.
  * - Récolte : les points de chacun au-dessus, les jetons alignés cerclés, « +1 » quand un jeton marque.
  * Sans `onPlay` : en lecture (tour de l'adversaire, spectateur). `small` : plateau final, sans animation.
  * `onSettled` : appelé quand la partie est finie et que le dernier coup s'est vu.
  */
-type QuatreProps = { state: QuatreState; onPlay?: (move: number) => void; small?: boolean; you?: number; onSettled?: () => void };
+type QuatreProps = { state: QuatreState; onPlay?: (move: number) => void; small?: boolean; you?: number; discs?: (string | null)[]; onSettled?: () => void };
 
-const CELL = 100, HOLE = 41, DISC = 45;
+const CELL = 100, HOLE = 41;
 // marges autour des cases : le jeton qui attend au-dessus, les montants, le socle
 const TOP = 112, SIDE = 28, BOTTOM = 48, TOP_SMALL = 18;
 const WAIT_Y = -62;
 // temps laissé pour voir l'alignement avant l'écran de résultat
 const END_MS = 2400;
+// au-delà, trop de jetons pour que chacun scintille
+const MAX_LIT = 60;
 // écart entre deux jetons de l'alignement qui s'allument
 const LINE_STEP = 90;
 
 const cssVars = (vars: Record<string, string | number>) => vars as CSSProperties;
-const STAR = Array.from({length: 10}, (_, i) => {
-    const r = i % 2 ? 9.5 : 21, a = Math.PI * (i / 5 - 0.5);
-    return `${(r * Math.cos(a)).toFixed(1)},${(r * Math.sin(a)).toFixed(1)}`;
-}).join(" ");
-
-function Disc({seat, id}: { seat: 0 | 1; id: string }) {
-    return (
-        <g className={`quatre-disc seat-${seat}`}>
-            <circle r={DISC} fill={`url(#${id}-disc${seat})`} className="edge"/>
-            <circle r={31} className="groove"/>
-            {seat === 0 ? <polygon points={STAR} className="mark"/> : <circle r={14} className="mark ring"/>}
-            <path d="M-30 -20 A36 36 0 0 1 8 -35" className="shine"/>
-        </g>
-    );
-}
 
 // Plaque percée : un rectangle arrondi et un trou rond par case (evenodd)
 const hole = (x: number, y: number) => `M${x - HOLE} ${y}a${HOLE} ${HOLE} 0 1 0 ${2 * HOLE} 0a${HOLE} ${HOLE} 0 1 0 ${-2 * HOLE} 0Z`;
@@ -59,9 +52,16 @@ function platePath(cols: number, rows: number): string {
 
 const isTouch = (type: string) => type === "touch";
 
-export default function QuatreBoard({state, onPlay, small = false, you = -1, onSettled}: QuatreProps) {
+export default function QuatreBoard({state, onPlay, small = false, you = -1, discs, onSettled}: QuatreProps) {
     const id = useId();
     const {cols, rows} = state;
+    const materials = discMaterials(discs);
+    const [yellow, red] = materials;
+    useEffect(() => {
+        if (small) return;
+        DISC_SOUNDS[yellow].load();
+        DISC_SOUNDS[red].load();
+    }, [small, yellow, red]);
     const [hover, setHover] = useState<number | null>(null);
     // colonne que je viens de jouer : le jeton y reste jusqu'à ce que le serveur réponde
     const [armed, setArmed] = useState<number | null>(null);
@@ -79,9 +79,12 @@ export default function QuatreBoard({state, onPlay, small = false, you = -1, onS
     const {winner, line} = state;
     useEffect(() => {
         if (!motion) return;
-        if (motion.kind === "drop") sound.game("drop", motion.rows);
-        else if (motion.kind === "eject") sound.game("eject");
-        else sound.game("release", motion.cells.filter(c => c !== null).length);
+        if (motion.kind === "drop") sound.game(DISC_SOUNDS[materials[state.cells[motion.cell] ?? 0]].drop, motion.rows);
+        else if (motion.kind === "eject") sound.game(DISC_SOUNDS[materials[motion.seat]].eject);
+        else for (const seat of [0, 1] as const) {
+            const count = motion.cells.filter(c => c === seat).length;
+            if (count > 0) sound.game(DISC_SOUNDS[materials[seat]].release, count);
+        }
         const timers: number[] = [];
         const later = (ms: number, play: () => void) => timers.push(window.setTimeout(play, ms));
         if (line) later(landing + 120, () => sound.game("align", line.length));
@@ -136,8 +139,7 @@ export default function QuatreBoard({state, onPlay, small = false, you = -1, onS
             <div className="quatre-board" onPointerLeave={() => setHover(null)}>
                 <svg viewBox={`${-SIDE} ${-top} ${width} ${height}`} aria-hidden>
                     <defs>
-                        <radialGradient id={`${id}-disc0`} cx="0.4" cy="0.32" r="0.75"><stop offset="0" stopColor="#ffe9a0"/><stop offset="0.55" stopColor="#ffd04f"/><stop offset="1" stopColor="#eba31d"/></radialGradient>
-                        <radialGradient id={`${id}-disc1`} cx="0.4" cy="0.32" r="0.75"><stop offset="0" stopColor="#ffa9a6"/><stop offset="0.55" stopColor="#f8676b"/><stop offset="1" stopColor="#d23a4c"/></radialGradient>
+                        <DiscDefs id={id} materials={materials}/>
                         <linearGradient id={`${id}-plate`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#5b9bff"/><stop offset="0.5" stopColor="#3474ee"/><stop offset="1" stopColor="#2356c8"/></linearGradient>
                         <linearGradient id={`${id}-base`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#3f7df2"/><stop offset="1" stopColor="#173f9f"/></linearGradient>
                     </defs>
@@ -147,12 +149,12 @@ export default function QuatreBoard({state, onPlay, small = false, you = -1, onS
                     {/* jetons, derrière la plaque */}
                     {motion?.kind === "release" && motion.cells.map((seat, i) => seat !== null && (
                         <g key={`out-${step}-${i}`} transform={`translate(${x(i)} ${y(i)})`}>
-                            <g className="quatre-out" style={cssVars({"--fall": `${rows * CELL + 100 - y(i)}px`, "--ms": `${420 + 40 * (i % 3)}ms`, "--wait": `${(rows - 1 - Math.floor(i / cols)) * 45}ms`})}><Disc seat={seat} id={id}/></g>
+                            <g className="quatre-out" style={cssVars({"--fall": `${rows * CELL + 100 - y(i)}px`, "--ms": `${420 + 40 * (i % 3)}ms`, "--wait": `${(rows - 1 - Math.floor(i / cols)) * 45}ms`})}><Disc seat={seat} id={id} material={materials[seat]}/></g>
                         </g>
                     ))}
                     {motion?.kind === "eject" && (
                         <g key={`eject-${step}`} transform={`translate(${(motion.col + 0.5) * CELL} ${(rows - 0.5) * CELL})`}>
-                            <g className="quatre-out" style={cssVars({"--fall": "160px", "--ms": "260ms", "--wait": "0ms"})}><Disc seat={motion.seat} id={id}/></g>
+                            <g className="quatre-out" style={cssVars({"--fall": "160px", "--ms": "260ms", "--wait": "0ms"})}><Disc seat={motion.seat} id={id} material={materials[motion.seat]}/></g>
                         </g>
                     )}
                     {state.cells.map((seat, i) => {
@@ -160,13 +162,13 @@ export default function QuatreBoard({state, onPlay, small = false, you = -1, onS
                         const [cls, style] = moving(i);
                         return (
                             <g key={cls ? `${i}-${step}` : i} transform={`translate(${x(i)} ${y(i)})`} className={state.line && !state.line.includes(i) ? "quatre-dim" : ""}>
-                                <g className={cls} style={style}><Disc seat={seat} id={id}/></g>
+                                <g className={cls} style={style}><Disc seat={seat} id={id} material={materials[seat]}/></g>
                             </g>
                         );
                     })}
                     {!small && (onPlay || armed !== null) && (
                         <g className="quatre-ghost" style={{transform: `translate(${(ghostCol + 0.5) * CELL}px, ${WAIT_Y}px)`}}>
-                            <g className={hover === null && armed === null ? "idle" : ""}><Disc seat={state.turn} id={id}/></g>
+                            <g className={hover === null && armed === null ? "idle" : ""}><Disc seat={state.turn} id={id} material={materials[state.turn]}/></g>
                         </g>
                     )}
 
@@ -189,6 +191,18 @@ export default function QuatreBoard({state, onPlay, small = false, you = -1, onS
                         <text key={`plus-${step}`} x={x(motion.cell)} y={y(motion.cell) + 16} className="quatre-plus">+{motion.scored}</text>
                     )}
                 </svg>
+
+                {!small && cols * rows <= MAX_LIT && state.cells.map((seat, i) => {
+                    if (seat === null || (state.line && !state.line.includes(i))) return null;
+                    const [cls] = moving(i);
+                    return (
+                        <div key={cls ? `${i}-${step}` : i} className={`disc-over ${cls ? "landing" : ""}`} aria-hidden
+                             style={{left: `${(x(i) + SIDE) / width * 100}%`, top: `${(y(i) + top) / height * 100}%`, width: `${CELL / width * 100}%`}}>
+                            <DiscLight material={materials[seat]} seat={seat} n={i}/>
+                            {motion?.kind === "drop" && motion.cell === i && <DiscBurst material={materials[seat]} seat={seat}/>}
+                        </div>
+                    );
+                })}
 
                 <div className="quatre-cols" role="group" aria-label="Plateau du quatre en ligne"
                      style={{left: `${SIDE / width * 100}%`, right: `${SIDE / width * 100}%`, gridTemplateColumns: `repeat(${cols}, 1fr)`}}>

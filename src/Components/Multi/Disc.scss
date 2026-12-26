@@ -1,0 +1,195 @@
+// Jetons du quatre en ligne (Disc.tsx), dans toutes leurs matières. À part de Multi.scss : la boutique les montre aussi
+.quatre-disc {
+	.edge { stroke : #7c4a03; stroke-width : 2.5; }
+
+	.groove { fill : none; stroke : rgba(146, 84, 0, 0.4); stroke-width : 4; }
+
+	.mark { fill : rgba(146, 84, 0, 0.42); }
+
+	.shine { fill : none; stroke : rgba(255, 255, 255, 0.5); stroke-width : 4; stroke-linecap : round; }
+
+	&.seat-1 {
+		.edge { stroke : #7f1d2d; }
+
+		.groove { stroke : rgba(127, 14, 38, 0.38); }
+
+		.mark { fill : none; stroke : rgba(127, 14, 38, 0.42); stroke-width : 8; }
+	}
+
+	// ---- matières de la boutique (Disc.tsx) ----
+	&.ice {
+		.edge { stroke : rgba(255, 255, 255, 0.85); }
+		.cracks { fill : none; stroke : rgba(255, 255, 255, 0.8); stroke-width : 1.8; stroke-linecap : round; stroke-linejoin : round; }
+	}
+
+	&.fire {
+		.edge { stroke : #3a0d08; }
+		.crust { fill : #4a120c; opacity : 0.78; }
+		.hot { fill : #fffbe0; }
+		&.seat-1 .hot { fill : none; stroke : #ffe3cf; }
+	}
+
+	&.metal {
+		.reeds { fill : none; stroke : rgba(70, 25, 0, 0.38); stroke-width : 6; stroke-dasharray : 2.2 2.6; }
+		.groove { stroke-width : 2.5; }
+		.high { fill : rgba(255, 255, 255, 0.75); }
+		.low { fill : rgba(70, 25, 0, 0.55); }
+		&.seat-0 .mark:not(.high, .low) { fill : #f3c33c; }
+		&.seat-1 {
+			.high { fill : none; stroke : rgba(255, 255, 255, 0.6); }
+			.low { fill : none; stroke : rgba(60, 10, 5, 0.6); }
+			.mark:not(.high, .low) { stroke : #dc6245; }
+		}
+	}
+
+	&.biscuit {
+		.edge { stroke : #9a5f1c; }
+		.hole { fill : rgba(120, 65, 10, 0.6); }
+		.sugar { fill : rgba(255, 255, 255, 0.85); }
+		.jam { fill : #dd1f3c; stroke : #8d0f25; stroke-width : 3; }
+		&.seat-1 {
+			.edge { stroke : #6d2320; }
+			.mark { stroke : rgba(255, 220, 215, 0.75); }
+		}
+	}
+
+	&.gem {
+		.edge { stroke : #7c4a03; }
+		.table { fill : rgba(255, 255, 255, 0.16); stroke : rgba(255, 255, 255, 0.55); stroke-width : 1.5; }
+		.gleam { fill : rgba(255, 255, 255, 0.55); }
+		.mark { fill : rgba(110, 55, 0, 0.5); }
+		&.seat-1 {
+			.edge { stroke : #5e0418; }
+			.mark { fill : none; stroke : rgba(255, 225, 230, 0.8); stroke-width : 6; }
+		}
+	}
+}
+
+// ---------- Par-dessus la grille : une case de côté, centrée sur son jeton (Quatre.tsx) ----------
+
+.disc-over {
+	position       : absolute;
+	aspect-ratio   : 1;
+	transform      : translate(-50%, -50%);
+	pointer-events : none;
+
+	// jeton qui tombe : rien avant qu'il soit posé
+	&.landing { animation : disc-lit 0.3s var(--land) backwards; }
+}
+
+@keyframes disc-lit {
+	from { opacity : 0; }
+}
+
+.disc-light {
+	position      : absolute;
+	inset         : 11%;
+	overflow      : hidden;
+	border-radius : 50%;
+
+	i { position : absolute; display : block; }
+
+	svg { position : absolute; inset : 0; width : 100%; height : 100%; }
+
+	.glint {
+		width      : 26%;
+		height     : 26%;
+		background : #fff;
+		clip-path  : var(--glint);
+		opacity    : 0;
+		animation  : disc-glint var(--rhythm) var(--from) ease-in-out infinite;
+
+		&.a { left : 16%; top : 14%; }
+
+		&.b { right : 14%; bottom : 20%; width : 19%; height : 19%; animation-delay : calc(var(--from) - var(--rhythm) * 0.45); }
+	}
+
+	// reflet qui passe sur la pièce
+	.sheen {
+		inset      : -10% 30%;
+		background : linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+		transform  : translateX(-250%) rotate(20deg);
+		animation  : disc-sheen calc(var(--rhythm) * 1.3) var(--from) ease-in-out infinite;
+	}
+
+	.glow {
+		inset      : 0;
+		background : radial-gradient(circle, rgba(255, 236, 150, 0.6), rgba(255, 140, 20, 0.25) 55%, transparent 75%);
+		animation  : disc-glow calc(var(--rhythm) * 0.42) var(--from) ease-in-out infinite;
+	}
+
+	path {
+		fill             : rgba(255, 214, 80, 0.55);
+		transform-origin : 0 27px;
+	}
+
+	&.fire svg { transform-origin : 50% 77%; animation : disc-flame calc(var(--rhythm) * 0.27) var(--from) ease-in-out infinite alternate; }
+
+	&.fire.seat-1 {
+		.glow { background : radial-gradient(circle, rgba(255, 170, 110, 0.5), rgba(255, 40, 40, 0.25) 55%, transparent 75%); }
+
+		path { fill : rgba(255, 140, 80, 0.55); }
+	}
+}
+
+@keyframes disc-glint {
+	0%, 14%, 100% { opacity : 0; transform : scale(0.2) rotate(-20deg); }
+	7% { opacity : 0.95; transform : scale(1) rotate(10deg); }
+}
+
+@keyframes disc-sheen {
+	0%, 80% { transform : translateX(-250%) rotate(20deg); }
+	100% { transform : translateX(250%) rotate(20deg); }
+}
+
+@keyframes disc-glow {
+	0%, 100% { opacity : 0.35; }
+	40% { opacity : 0.9; }
+	65% { opacity : 0.55; }
+}
+
+@keyframes disc-flame {
+	0% { opacity : 0.65; transform : scale(1, 0.86) skewX(-3deg); }
+	50% { opacity : 0.95; transform : scale(0.94, 1.08) skewX(2deg); }
+	100% { opacity : 0.75; transform : scale(1.05, 0.95) skewX(4deg); }
+}
+
+.disc-burst {
+	position : absolute;
+	inset    : 0;
+
+	i {
+		position   : absolute;
+		left       : 45%;
+		top        : 72%;
+		width      : 10%;
+		height     : 10%;
+		background : #fff;
+		clip-path  : polygon(50% 0, 100% 60%, 40% 100%, 0 40%);
+		opacity    : 0;
+		animation  : disc-burst 0.55s var(--land) cubic-bezier(0.15, 0.7, 0.5, 1);
+	}
+
+	&.fire i { border-radius : 50%; background : #ffb52e; clip-path : none; scale : 0.6; }
+
+	&.metal i { background : #ffe9a0; scale : 0.7; }
+
+	&.biscuit i { background : #e0a24a; clip-path : polygon(20% 0, 90% 15%, 100% 70%, 50% 100%, 0 60%); }
+
+	&.biscuit.seat-1 i { background : #b5463c; }
+
+	&.gem i { background : #ffe27a; }
+
+	&.gem.seat-1 i { background : #ff8fa3; }
+}
+
+// les pourcentages sont ceux de l'éclat (un dixième de case) : ×10 pour une case
+@keyframes disc-burst {
+	0% { opacity : 1; transform : none; }
+	60% { opacity : 1; }
+	100% { opacity : 0; transform : translate(calc(var(--x) * 10), calc(var(--y) * 6)) rotate(var(--turn)); }
+}
+
+@media (prefers-reduced-motion : reduce) {
+	.disc-over { display : none; }
+}

@@ -27,7 +27,7 @@ import {buildCategories, equip, isWide, type Item, type Kind, type SectionKey, S
 import {Previews} from "../Shop/ShopPreviews.tsx";
 import Loader from "../Loader/Loader.tsx";
 
-type RubricKey = "fond" | "bille" | "jetons" | "victoire" | "des" | "morpion";
+type RubricKey = "fond" | "bille" | "jetons" | "victoire" | "des" | "morpion" | "quatre";
 type Rubric = { key: RubricKey; name: string; section: SectionKey; kind: Kind; shop: string; more: string };
 
 const RUBRICS: Rubric[] = [
@@ -37,6 +37,7 @@ const RUBRICS: Rubric[] = [
     {key: "victoire", name: "Effet de victoire", section: "victoire", kind: "victory", shop: "/boutique/victoire", more: "Plus d'effets"},
     {key: "des", name: "Dés du Yams", section: "des", kind: "dice", shop: SEASON_PATH, more: "Voir le passe"},
     {key: "morpion", name: "Signes du morpion", section: "morpion", kind: "marks", shop: "/boutique/morpion", more: "Plus de signes"},
+    {key: "quatre", name: "Jetons du Quatre en ligne", section: "quatre", kind: "discs", shop: "/boutique/quatre", more: "Plus de jetons"},
 ];
 
 export default function CustomizePage() {
@@ -61,8 +62,8 @@ export default function CustomizePage() {
         return () => controller.abort();
     }, [auth.isLoggedIn]);
 
-    // les dés du Yams : seulement pour qui en a gagné (passe de saison) ; les signes du morpion : comme le multijoueur, en test
-    const rubrics = RUBRICS.filter(r => r.kind === "dice" ? DICE_SKINS.some(s => !s.free && owned.includes(s.id)) : r.kind !== "marks" || auth.isAdmin);
+    // les dés du Yams : seulement pour qui en a gagné (passe de saison) ; le morpion et le quatre en ligne : comme le multijoueur, en test
+    const rubrics = RUBRICS.filter(r => r.kind === "dice" ? DICE_SKINS.some(s => !s.free && owned.includes(s.id)) : (r.kind !== "marks" && r.kind !== "discs") || auth.isAdmin);
     const rubric = rubrics.find(r => r.key === search.get("rubrique")) ?? rubrics[0]!;
     const categories = buildCategories(imageSets, balls, chipSets);
     const loading = !imageSets || !balls || !chipSets;

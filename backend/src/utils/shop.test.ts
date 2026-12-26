@@ -11,6 +11,7 @@ describe("shop", () => {
     it("vend les signes de glace et de feu du morpion", () => {
         expect(shopItem("signes-glace")).toMatchObject({kind: "mark-style", price: 50});
         expect(shopItem("signes-feu")).toMatchObject({kind: "mark-style", price: 50});
+        expect(shopItem("palets-gemme")).toMatchObject({kind: "disc-style", price: 50});
         expect(shopItem("signes-classique")).toBeUndefined();
     });
 

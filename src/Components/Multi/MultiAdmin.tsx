@@ -246,7 +246,8 @@ export function RoomAdmin() {
                             <Players room={room}/>
                             {turn !== undefined && <p className="morpion-status">Au tour de {names[turn] ?? "?"}</p>}
                             <GameBoard game={room.game} state={room.state} players={names}
-                                       marks={room.seats.map(id => room.members.find(m => m.id === id)?.marks ?? null)}/>
+                                       marks={room.seats.map(id => room.members.find(m => m.id === id)?.marks ?? null)}
+                                       discs={room.seats.map(id => room.members.find(m => m.id === id)?.discs ?? null)}/>
                         </>
                     ) : room.result ? (
                         <>
@@ -254,6 +255,7 @@ export function RoomAdmin() {
                                 {room.result.players.map(p => `${p.rank === 1 ? "🏆 " : ""}${p.name}${p.points === null ? "" : ` (${p.points} pts)`}`).join(" · ")}
                             </p>
                             <GameBoard game={room.result.game} state={room.result.state} small marks={[...room.result.players].sort((a, b) => a.seat - b.seat).map(p => p.marks)}
+                                       discs={[...room.result.players].sort((a, b) => a.seat - b.seat).map(p => p.discs)}
                                        players={[...room.result.players].sort((a, b) => a.seat - b.seat).map(p => p.name)}/>
                         </>
                     ) : <p className="admin-empty">Pas encore de partie : les joueurs sont au salon d'attente.</p>}

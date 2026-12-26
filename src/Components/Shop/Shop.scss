@@ -1804,3 +1804,22 @@ $below-header : 6rem;
 		background      : #1e293b;
 	}
 }
+
+// Jetons du quatre en ligne (voir DiscArt.tsx) : un jaune et un rouge en vignette, une petite grille dans la fiche
+.shop-disc-thumb {
+	display         : flex;
+	align-items     : center;
+	justify-content : center;
+	background      : radial-gradient(ellipse at 50% 35%, #33466180, transparent 75%), #1e293b;
+
+	svg { width : auto; height : 62%; }
+}
+
+.shop-disc-preview {
+	display        : flex;
+	flex-direction : column;
+	align-items    : center;
+	gap            : 0.9rem;
+
+	.quatre { width : min(17rem, 100%); }
+}
