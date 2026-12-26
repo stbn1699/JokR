@@ -11,7 +11,7 @@ import {BOTS} from "../utils/bots/index.js";
 import {BOT_NAMES} from "../utils/bots/levels.js";
 import {yamsPlay, yamsRanks, yamsRules, yamsSeatTotal, yamsStart, type YamsState} from "../utils/yams.js";
 import {styleIds} from "../utils/gameStyles.js";
-import {throwDuration} from "../utils/yamsDice.js";
+import {SHAKE_MS, throwDuration} from "../utils/yamsDice.js";
 import {cleanSettings, type Settings, type SettingsOf} from "../utils/gameSettings.js";
 import {simulateThrow} from "../utils/yamsThrow.js";
 
@@ -111,7 +111,7 @@ export const ROOM_GAMES = {
         start: (round: number, players: number, settings: SettingsOf<"yams">) => yamsStart(round, players, yamsRules(settings)),
         play: (s: YamsState, seat: number, move: unknown) => yamsPlay(s, seat, move, max => randomInt(max), DICE_THROWER),
         // les robots attendent que les dés soient arrêtés
-        pause: (s: YamsState) => s.lastMove === "roll" && s.throw ? throwDuration(s.throw) : 0,
+        pause: (s: YamsState) => s.lastMove === "roll" && s.throw ? SHAKE_MS + throwDuration(s.throw) : 0,
         ranks: yamsRanks,
         points: (s: YamsState) => s.sheets.map((_, seat) => yamsSeatTotal(s, seat)),
     },

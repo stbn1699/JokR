@@ -17,8 +17,8 @@ const CC0 = {name: "CC0 (domaine public)", url: "https://creativecommons.org/pub
 const CC_BY_SA_4 = {name: "CC BY-SA 4.0", url: "https://creativecommons.org/licenses/by-sa/4.0/deed.fr"};
 const mit = (url: string) => ({name: "MIT", url});
 
-// Enregistrements du billard et du morpion (extraits dans src/assets/billard et crayon, voir Services/billardSamples.ts
-// et pencilSamples.ts)
+// Enregistrements du billard, du morpion et du Yams (extraits dans src/assets/billard, crayon et des, voir
+// Services/billardSamples.ts, pencilSamples.ts et diceSamples.ts)
 const freesound = (id: number, by: string, name: string, use: string): Credit =>
     ({name, by, use, url: `https://freesound.org/people/${by}/sounds/${id}/`, license: CC0});
 
@@ -35,6 +35,9 @@ export const SOUNDS: Credit[] = [
     freesound(619911, "BJP09", "Crossing off with pencil", "les traits de crayon du morpion"),
     freesound(860361, "sokworks", "Pencil Circle", "les ronds au crayon du morpion"),
     freesound(683677, "B.Harkins", "Pencil Circling on Paper", "les ronds au crayon du morpion"),
+    freesound(854519, "Oldome", "Dice x3, wooden cup, felt board", "les dés du Yams sur le tapis"),
+    freesound(854521, "Oldome", "Dice x3, wooden cup, wooden board", "les dés du Yams secoués, contre le bois et entre eux"),
+    freesound(572451, "Vanalosswen", "Percentile Dice Rolling", "les dés du Yams qui se cognent"),
 ];
 
 export const IMAGES: Credit[] = [

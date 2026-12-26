@@ -11,7 +11,7 @@ const SIZE = 256;
 // points d'une face, sur une grille 3 × 3 (0 à 8)
 const PIPS: Record<number, number[]> = {1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]};
 const PIP_AT = [0.25, 0.5, 0.75];
-const PIP_R = 0.085;
+const PIP_R = 0.1;
 
 // tirage fixe, pour que les motifs soient les mêmes partout
 function seeded(seed: number) {

@@ -1,5 +1,6 @@
 import {EJECT_MS, FALL_SHARE, fallMs} from "../Components/Multi/quatreMotion.ts";
 import {RUB_MS, STRIKE_MS, type Stroke, STROKES} from "../Components/Multi/pencil.ts";
+import {DICE_TAKES} from "./diceSamples.ts";
 import {PENCIL_TAKES} from "./pencilSamples.ts";
 import {BILLARD_TAKES} from "./billardSamples.ts";
 import {degree, FX, INSTRUMENTS, type InstrumentName, pick, playSample, SCALES, vary, Walker} from "./soundEngine.ts";
@@ -26,7 +27,8 @@ export type GameEvent =
     // Quizz
     | "correct" | "wrong" | "tick" | "timeUp" | "streak"
     // Multijoueur
-    | "cross" | "circle" | "strike" | "rub" | "drop" | "eject" | "release" | "align" | "dice" | "collide" | "rail" | "pocket" | "cue" | "break" | "turn"
+    | "cross" | "circle" | "strike" | "rub" | "drop" | "eject" | "release" | "align"
+    | "shake" | "dieFelt" | "dieWood" | "dieClack" | "dieKeep" | "combo" | "score" | "bonus" | "collide" | "rail" | "pocket" | "cue" | "break" | "turn"
     // pages
     | "open" | "buy" | "claim" | "unlock";
 
@@ -239,11 +241,41 @@ const COMMON: Record<GameEvent, (k: KitPlayer, arg?: number) => void> = {
     },
     // jetons alignés qui s'allument ; arg : combien
     align: (k, count = 4) => k.arp([0, 2, 4, 7, 9, 11, 14].slice(0, count), {step: 0.09, vel: 0.75, inst: "celesta", octave: 1}),
-    dice: () => {
-        FX.rattle(0, 0.45, 26, 0.09, 2200);
-        INSTRUMENTS.wood({f: vary(700, 0.1), at: 0.45, vel: 0.6});
-        INSTRUMENTS.wood({f: vary(550, 0.1), at: 0.52, vel: 0.4});
+    // Yams : dés secoués, puis chaque choc du lancer (arg : force, de 0 à 1 ; voir Dice/diceNoises.ts)
+    shake: () => {
+        if (!playSample("shake", DICE_TAKES.shake, {gain: 0.6})) FX.rattle(0, 0.4, 26, 0.09, 2200);
     },
+    dieFelt: (_k, force = 0.5) => {
+        if (playSample("dieFelt", DICE_TAKES.felt, {gain: 0.08 + force * 0.75, bright: 0.25 + force * 0.75})) return;
+        FX.thump(0.04 + force * 0.14, 0, 190);
+        INSTRUMENTS.wood({f: vary(620, 0.12), vel: 0.1 + force * 0.4});
+    },
+    dieWood: (_k, force = 0.5) => {
+        if (playSample("dieWood", DICE_TAKES.wood, {gain: 0.1 + force * 0.8, bright: 0.4 + force})) return;
+        INSTRUMENTS.wood({f: vary(900, 0.12), vel: 0.2 + force * 0.6});
+    },
+    dieClack: (_k, force = 0.5) => {
+        if (playSample("dieClack", DICE_TAKES.clack, {gain: 0.08 + force * 0.6, bright: 0.4 + force})) return;
+        INSTRUMENTS.wood({f: vary(2100, 0.12), vel: 0.15 + force * 0.5});
+    },
+    // dé posé sur la ligne des dés gardés, ou rendu au tapis
+    dieKeep: () => {
+        if (playSample("dieWood", DICE_TAKES.wood, {gain: 0.3, bright: 0.45, at: 0.12})) return;
+        INSTRUMENTS.wood({f: vary(900, 0.1), vel: 0.35});
+    },
+    // combinaison obtenue ; arg : 1 (petite suite, full), 2 (carré, grande suite), 3 (yams)
+    combo: (k, rank = 1) => {
+        k.arp(rank >= 3 ? [0, 2, 4, 7, 9, 11, 14] : rank === 2 ? [0, 2, 4, 7] : [0, 4], {step: rank >= 3 ? 0.08 : 0.1, vel: 1, inst: "celesta", octave: 1});
+    },
+    // case remplie au crayon ; arg : points inscrits
+    score: (k, points = 0) => {
+        pencil("stroke", {at: 0, ms: 150}, 0.8);
+        if (points === 0) return;
+        pencil("stroke", {at: 200, ms: 150}, 0.8);
+        k.arp(points >= 25 ? [0, 2, 4] : [0], {at: 0.38, step: 0.07, vel: 0.45, inst: "celesta", octave: 1});
+    },
+    // bonus du haut de la feuille
+    bonus: k => k.arp([0, 4, 7, 9], {at: 0.6, step: 0.09, vel: 0.65, inst: "celesta", octave: 1}),
     // arg : force du choc (0 à 1)
     collide: (_k, force = 0.5) => {
         if (playSample("ball", BILLARD_TAKES.ball, {gain: 0.05 + force * 0.95, bright: force * 1.6})) return;

@@ -38,7 +38,7 @@ export function GameBoard({game, state, onPlay, small, players, you = -1, room, 
         case "quatre":
             return <QuatreBoard state={state as QuatreState} onPlay={onPlay} small={small} you={you} onSettled={onSettled}/>;
         case "yams":
-            return <YamsBoard state={state as YamsState} onPlay={onPlay} small={small} players={players} you={you} room={room}/>;
+            return <YamsBoard state={state as YamsState} onPlay={onPlay} small={small} players={players} you={you} room={room} onSettled={onSettled}/>;
         case "chromo":
             return <ChromoBoard state={state as ChromoView} onPlay={onPlay} small={small} players={players} you={you} room={room} onSettled={onSettled}/>;
         case "billard":
@@ -75,8 +75,8 @@ export default function DuelPlay({room, onSettled}: { room: RoomView<{ turn: num
     const series = room.series;
     const between = !!series?.between;
     // partie finie, encore affichée le temps de voir le dernier coup
-    const end = state as { winner?: number | null; draw?: boolean } | null;
-    const over = !!end && ((end.winner ?? null) !== null || end.draw === true);
+    const end = state as { winner?: number | null; draw?: boolean; over?: boolean } | null;
+    const over = !!end && ((end.winner ?? null) !== null || end.draw === true || end.over === true);
     const myTurn = !!state && mySeat === state.turn && !between;
 
     // Son « à toi » quand vient mon tour. Les coups eux-mêmes sonnent dans chaque plateau (crayon, jetons, billes, dés).
@@ -89,7 +89,7 @@ export default function DuelPlay({room, onSettled}: { room: RoomView<{ turn: num
             return;
         }
         // le temps que le signe se trace ou que le jeton tombe
-        if (myTurn && !over) window.setTimeout(() => sound.game("turn"), ["morpion", "ultime", "quatre"].includes(room.game) ? 750 : 350);
+        if (myTurn && !over) window.setTimeout(() => sound.game("turn"), ["morpion", "ultime", "quatre", "yams"].includes(room.game) ? 750 : 350);
         // seulement quand le tour change
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [turn]);
@@ -98,7 +98,7 @@ export default function DuelPlay({room, onSettled}: { room: RoomView<{ turn: num
     const name = room.members.find(m => m.id === room.seats[state.turn])?.name ?? "?";
     const ownHud = OWN_HUD.includes(room.game);
     const winner = end?.winner ?? null;
-    const endText = winner === null ? "Match nul" : winner === mySeat ? "Tu as gagné !" : `${room.members.find(m => m.id === room.seats[winner])?.name ?? "?"} gagne !`;
+    const endText = end?.over ? "Partie terminée" : winner === null ? "Match nul" : winner === mySeat ? "Tu as gagné !" : `${room.members.find(m => m.id === room.seats[winner])?.name ?? "?"} gagne !`;
 
     const play = (move: unknown) => {
         setSending(true);

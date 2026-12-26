@@ -5,8 +5,11 @@ import {RoomEnvironment} from "three/examples/jsm/environments/RoomEnvironment.j
 import {type ReactNode, useEffect, useRef} from "react";
 import {feltVars, type YamsFelt} from "../../Services/yamsFelts.ts";
 import type {DiceSkin} from "../../Services/diceSkins.ts";
-import {type DicePose, rackPose, TABLE_D, TABLE_W, THROW_FPS, type YamsThrow} from "../../../backend/src/utils/yamsDice.ts";
+import {type DicePose, rackPose, SHAKE_MS, TABLE_D, TABLE_W, THROW_FPS, type YamsThrow} from "../../../backend/src/utils/yamsDice.ts";
+import {loadDiceSamples} from "../../Services/diceSamples.ts";
+import {sound} from "../../Services/sound.ts";
 import {diceMaterials} from "./diceLook.ts";
+import {type DiceNoise, diceNoises} from "./diceNoises.ts";
 
 /**
  * Table des dés du Yams, vue de dessus : le tapis est dessiné en CSS, les dés sont de vrais cubes en 3D (three.js)
@@ -14,6 +17,7 @@ import {diceMaterials} from "./diceLook.ts";
  * - `throw` : le lancer simulé par le serveur (voir backend/src/utils/yamsThrow.ts), rejoué image par image ; les
  *   dés tombent, rebondissent et roulent, et leur face du dessus une fois arrêtés est leur valeur. `onSettled(id)` :
  *   le lancer est fini (en arrivant sur la page pendant un lancer, les dés sont posés tout de suite).
+ *   Les dés sont d'abord secoués (SHAKE_MS), puis chaque choc de la trajectoire sonne quand on le voit (diceNoises.ts).
  * - Vue droit d'en haut, sans perspective : un dé arrêté ne montre que sa face du dessus.
  * - `poses` : où est posé chaque dé ; les dés gardés (`kept`) vont sur la ligne du bas ; `onToggle` : cliquer sur
  *   un dé le garde ou le rend. Un dé à 0 n'est pas encore lancé : il n'est pas sur le tapis (`empty` : le texte
@@ -36,7 +40,11 @@ type DiceTable3DProps = {
 const MOVE_MS = 450;
 
 type Tween = { from: DicePose; to: DicePose; start: number };
-type Playback = { t: YamsThrow; start: number; count: number };
+// noises : chocs pas encore entendus ; start : départ des dés, une fois secoués
+type Playback = { t: YamsThrow; start: number; count: number; noises: DiceNoise[] };
+const NOISE_EVENTS = {felt: "dieFelt", wood: "dieWood", clack: "dieClack"} as const;
+// un choc manqué (onglet caché) ne sonne pas après coup
+const LATE_FRAMES = 5;
 
 type Stage = {
     renderer: THREE.WebGLRenderer;
@@ -151,6 +159,19 @@ export default function DiceTable3D({dice, kept, throw: shot, poses, skin, felt,
                 const f = Math.max(0, (now - start) / 1000 * THROW_FPS);
                 const i = Math.min(Math.floor(f), frames - 1), next = Math.min(i + 1, frames - 1);
                 t.dice.forEach((d, k) => blend(s.dice[d]!, t.frames, (i * count + k) * 7, t.frames, (next * count + k) * 7, f - i));
+                // dans la main : les dés tremblent sur place
+                if (now < start) {
+                    t.dice.forEach((d, k) => {
+                        const mesh = s.dice[d]!;
+                        mesh.position.x += Math.sin(now / 23 + k * 2) * 0.2;
+                        mesh.position.z += Math.cos(now / 19 + k * 3) * 0.2;
+                        mesh.rotateX(Math.sin(now / 27 + k) * 0.35);
+                    });
+                }
+                while (s.play.noises.length > 0 && s.play.noises[0]!.frame <= f) {
+                    const noise = s.play.noises.shift()!;
+                    if (f - noise.frame <= LATE_FRAMES) sound.game(NOISE_EVENTS[noise.kind], noise.force);
+                }
                 if (f >= frames - 1) {
                     s.play = null;
                     settled.current?.(t.id);
@@ -206,6 +227,8 @@ export default function DiceTable3D({dice, kept, throw: shot, poses, skin, felt,
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    useEffect(loadDiceSamples, []);
+
     // Les dés de ce joueur
     useEffect(() => {
         const s = stage.current;
@@ -247,7 +270,8 @@ export default function DiceTable3D({dice, kept, throw: shot, poses, skin, felt,
                 place(s.dice[d]!, shot.frames, k * 7);
                 s.targets[d] = poses?.[d]?.join() ?? null;
             }
-            s.play = {t: shot, start: now, count};
+            s.play = {t: shot, start: now + SHAKE_MS, count, noises: diceNoises(shot)};
+            sound.game("shake");
         } else if (first && shot) settled.current?.(shot.id);
         s.wake();
         // `key` résume les dés, les places et le lancer

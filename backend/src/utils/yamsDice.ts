@@ -9,6 +9,8 @@
 export const TABLE_W = 15;
 export const TABLE_D = 9.6;
 export const THROW_FPS = 30;
+// les dés sont secoués avant de partir (le site l'anime, les robots l'attendent)
+export const SHAKE_MS = 420;
 // barre qui sépare le tapis (où l'on lance) de la ligne des dés gardés, en bas
 export const RACK_Z = TABLE_D / 2 - 1.7;
 
