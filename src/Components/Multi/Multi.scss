@@ -331,8 +331,8 @@ $panel   : #02061735;
 
 .morpion-board {
 	display               : grid;
-	grid-template-columns : repeat(3, minmax(0, 1fr));
-	grid-template-rows    : repeat(3, minmax(0, 1fr));
+	grid-template-columns : repeat(var(--size, 3), minmax(0, 1fr));
+	grid-template-rows    : repeat(var(--size, 3), minmax(0, 1fr));
 	gap                   : 8px;
 	width                 : min(24rem, 100%);
 	aspect-ratio          : 1;
@@ -397,6 +397,19 @@ $panel   : #02061735;
 }
 
 // plateau final : la ligne gagnante ressort
+// grande grille : plus large, cases serrées
+.morpion-board.dense {
+	gap     : 3px;
+	padding : 4px;
+
+	&:not(.small) { width : min(32rem, 100%, calc(100dvh - 17rem)); }
+
+	.morpion-cell { border-radius : 4px; }
+}
+
+// morpion éphémère : le signe qui s'effacera au prochain coup de son joueur
+.morpion-cell.fading .morpion-mark { opacity : 0.3; }
+
 .morpion-board.small .morpion-cell:not(.line) .morpion-mark { opacity : 0.45; }
 
 @media (max-width: 640px) {
@@ -770,10 +783,124 @@ $red    : #f8a4a4;
 	.morpion-mark { width : 85%; height : 85%; stroke-width : 10; }
 }
 
+// Morpion ultime sur téléphone (voir ZoomedBoard) : une grille en grand, la carte des 9 grilles en dessous
+.ultime-zoom {
+	display        : flex;
+	flex-direction : column;
+	align-items    : center;
+	gap            : 1rem;
+	width          : 100%;
+}
+
+.ultime-small.big {
+	gap           : 6px;
+	width         : min(100%, calc(100dvh - 21rem));
+	min-width     : 15rem;
+	aspect-ratio  : 1;
+	padding       : 6px;
+	border-radius : 16px;
+	background    : #f9fafb;
+
+	&.playable { background : $gold; box-shadow : 0 0 0 3px $gold, 0 0 24px rgba(251, 191, 36, 0.45); }
+
+	&.line { background : #b45309; }
+
+	.ultime-cell {
+		position      : relative;
+		border-radius : 10px;
+
+		.morpion-mark { width : 78%; height : 78%; stroke-width : 12; }
+
+		&.last { box-shadow : inset 0 0 0 3px $gold; }
+
+		&.playable:hover .morpion-ghost { opacity : 0.35; }
+	}
+
+	.ultime-owner { border-radius : 16px; }
+
+	.ultime-owner .morpion-mark { width : 70%; height : 70%; }
+}
+
+.ultime-nav {
+	display     : flex;
+	align-items : center;
+	gap         : 1rem;
+	width       : 100%;
+}
+
+// la carte : le grand plateau en miniature, chaque petite grille se touche
+.ultime-map {
+	display               : grid;
+	flex                  : none;
+	grid-template-columns : repeat(3, 1fr);
+	gap                   : 4px;
+	width                 : 8.5rem;
+	aspect-ratio          : 1;
+	padding               : 4px;
+	border-radius         : 10px;
+	background            : rgba(249, 250, 251, 0.85);
+}
+
+.ultime-map-grid {
+	position              : relative;
+	display               : grid;
+	grid-template-columns : repeat(3, 1fr);
+	gap                   : 1px;
+	padding               : 1px;
+	border                : none;
+	border-radius         : 3px;
+	background            : #94a3b8;
+	cursor                : pointer;
+
+	&.playable { background : $gold; }
+
+	&.line { background : #b45309; }
+
+	&.full { opacity : 0.6; }
+
+	// la grille montrée en grand
+	&.focus { outline : 3px solid #a78bfa; outline-offset : 1px; z-index : 1; }
+
+	.ultime-owner { border-radius : 3px; }
+
+	.ultime-owner .morpion-mark { width : 90%; height : 90%; stroke-width : 14; }
+}
+
+.ultime-map-cell {
+	border-radius : 1px;
+	background    : #1e293b;
+
+	&.x { background : $x-color; }
+
+	&.o { background : $o-color; }
+
+	&.last { box-shadow : 0 0 0 1.5px $gold; }
+}
+
+.ultime-where {
+	display        : flex;
+	flex-direction : column;
+	align-items    : flex-start;
+	gap            : 0.3rem;
+	min-width      : 0;
+	margin         : 0;
+	font-size      : 1rem;
+
+	strong { font-size : 1.15rem; }
+
+	span { opacity : 0.85; }
+
+	.go { color : $gold; opacity : 1; font-weight : 700; }
+
+	small { opacity : 0.7; }
+
+	.multi-btn { margin-top : 0.2rem; }
+}
+
 // Quatre en ligne
 .quatre-board {
 	display               : grid;
-	grid-template-columns : repeat(7, minmax(0, 1fr));
+	grid-template-columns : repeat(var(--cols, 7), minmax(0, 1fr));
 	gap                   : 4px;
 	width                 : min(30rem, 100%);
 	padding               : 8px;
@@ -856,6 +983,107 @@ $red    : #f8a4a4;
 .quatre-board.over .quatre-hole:not(.line) .quatre-disc { opacity : 0.45; }
 
 .quatre-hole.line .quatre-disc { box-shadow : 0 0 0 3px #f9fafb inset; }
+
+// éjection : un bouton sous chaque colonne, aligné sur la grille
+.quatre-ejects {
+	display               : grid;
+	grid-template-columns : repeat(var(--cols, 7), minmax(0, 1fr));
+	gap                   : 4px;
+	width                 : min(30rem, 100%);
+	margin-top            : 0.5rem;
+	padding               : 0 8px;
+
+	button {
+		display         : flex;
+		align-items     : center;
+		justify-content : center;
+		height          : 2.4rem;
+		padding         : 0;
+		border          : 1px solid rgba(251, 191, 36, 0.7);
+		border-radius   : 10px;
+		background      : rgba(251, 191, 36, 0.18);
+		color           : #fde68a;
+		cursor          : pointer;
+
+		svg { transform : rotate(180deg); }
+
+		&:hover:not(:disabled) { background : rgba(251, 191, 36, 0.35); }
+
+		&:disabled { border-color : rgba(255, 255, 255, 0.12); background : transparent; color : rgba(255, 255, 255, 0.2); cursor : default; }
+	}
+}
+
+// compte sous les joueurs : petites grilles (morpion ultime), alignements (quatre en ligne)
+.duel-count {
+	margin     : 0;
+	font-size  : 1.1rem;
+	text-align : center;
+
+	span { margin : 0 0.4rem; font-size : 1.3rem; font-weight : 700; }
+
+	.x { color : #7dd3fc; }
+
+	.o { color : #fda4af; }
+
+	.yellow { color : $yellow; }
+
+	.red { color : $red; }
+}
+
+// la série prend une ligne : la table de billard lui laisse la place
+.duel-play.with-series { --series : 2.6rem; }
+
+// série : premier à tant de victoires ou de points
+.series-bar {
+	display         : flex;
+	flex-wrap       : wrap;
+	align-items     : center;
+	justify-content : center;
+	gap             : 0.3rem 1rem;
+	width           : 100%;
+	font-size       : 1rem;
+
+	p { margin : 0; opacity : 0.75; }
+
+	ul { display : flex; flex-wrap : wrap; justify-content : center; gap : 0.4rem; margin : 0; padding : 0; list-style : none; }
+
+	li {
+		padding       : 0.1rem 0.7rem;
+		border        : 1px solid rgba(255, 255, 255, 0.14);
+		border-radius : 999px;
+		background    : rgba(255, 255, 255, 0.06);
+
+		&.me { border-color : rgba(251, 191, 36, 0.6); }
+	}
+
+	li span {
+		display        : inline-block;
+		overflow       : hidden;
+		max-width      : 8rem;
+		text-overflow  : ellipsis;
+		vertical-align : bottom;
+		white-space    : nowrap;
+	}
+
+	// téléphone : une seule ligne, les joueurs défilent de côté s'ils sont nombreux
+	@media (max-width : 700px) {
+		flex-wrap : nowrap;
+		gap       : 0.5rem;
+		font-size : 0.9rem;
+
+		&.between { flex-wrap : wrap; }
+
+		p:not(.series-next) { flex : none; }
+
+		ul { flex-wrap : nowrap; justify-content : flex-start; overflow-x : auto; scrollbar-width : none; }
+
+		li { flex : none; padding : 0.05rem 0.5rem; }
+
+		li span { max-width : 3.6rem; }
+	}
+
+	.series-next { width : 100%; color : #fde68a; font-size : 1.2rem; text-align : center; opacity : 1; }
+}
 
 // Yams : le tapis des dés et le lancer à gauche, la feuille de score à droite (en dessous sur un téléphone)
 .yams {
@@ -943,6 +1171,9 @@ $red    : #f8a4a4;
 
 	td.last { background : rgba(110, 231, 183, 0.25); }
 
+	// ordre imposé : la case à remplir
+	td.next { box-shadow : 0 0 0 2px $gold inset; }
+
 	td.pick { padding : 0; }
 
 	td.pick button {
@@ -976,15 +1207,36 @@ $red    : #f8a4a4;
 
 .multi-room.game-yams { width : min(92rem, 100%); }
 
-// téléphone : une feuille plus serrée, qui tient en largeur jusqu'à 4 joueurs
+// bouton de lancer (et, sur téléphone, celui de la feuille)
+.yams-actions { display : flex; justify-content : center; gap : 0.6rem; width : 100%; }
+
+// téléphone : la feuille monte du bas de l'écran (voir Yams.tsx), plus serrée, elle tient en largeur jusqu'à 4 joueurs
 @media (max-width : 600px) {
+	.yams-roll { flex : 1; min-width : 0; font-size : 1.3rem; }
+
+	.yams-sheet-btn {
+		display     : inline-flex;
+		flex        : none;
+		align-items : center;
+		gap         : 0.45rem;
+		font-size   : 1.15rem;
+
+		// il est temps d'inscrire
+		&.ready { border-color : $gold; color : $gold; box-shadow : 0 0 14px rgba(251, 191, 36, 0.35); }
+	}
+
 	.yams-sheet {
+		width     : 100%;
 		font-size : 1.05rem;
 
 		th, td { min-width : 2.4rem; padding : 0.25rem 0.35rem; }
 
 		tbody th { min-width : 5.5rem; }
 	}
+
+	.yams-sheet-veil .yams-sheet-wrap { width : 100%; }
+
+	.yams-sheet-hint { margin : 0 0 0.6rem; color : $gold; font-size : 0.95rem; }
 }
 
 .multi-results-points {
@@ -1277,8 +1529,8 @@ $billard-glass-shadow : 0 10px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255,
 
 .billard-table {
 	display       : block;
-	width         : min(calc(100cqw - 2 * var(--bar) - 2 * var(--gap)), calc((100vh - var(--reserve)) * 222 / 122));
-	width         : min(calc(100cqw - 2 * var(--bar) - 2 * var(--gap)), calc((100dvh - var(--reserve)) * 222 / 122));
+	width         : min(calc(100cqw - 2 * var(--bar) - 2 * var(--gap)), calc((100vh - var(--reserve) - var(--series, 0rem)) * 222 / 122));
+	width         : min(calc(100cqw - 2 * var(--bar) - 2 * var(--gap)), calc((100dvh - var(--reserve) - var(--series, 0rem)) * 222 / 122));
 	min-width     : 18rem;
 	aspect-ratio  : 222 / 122;
 	border-radius : 14px;
@@ -1291,8 +1543,8 @@ $billard-glass-shadow : 0 10px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255,
 
 	// téléphone en portrait : table debout
 	&.vertical {
-		width        : min(calc(100cqw - 2 * var(--bar) - 2 * var(--gap)), calc((100vh - var(--reserve)) * 122 / 222));
-		width        : min(calc(100cqw - 2 * var(--bar) - 2 * var(--gap)), calc((100dvh - var(--reserve)) * 122 / 222));
+		width        : min(calc(100cqw - 2 * var(--bar) - 2 * var(--gap)), calc((100vh - var(--reserve) - var(--series, 0rem)) * 122 / 222));
+		width        : min(calc(100cqw - 2 * var(--bar) - 2 * var(--gap)), calc((100dvh - var(--reserve) - var(--series, 0rem)) * 122 / 222));
 		min-width    : 0;
 		aspect-ratio : 122 / 222;
 	}
@@ -1422,10 +1674,11 @@ $billard-glass-shadow : 0 10px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255,
 
 // Téléphone : les joueurs sur une ligne, le tour en dessous ; jauges plus fines
 @media (max-width : 700px) {
+	// la table prend toute la largeur laissée par les jauges ; --reserve : la barre du salon, les joueurs et le tour
 	.billard {
-		--bar     : 2.4rem;
-		--gap     : 0.45rem;
-		--reserve : 25.5rem;
+		--bar     : 2.15rem;
+		--gap     : 0.35rem;
+		--reserve : 12.5rem;
 		gap       : 0.5rem;
 	}
 

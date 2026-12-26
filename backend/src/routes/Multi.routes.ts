@@ -20,6 +20,7 @@ import {cleanCode, cleanName, createRooms, type Identity, isRoomGame, NAME_MAX, 
  * - Chef du salon : POST /multi/rooms/:code/game { game } : choisir le jeu ; POST /multi/rooms/:code/start : lancer
  *   la partie ; POST /multi/rooms/:code/lobby : revenir au salon d'attente ;
  *   POST /multi/rooms/:code/swap { player, spectator } : le spectateur prend la place du joueur (salon d'attente)
+ * - Chef : POST /multi/rooms/:code/settings { settings } : régler le jeu choisi (utils/gameSettings.ts)
  * - Chef : POST /multi/rooms/:code/bots { level } : ajouter un robot (niveau 1 à 5) ;
  *   POST /multi/rooms/:code/bots/:id/remove : le retirer
  * - POST /multi/rooms/:code/play { move } : un coup (le dernier ramène le salon en attente, avec le résultat)
@@ -127,6 +128,15 @@ router.post("/rooms/:code/game", (req, res) => {
         const game = (req.body as { game?: unknown } | undefined)?.game;
         if (!isRoomGame(game)) throw new RoomError("Jeu inconnu");
         rooms.choose(codeParam(req), roomToken(req), game);
+        res.status(204).end();
+    } catch (err) {
+        fail(res, err);
+    }
+});
+
+router.post("/rooms/:code/settings", (req, res) => {
+    try {
+        rooms.configure(codeParam(req), roomToken(req), (req.body as { settings?: unknown } | undefined)?.settings);
         res.status(204).end();
     } catch (err) {
         fail(res, err);

@@ -12,6 +12,8 @@ export const MULTI_GAMES: MultiGame[] = [
         icon: "/gameIcons/MORPIONULTIME.svg", players: "2 joueurs"},
     {code: "quatre", name: "Quatre en ligne", text: "Lâche tes jetons et aligne-en quatre", icon: "/gameIcons/QUATREENLIGNE.svg", players: "2 joueurs"},
     {code: "yams", name: "Yams", text: "Cinq dés, trois lancers, une grille à remplir", icon: "/gameIcons/YAMS.svg", players: "2 à 6 joueurs"},
+    {code: "chromo", name: "Chromo", text: "Suis la couleur ou le chiffre, et vide ta main le premier", icon: "/gameIcons/CHROMO.svg",
+        players: "2 à 8 joueurs"},
     {code: "billard", name: "Billard", text: "Jeu de la 8 : rentre ton groupe, puis la noire", icon: "/gameIcons/BILLARD.svg", players: "2 joueurs"},
     {code: null, name: "Jeux de cartes", text: "Président, Huit américain, Menteur…", icon: "/gameIcons/CARTES.svg", players: "bientôt"},
 ];
@@ -20,4 +22,4 @@ export const multiGameName = (code: RoomGameCode) => MULTI_GAMES.find(g => g.cod
 
 // Jeux qui affichent eux-mêmes les joueurs et le tour (la page du salon n'en remet pas), et dont la page attend la fin
 // de l'animation du dernier coup avant l'écran de résultat
-export const OWN_HUD: RoomGameCode[] = ["billard"];
+export const OWN_HUD: RoomGameCode[] = ["billard", "chromo"];

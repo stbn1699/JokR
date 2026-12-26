@@ -1,4 +1,4 @@
-import {YAMS_BONUS, YAMS_BONUS_AT, YAMS_CATEGORIES, YAMS_ROLLS, YAMS_UPPER, type YamsCategory, yamsPoints, type YamsSheet, type YamsState, yamsUpper} from "../yams.js";
+import {YAMS_BONUS_AT, YAMS_UPPER, type YamsCategory, yamsOpen, yamsPoints, type YamsSheet, type YamsState, yamsUpper} from "../yams.js";
 import {pick, type Random} from "./levels.js";
 
 /*
@@ -16,23 +16,24 @@ const BASELINE: Record<YamsCategory, number> = {
     brelan: 17, carre: 8, full: 14, petite: 20, grande: 14, yams: 6, chance: 22,
 };
 
-const free = (sheet: YamsSheet) => YAMS_CATEGORIES.filter(c => sheet[c] === null);
+// Ce que le robot regarde : sa feuille, les cases qu'il peut remplir (une seule si l'ordre est imposé), le bonus du haut
+type Goal = { sheet: YamsSheet; free: YamsCategory[]; bonus: number };
 
 // Intérêt d'inscrire ces dés dans la case `c`
-function value(dice: number[], c: YamsCategory, sheet: YamsSheet, level: number): number {
+function value(dice: number[], c: YamsCategory, {sheet, bonus}: Goal, level: number): number {
     const points = yamsPoints(dice, c);
     if (level <= 2) return points;
     let v = points - BASELINE[c];
     const face = YAMS_UPPER.indexOf(c) + 1;
     // Expert : un haut de feuille à 3 dés par case mène au bonus
-    if (level >= 5 && face > 0 && yamsUpper(sheet) < YAMS_BONUS_AT) v += (points - 3 * face) * (YAMS_BONUS / YAMS_BONUS_AT) * 2;
+    if (level >= 5 && face > 0 && yamsUpper(sheet) < YAMS_BONUS_AT) v += (points - 3 * face) * (bonus / YAMS_BONUS_AT) * 2;
     return v;
 }
 
-function bestCategory(dice: number[], sheet: YamsSheet, level: number): { category: YamsCategory; value: number } {
-    let best = {category: free(sheet)[0]!, value: -Infinity};
-    for (const c of free(sheet)) {
-        const v = value(dice, c, sheet, level);
+function bestCategory(dice: number[], goal: Goal, level: number): { category: YamsCategory; value: number } {
+    let best = {category: goal.free[0]!, value: -Infinity};
+    for (const c of goal.free) {
+        const v = value(dice, c, goal, level);
         if (v > best.value) best = {category: c, value: v};
     }
     return best;
@@ -45,7 +46,7 @@ const counts = (dice: number[]) => {
 };
 
 // Dés à garder (masque) selon le niveau
-function keepMask(dice: number[], sheet: YamsSheet, level: number): boolean[] {
+function keepMask(dice: number[], goal: Goal, level: number): boolean[] {
     if (level <= 3) {
         const n = counts(dice);
         // Moyen : 4 valeurs qui se suivent → on garde la suite
@@ -69,7 +70,7 @@ function keepMask(dice: number[], sheet: YamsSheet, level: number): boolean[] {
         const key = [...next].sort().join("");
         let v = memo.get(key);
         if (v === undefined) {
-            v = bestCategory(next, sheet, level).value;
+            v = bestCategory(next, goal, level).value;
             memo.set(key, v);
         }
         return v;
@@ -101,19 +102,19 @@ function keepMask(dice: number[], sheet: YamsSheet, level: number): boolean[] {
 }
 
 export function yamsBot(s: YamsState, level: number, random: Random): unknown {
-    const sheet = s.sheets[s.turn]!;
-    const rolled = s.rollsLeft < YAMS_ROLLS;
+    const goal: Goal = {sheet: s.sheets[s.turn]!, free: yamsOpen(s, s.turn), bonus: s.rules.bonus};
+    const rolled = s.rollsLeft < s.rules.rolls;
     if (!rolled) return {roll: true};
 
     if (level === 1) {
         if (s.rollsLeft > 0 && random(10) < 6) return {roll: true};
-        return {score: pick(free(sheet), random)};
+        return {score: pick(goal.free, random)};
     }
-    if (s.rollsLeft === 0) return {score: bestCategory(s.dice, sheet, level).category};
+    if (s.rollsLeft === 0) return {score: bestCategory(s.dice, goal, level).category};
 
-    const keep = keepMask(s.dice, sheet, level);
+    const keep = keepMask(s.dice, goal, level);
     // tout est gardé : relancer ne sert à rien, on inscrit
-    if (keep.every(k => k)) return {score: bestCategory(s.dice, sheet, level).category};
+    if (keep.every(k => k)) return {score: bestCategory(s.dice, goal, level).category};
     const toggle = keep.findIndex((k, i) => k !== s.kept[i]);
     if (toggle >= 0) return {keep: toggle};
     return {roll: true};

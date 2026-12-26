@@ -29,9 +29,9 @@ const DECEL = 30;
 export const DT = 1 / 480;
 // rebond entre billes et sur les bandes (part de la vitesse gardée)
 const BALL_E = 0.95;
-const RAIL_E = 0.72;
+export const RAIL_E = 0.72;
 // la bande freine un peu la bille dans sa longueur
-const RAIL_SLIDE = 0.96;
+export const RAIL_SLIDE = 0.96;
 const STOP_SPEED = 0.4;
 // effet : vitesse de rotation à pleine frappe (part de la vitesse du coup), usure avant le choc, transmission après le
 // choc (unités par seconde²), latéral rendu à chaque bande (part de la vitesse du coup)
@@ -91,6 +91,10 @@ export type ShotResult = {
     pocketed: number[];
     // une bille a touché une bande après le premier contact
     rail: boolean;
+    // par bille : nombre de bandes touchées après le premier contact (les mâchoires des poches ne comptent pas, ni deux
+    // touches de suite sur la même bande), et poche où elle est tombée (numéro dans POCKETS, null : sur la table)
+    rails: number[];
+    pockets: (number | null)[];
     steps: number;
     // positions toutes les `frameEvery` étapes (animation), la dernière comprise
     frames: Balls[];
@@ -130,6 +134,8 @@ export function simulate(start: Balls, dir: Pos, speed: number, frameEvery = 0, 
     let side = spin.x * speed * SPIN_SIDE;
     let cueHit = false;
     const pocketed: number[] = [];
+    const rails: number[] = Array(n).fill(0), lastRail: string[] = Array(n).fill("");
+    const pockets: (number | null)[] = Array(n).fill(null);
     const frames: Balls[] = [];
     const snapshot = (): Balls => px.map((x, i) => alive[i] ? {x, y: py[i]!} : null);
     if (frameEvery > 0) frames.push(snapshot());
@@ -274,6 +280,12 @@ export function simulate(start: Balls, dir: Pos, speed: number, frameEvery = 0, 
                     railX = nx;
                     railY = ny;
                     hit = true;
+                    // le nez d'une bande est droit, le long de la table ; une mâchoire est en biais
+                    const cushion = sx === 0 ? `x${ax}` : sy === 0 ? `y${ay}` : null;
+                    if (cushion !== null && t > 0 && t < 1 && firstHit !== null && lastRail[i] !== cushion) {
+                        lastRail[i] = cushion;
+                        rails[i] = rails[i]! + 1;
+                    }
                 }
             }
             px[i] = x;
@@ -291,7 +303,9 @@ export function simulate(start: Balls, dir: Pos, speed: number, frameEvery = 0, 
             const inPocket = POCKETS.some(p => (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y) < p.r * p.r);
             const out = x < -D || x > TABLE_W + D || y < -D || y > TABLE_H + D;
             if (inPocket || out) {
-                const p = POCKETS[nearestPocket(x, y)]!;
+                const pocket = nearestPocket(x, y);
+                const p = POCKETS[pocket]!;
+                pockets[i] = pocket;
                 alive[i] = false;
                 px[i] = p.x;
                 py[i] = p.y;
@@ -307,7 +321,7 @@ export function simulate(start: Balls, dir: Pos, speed: number, frameEvery = 0, 
     }
     const balls = snapshot();
     if (frameEvery > 0) frames.push(balls);
-    return {balls, firstHit, pocketed, rail, steps: step + 1, frames};
+    return {balls, firstHit, pocketed, rail, rails, pockets, steps: step + 1, frames};
 }
 
 // Vitesse de l'animation par rapport au temps simulé (< 1 : ralenti, les billes prennent leur temps ; les trajectoires

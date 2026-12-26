@@ -1,7 +1,8 @@
-import type {MorpionState} from "../../../backend/src/utils/morpion.ts";
+import type {CSSProperties} from "react";
+import {morpionFading, type MorpionState} from "../../../backend/src/utils/morpion.ts";
 
 /**
- * Plateau du morpion dans un salon : 3 × 3 cases, croix (place 0) en bleu, ronds (place 1) en rose.
+ * Plateau du morpion dans un salon : 3 × 3 cases (ou plus, réglage), éphémère : le signe qui va s'effacer est pâli ; croix (place 0) en bleu, ronds (place 1) en rose.
  * Le tour de jeu (à qui de jouer, envoi du coup) est géré par DuelPlay ; le plateau final, avec la ligne gagnante
  * allumée, est montré sur l'écran de résultat (Results).
  */
@@ -20,14 +21,15 @@ export function Mark({seat}: { seat: 0 | 1 }) {
 
 // Plateau seul ; sans `onPlay`, en lecture (plateau final sur l'écran de résultat)
 export function MorpionBoard({state, onPlay, small = false}: { state: MorpionState; onPlay?: (cell: number) => void; small?: boolean }) {
+    const fading = morpionFading(state);
     return (
-        <div className={`morpion-board ${small ? "small" : ""}`} role="grid" aria-label="Plateau du morpion">
+        <div className={`morpion-board ${small ? "small" : ""} ${state.size > 5 ? "dense" : ""}`} style={{"--size": state.size} as CSSProperties} role="grid" aria-label="Plateau du morpion">
             {state.board.map((cell, i) => {
                 const playable = !!onPlay && cell === null;
                 return (
                     <button key={i} type="button" role="gridcell"
-                            className={`morpion-cell ${state.line?.includes(i) ? "line" : ""} ${playable ? "playable" : ""}`}
-                            disabled={!playable} aria-label={`Case ${i + 1}${cell === null ? "" : cell === 0 ? ", croix" : ", rond"}`}
+                            className={`morpion-cell ${state.line?.includes(i) ? "line" : ""} ${playable ? "playable" : ""} ${fading === i ? "fading" : ""}`}
+                            disabled={!playable} aria-label={`Case ${i + 1}${cell === null ? "" : cell === 0 ? ", croix" : ", rond"}${fading === i ? ", va s'effacer" : ""}`}
                             onClick={() => onPlay?.(i)}>
                         {cell !== null && <Mark seat={cell}/>}
                         {playable && <span className="morpion-ghost"><Mark seat={state.turn}/></span>}

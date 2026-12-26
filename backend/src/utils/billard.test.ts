@@ -16,7 +16,7 @@ function seeded(seed: number) {
 function table(balls: Record<number, { x: number; y: number }>, over: Partial<BillardState> = {}): BillardState {
     const all: Balls = Array(16).fill(null);
     for (const [b, p] of Object.entries(balls)) all[Number(b)] = p;
-    return {balls: all, turn: 0, groups: null, ballInHand: false, kitchen: false, breakShot: false, winner: null, shots: 0, last: null, ...over};
+    return {...billardStart(0, () => 0), balls: all, turn: 0, groups: null, ballInHand: false, kitchen: false, breakShot: false, winner: null, shots: 0, last: null, ...over};
 }
 
 const up = {x: 0, y: -1};

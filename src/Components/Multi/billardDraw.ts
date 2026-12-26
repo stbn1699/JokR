@@ -497,10 +497,10 @@ export function drawShadow(ctx: CanvasRenderingContext2D, p: Pos) {
     ctx.fill();
 }
 
-export function drawBall(ctx: CanvasRenderingContext2D, b: number, p: Pos, m: Orientation, px: number, upright: number, set: PoolBalls, scale = 1) {
+export function drawBall(ctx: CanvasRenderingContext2D, b: number, p: Pos, m: Orientation, px: number, upright: number, set: PoolBalls, scale = 1, numbered = false) {
     const size = Math.max(8, Math.round(2 * BALL_R * px));
     const r = BALL_R * scale;
-    ctx.drawImage(ballSprite(b, m, size, upright, set), p.x - r, p.y - r, 2 * r, 2 * r);
+    ctx.drawImage(ballSprite(b, m, size, upright, set, numbered), p.x - r, p.y - r, 2 * r, 2 * r);
 }
 
 // La queue (en unités de table) : sa pointe à `dist` du centre de la blanche, à l'opposé de la direction visée

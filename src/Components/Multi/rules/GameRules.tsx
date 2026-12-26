@@ -1,12 +1,15 @@
 import type {ReactNode} from "react";
 import {BOT_LEVELS} from "../../../../backend/src/utils/bots/levels.ts";
+import {changedSettings, settingDefs} from "../../../../backend/src/utils/gameSettings.ts";
 import {YAMS_BONUS, YAMS_BONUS_AT, YAMS_ROLLS} from "../../../../backend/src/utils/yams.ts";
+import {CHROMO_HAND, CHROMO_MAX_PLAYERS, CHROMO_MIN_PLAYERS} from "../../../../backend/src/utils/chromo.ts";
+import {chromoCardName, chromoCardUrl, DEFAULT_CHROMO_SKIN} from "../../../Services/chromoSkins.ts";
 import type {RoomGameCode} from "../../../Services/multi.service.ts";
 
 /**
  * Règles complètes des jeux du multijoueur, affichées dans la fenêtre des règles (RulesDialog).
  * Elles décrivent ce que fait vraiment le jeu (backend/src/utils/<jeu>.ts) : si une règle change dans le code, la
- * changer ici aussi. Chaque jeu est une suite de <Part> (titre = entrée du sommaire de la fenêtre), et finit par les
+ * changer ici aussi. Les variantes et réglages viennent de gameSettings.ts : ceux du salon en premier, tous à la fin. Chaque jeu est une suite de <Part> (titre = entrée du sommaire de la fenêtre), et finit par les
  * règles communes du salon.
  */
 
@@ -43,15 +46,141 @@ function Tip({children}: { children: ReactNode }) {
     return <p className="mrules-tip"><strong>Astuce</strong> {children}</p>;
 }
 
-export default function GameRules({game}: { game: RoomGameCode }) {
+// Ce qui change dans ce salon, avant les règles classiques
+function SalonSettings({game, settings}: { game: RoomGameCode; settings: Record<string, string> }) {
+    const changes = changedSettings(game, settings);
+    if (changes.length === 0) return null;
+    return (
+        <Part title="Dans ce salon">
+            <p>Ces réglages passent avant les règles classiques décrites plus bas :</p>
+            <ul>{changes.map(c => <li key={c.key}><strong>{c.label} : {c.value}</strong>{c.hint && `. ${c.hint}.`}</li>)}</ul>
+        </Part>
+    );
+}
+
+// Tous les choix qui changent quelque chose, avec leur explication
+function AllSettings({game}: { game: RoomGameCode }) {
+    return (
+        <Part title="Variantes et réglages">
+            <p>Le chef les choisit au salon d'attente, avec le bouton « Réglages ». Par défaut, ce sont les règles classiques.</p>
+            <table className="mrules-table">
+                <tbody>
+                {settingDefs(game).map(def => (
+                    <tr key={def.key}>
+                        <td>{def.label}</td>
+                        <td>{def.options.map(o => <div key={o.value}><strong>{o.label}</strong>{o.hint && ` : ${o.hint}`}</div>)}</td>
+                    </tr>
+                ))}
+                </tbody>
+            </table>
+        </Part>
+    );
+}
+
+export default function GameRules({game, settings}: { game: RoomGameCode; settings?: Record<string, string> }) {
     return (
         <>
+            {settings && <SalonSettings game={game} settings={settings}/>}
             {game === "morpion" && <MorpionRules/>}
             {game === "ultime" && <UltimeRules/>}
             {game === "quatre" && <QuatreRules/>}
             {game === "yams" && <YamsRules/>}
+            {game === "chromo" && <ChromoRules/>}
             {game === "billard" && <BillardRules/>}
-            <RoomRules duel={game !== "yams"}/>
+            <AllSettings game={game}/>
+            <RoomRules duel={game !== "yams" && game !== "chromo"}/>
+        </>
+    );
+}
+
+// Cartes de Chromo d'exemple (images du skin classique)
+function Cards({ids}: { ids: number[] }) {
+    return (
+        <span className="mrules-cards">
+            {ids.map(id => <img key={id} src={chromoCardUrl(DEFAULT_CHROMO_SKIN, id)} alt={chromoCardName(id)}/>)}
+        </span>
+    );
+}
+
+function ChromoRules() {
+    // cartes : couleur c (0 violet, 1 orange, 2 turquoise, 3 rose) → c × 25 + k (voir backend/src/utils/chromo.ts)
+    const num = (c: number, v: number) => c * 25 + v;
+    return (
+        <>
+            <Part title="En bref">
+                <p>Chacun reçoit {CHROMO_HAND} cartes. À ton tour, pose une carte qui suit la <strong>couleur</strong> ou le <strong>chiffre</strong> de la
+                    carte du dessus. Le premier qui n'a plus de carte gagne.</p>
+                <ul className="mrules-facts">
+                    <li><b>{CHROMO_MIN_PLAYERS} à {CHROMO_MAX_PLAYERS}</b> joueurs</li>
+                    <li><b>108</b> cartes</li>
+                    <li><b>5 à 15</b> minutes</li>
+                </ul>
+            </Part>
+            <Part title="Les cartes">
+                <p>Quatre couleurs, chacune avec sa forme dans le coin : violet ●, orange ▲, turquoise ■, rose ◆.</p>
+                <table className="mrules-table">
+                    <thead>
+                    <tr><th>Carte</th><th>Effet</th><th>Nombre</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr><td><Cards ids={[num(2, 7)]}/> Chiffres 0 à 9</td><td>aucun</td><td>par couleur : un 0, deux de chaque chiffre de 1 à 9</td></tr>
+                    <tr><td><Cards ids={[num(1, 19)]}/> +2</td><td>le joueur suivant pioche 2 cartes et passe son tour</td><td>2 par couleur</td></tr>
+                    <tr><td><Cards ids={[num(3, 21)]}/> Demi-tour</td><td>le jeu change de sens</td><td>2 par couleur</td></tr>
+                    <tr><td><Cards ids={[num(0, 23)]}/> Saute</td><td>le joueur suivant passe son tour</td><td>2 par couleur</td></tr>
+                    <tr><td><Cards ids={[100]}/> Caméléon</td><td>se pose sur tout ; tu choisis la couleur qui suit</td><td>4</td></tr>
+                    <tr><td><Cards ids={[104]}/> Caméléon +4</td><td>comme le Caméléon, et le suivant pioche 4 cartes et passe son tour</td><td>4</td></tr>
+                    </tbody>
+                </table>
+            </Part>
+            <Part title="Un tour">
+                <ul>
+                    <li>Pose une carte de la <strong>couleur en cours</strong>, ou du <strong>même chiffre ou symbole</strong> que la carte du dessus, ou un
+                        Caméléon. Exemple : sur <Cards ids={[num(0, 5)]}/> tu peux poser <Cards ids={[num(0, 2), num(2, 5)]}/>.</li>
+                    <li>Le Caméléon +4 se pose à tout moment, même si tu as la couleur.</li>
+                    <li>Tu ne peux pas, ou tu ne veux pas ? <strong>Pioche une carte</strong>. Si elle se pose, tu peux la poser tout de suite ou la garder ;
+                        sinon, ton tour passe. On ne pioche qu'une fois par tour.</li>
+                </ul>
+            </Part>
+            <Part title="Cumul des +2 et +4">
+                <ul>
+                    <li>Sous un +2, tu peux <strong>renvoyer</strong> un +2 ou un Caméléon +4 au lieu de piocher : la note s'additionne et passe au suivant.</li>
+                    <li>Sous un Caméléon +4, seul un autre Caméléon +4 se renvoie.</li>
+                    <li>Celui qui ne renvoie pas pioche tout le total et passe son tour. Exemple : +2, puis +2, puis +4 : le suivant pioche 8 cartes.</li>
+                </ul>
+            </Part>
+            <Part title="Cas particuliers">
+                <ul>
+                    <li>La première carte retournée compte comme si le donneur l'avait posée : un +2 vise le premier joueur (qui peut renvoyer), un Saute le fait
+                        passer. Un Demi-tour fait commencer le donneur, dans l'autre sens. Sur un Caméléon retourné, le premier joueur pose ce qu'il veut. Un
+                        Caméléon +4 n'est jamais retourné : il retourne dans la pioche.</li>
+                    <li>À 2 joueurs, le Demi-tour fait comme un Saute : tu rejoues.</li>
+                    <li>Quand un joueur n'a plus qu'une carte, le jeu l'annonce à tout le monde (« Dernière carte ! »).</li>
+                    <li>Pioche vide : la défausse est mélangée pour la refaire, sauf la carte du dessus.</li>
+                    <li>Tu peux finir sur une carte action. Sur un +2 ou un +4, le suivant pioche quand même.</li>
+                </ul>
+            </Part>
+            <Part title="Fin de partie">
+                <p>Le premier qui pose sa dernière carte gagne. Les autres sont classés par les points des cartes qui leur restent en main (le moins de points
+                    est le mieux classé, égalité = même place) :</p>
+                <ul>
+                    <li>un chiffre vaut sa valeur ;</li>
+                    <li>+2, Demi-tour et Saute valent 20 ;</li>
+                    <li>un Caméléon ou un Caméléon +4 vaut 50.</li>
+                </ul>
+            </Part>
+            <Part title="Sur JokR">
+                <ul>
+                    <li>Tes cartes qui se posent sont levées : touche-en une pour la poser. Un Caméléon ouvre le choix de la couleur.</li>
+                    <li>Touche la pioche (ou « Piocher ») pour piocher. Après une pioche, pose la carte piochée ou touche « Garder ».</li>
+                    <li>La défausse est entourée de la couleur en cours ; le cumul en cours s'affiche dessus (+4, +6…). La flèche montre le sens du jeu.</li>
+                    <li>En haut, les autres joueurs : leur nombre de cartes, et celui dont c'est le tour, entouré d'or.</li>
+                </ul>
+            </Part>
+            <Part title="Stratégie">
+                <Tip>Garde tes Caméléon pour la fin : ils se posent sur tout et te sortent d'une impasse. Mais ne finis pas avec, ils valent 50 points.</Tip>
+                <Tip>Quand le joueur suivant n'a plus qu'une ou deux cartes, c'est le moment des +2, des Saute et des Demi-tour.</Tip>
+                <Tip>Un joueur qui pioche n'avait sans doute pas la couleur : choisis-la avec ton prochain Caméléon.</Tip>
+            </Part>
         </>
     );
 }
@@ -338,7 +467,7 @@ function BillardRules() {
             </Part>
             <Part title="Différences avec le billard officiel">
                 <ul>
-                    <li>Pas besoin d'annoncer la poche de la noire : une noire rentrée en règle gagne, peu importe la poche.</li>
+                    <li>Pas besoin d'annoncer la poche de la noire, sauf si le chef l'a réglé ainsi.</li>
                     <li>La casse n'a pas d'obligation (pas de nombre de billes à envoyer en bande).</li>
                     <li>Pas de temps limité pour jouer.</li>
                 </ul>
@@ -379,14 +508,14 @@ function RoomRules({duel}: { duel: boolean }) {
     return (
         <Part title="Dans le salon">
             <ul>
-                <li>Le <strong>chef</strong> (la couronne) choisit le jeu et lance la partie. S'il s'en va, le plus ancien membre devient chef.</li>
+                <li>Le <strong>chef</strong> (la couronne) choisit le jeu, ses réglages, et lance la partie. S'il s'en va, le plus ancien membre devient chef.</li>
                 <li>Les places vont aux premiers arrivés ; les autres <strong>regardent</strong> la partie. Le chef peut faire jouer un spectateur à la place
                     d'un joueur.</li>
                 <li>Le chef peut ajouter des <strong>robots</strong> dans les places libres, de {BOT_LEVELS[0]} à {BOT_LEVELS[BOT_LEVELS.length - 1]}
                     ({BOT_LEVELS.join(", ")}).</li>
                 <li>{duel ? "Le chiffre à côté de chaque joueur compte les parties gagnées dans ce salon ; les matchs nuls sont comptés à part."
                     : "Le chiffre à côté de chaque joueur compte les parties gagnées dans ce salon."} Changer de jeu remet ces compteurs à zéro.</li>
-                <li>Celui qui commence change à chaque partie.</li>
+                <li>Celui qui commence change à chaque partie (ou selon le réglage « Qui commence »).</li>
                 <li>Si un joueur quitte le salon en pleine partie, la partie s'arrête sans gagnant et tout le monde revient au salon. Le chef peut aussi
                     arrêter la partie (bouton « Salon »), par exemple pour changer de jeu.</li>
                 <li>Un salon où plus personne n'est connecté se ferme au bout d'un quart d'heure.</li>

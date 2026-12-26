@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 import {ultimePlay, ultimePlayable, ultimeStart, type UltimeState} from "./morpionUltime.js";
-import {QUATRE_COLS, quatrePlay, quatreStart, type QuatreState} from "./quatreEnLigne.js";
+import {quatrePlay, quatreStart, type QuatreState} from "./quatreEnLigne.js";
 import {createRooms} from "../services/rooms.js";
 
 const playAll = <S extends { turn: 0 | 1 }>(play: (s: S, seat: number, m: unknown) => S | null, s: S, moves: number[]): S => {
@@ -53,7 +53,7 @@ describe("quatre en ligne", () => {
     it("fait tomber le jeton et refuse une colonne pleine", () => {
         let s: QuatreState = quatreStart(0);
         s = quatrePlay(s, 0, 3)!;
-        expect(s.cells[5 * QUATRE_COLS + 3]).toBe(0);
+        expect(s.cells[5 * s.cols + 3]).toBe(0);
         s = playAll(quatrePlay, s, [3, 3, 3, 3, 3]);
         expect(quatrePlay(s, s.turn, 3)).toBeNull();
         expect(quatrePlay(s, s.turn, 7)).toBeNull();

@@ -1,0 +1,462 @@
+// Chromo (voir Chromo.tsx) : joueurs en haut, pioche et défausse au milieu, ma main en bas
+$gold  : #fbbf24;
+$glass : linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)), rgba(23, 18, 61, 0.7);
+$line  : rgba(255, 255, 255, 0.12);
+
+.chromo {
+	// largeur d'une carte de la main et de la table
+	--hand-w       : 10rem;
+	--table-w      : 12.5rem;
+	container-type : inline-size;
+	display        : flex;
+	flex-direction : column;
+	align-items    : center;
+	gap            : 0.7rem;
+	width          : 100%;
+	user-select    : none;
+}
+
+.chromo-card {
+	display       : block;
+	width         : var(--table-w);
+	aspect-ratio  : 2 / 3;
+	border-radius : 9%;
+	box-shadow    : 0 6px 18px rgba(0, 0, 0, 0.45);
+
+	&.mini { width : 1.7rem; border-radius : 3px; box-shadow : -1px 0 3px rgba(0, 0, 0, 0.6); }
+}
+
+// Les autres joueurs
+.chromo-seats {
+	display         : flex;
+	flex-wrap       : wrap;
+	justify-content : center;
+	gap             : 0.55rem;
+	width           : 100%;
+	margin          : 0;
+	padding         : 0.6rem 0 0;
+	list-style      : none;
+}
+
+.chromo-seat {
+	position      : relative;
+	display       : flex;
+	align-items   : center;
+	gap           : 0.55rem;
+	min-width     : 0;
+	padding       : 0.45rem 0.75rem;
+	border        : 1px solid $line;
+	border-radius : 16px;
+	background    : $glass;
+	transition    : border-color 0.3s, box-shadow 0.3s;
+
+	.avatar { flex : none; border-radius : 50%; }
+
+	&.active {
+		border-color : rgba(251, 191, 36, 0.8);
+		box-shadow   : 0 0 0 3px rgba(251, 191, 36, 0.15), 0 0 22px rgba(251, 191, 36, 0.3);
+	}
+
+	&.winner { border-color : #6ee7b7; }
+
+	&.out { opacity : 0.5; filter : grayscale(0.8); }
+}
+
+.chromo-limit { margin : 0; font-size : 0.9rem; text-align : center; opacity : 0.7; }
+
+.chromo-seat-name {
+	display        : flex;
+	flex-direction : column;
+	min-width      : 0;
+	line-height    : 1.15;
+
+	strong { overflow : hidden; max-width : 11rem; font-size : 1.25rem; text-overflow : ellipsis; white-space : nowrap; }
+
+	small { font-size : 0.75rem; opacity : 0.65; }
+
+	.away { color : #fca5a5; opacity : 1; }
+}
+
+.chromo-seat-cards {
+	display     : flex;
+	align-items : center;
+	gap         : 0.35rem;
+
+	b { min-width : 1.4rem; font-size : 1.2rem; text-align : center; font-variant-numeric : tabular-nums; }
+}
+
+.chromo-mini-backs {
+	display : flex;
+
+	.chromo-card + .chromo-card { margin-left : -1.2rem; }
+}
+
+.chromo-seat-score {
+	padding       : 0 0.45rem;
+	border-radius : 8px;
+	background    : rgba(0, 0, 0, 0.3);
+	color         : $gold;
+	font-weight   : 700;
+}
+
+// « Dernière carte ! » : la bulle au-dessus du joueur
+.chromo-last {
+	position      : absolute;
+	top           : -0.75rem;
+	right         : 0.4rem;
+	padding       : 0.1rem 0.55rem;
+	border-radius : 999px;
+	background    : $gold;
+	color         : #1c1005;
+	font-size     : 0.78rem;
+	font-weight   : 700;
+	white-space   : nowrap;
+	animation     : chromo-bounce 1.6s ease-in-out infinite;
+}
+
+@keyframes chromo-bounce {
+	0%, 100% { transform : translateY(0); }
+	50% { transform : translateY(-3px); }
+}
+
+// Pioche, défausse, sens du jeu
+.chromo-table {
+	display         : flex;
+	align-items     : center;
+	justify-content : center;
+	gap             : 3rem;
+	padding         : 1.6rem 0 0.6rem;
+}
+
+.chromo-deck {
+	position   : relative;
+	padding    : 0;
+	border     : none;
+	background : none;
+	color      : inherit;
+	cursor     : default;
+
+	// la pile : deux cartes dessous
+	&::before, &::after {
+		content       : "";
+		position      : absolute;
+		inset         : 0;
+		z-index       : -1;
+		border-radius : 9%;
+		background    : #1b1540;
+		box-shadow    : 0 4px 10px rgba(0, 0, 0, 0.4);
+	}
+
+	&::before { transform : translate(4px, 4px); }
+
+	&::after { transform : translate(8px, 8px); }
+
+	&.can {
+		cursor : pointer;
+
+		.chromo-card { box-shadow : 0 0 0 3px $gold, 0 0 24px rgba(251, 191, 36, 0.5); transition : transform 0.15s; }
+
+		&:hover .chromo-card { transform : translateY(-4px); }
+	}
+
+	&:focus-visible { outline : 2px solid $gold; outline-offset : 6px; border-radius : 10px; }
+}
+
+.chromo-deck-count {
+	position      : absolute;
+	bottom        : -0.6rem;
+	left          : 50%;
+	padding       : 0 0.5rem;
+	border-radius : 999px;
+	background    : #0c0a24;
+	font-size     : 0.85rem;
+	transform     : translateX(-50%);
+}
+
+.chromo-discard {
+	position      : relative;
+	border-radius : 12%;
+	box-shadow    : 0 0 0 4px var(--halo), 0 0 40px var(--halo);
+	transition    : box-shadow 0.4s;
+
+	// la carte d'avant, dessous, exactement à la même place : on la voit pendant qu'une carte vole vers la défausse
+	.under {
+		position : absolute;
+		inset    : 0;
+	}
+
+	.top { position : relative; }
+}
+
+// animations (chromoFx.ts) : les cartes qui volent, au-dessus du plateau et sous les feuilles
+.chromo-fx {
+	position       : fixed;
+	z-index        : 90;
+	inset          : 0;
+	overflow       : hidden;
+	pointer-events : none;
+}
+
+.chromo-fx-card {
+	position      : absolute;
+	border-radius : 8%;
+	box-shadow    : 0 8px 18px rgba(0, 0, 0, 0.45);
+	will-change   : transform;
+}
+
+// pendant la donne, on attend avant de jouer
+.chromo[data-fx="deal"] :is(.chromo-hand, .chromo-actions, .chromo-deck) { pointer-events : none; }
+
+// la couleur annoncée avec un Caméléon
+.chromo-chosen {
+	position  : absolute;
+	right     : -0.9rem;
+	bottom    : -0.9rem;
+	width     : 2.8rem;
+	filter    : drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5));
+	animation : chromo-pop 0.3s ease-out;
+}
+
+// cumul en cours
+.chromo-pending {
+	position        : absolute;
+	top             : -1rem;
+	left            : -1rem;
+	display         : grid;
+	place-items     : center;
+	min-width       : 3rem;
+	height          : 3rem;
+	padding         : 0 0.4rem;
+	border          : 3px solid #0c0a24;
+	border-radius   : 999px;
+	background      : #f43f5e;
+	font-size       : 1.35rem;
+	font-weight     : 900;
+	animation       : chromo-pop 0.3s ease-out;
+}
+
+@keyframes chromo-pop {
+	from { transform : scale(0.4); opacity : 0; }
+}
+
+.chromo-dir {
+	display   : grid;
+	font-size : 1.5rem;
+	opacity   : 0.6;
+}
+
+.chromo-status {
+	margin    : 0.3rem 0 0;
+	font-size : 1.9rem;
+	text-align: center;
+
+	&.mine { color : $gold; }
+}
+
+.chromo-log {
+	min-height : 1.3em;
+	margin     : 0;
+	font-size  : 1.15rem;
+	opacity    : 0.7;
+	text-align : center;
+}
+
+.chromo-actions {
+	display    : flex;
+	gap        : 0.6rem;
+	min-height : 2.6rem;
+}
+
+.chromo-watching { margin : 0; opacity : 0.7; }
+
+// Ma main : les cartes se chevauchent assez pour tenir dans la largeur
+.chromo-hand {
+	display         : flex;
+	justify-content : center;
+	width           : 100%;
+	padding         : 1.3rem 0.5rem 0.5rem;
+	box-sizing      : border-box;
+	overflow-x      : auto;
+	scrollbar-width : thin;
+}
+
+.chromo-hand-card {
+	flex        : none;
+	padding     : 0;
+	border      : none;
+	background  : none;
+	cursor      : default;
+	transition  : transform 0.15s ease, filter 0.2s;
+	animation   : chromo-in 0.35s ease-out;
+
+	// chevauchement : entre 82 % de la carte et un petit écart, selon la place
+	& + & {
+		margin-left : clamp(calc(var(--hand-w) * -0.82),
+		                    calc((100cqw - 1rem - var(--cards) * var(--hand-w)) / max(var(--cards) - 1, 1)),
+		                    0.35rem);
+	}
+
+	.chromo-card { width : var(--hand-w); }
+
+	&.can {
+		cursor    : pointer;
+		transform : translateY(-0.9rem);
+
+		.chromo-card { box-shadow : 0 0 0 2px rgba(251, 191, 36, 0.9), 0 8px 20px rgba(0, 0, 0, 0.5); }
+
+		&:hover { transform : translateY(-1.4rem); }
+	}
+
+	&.cannot { filter : brightness(0.55) saturate(0.7); }
+
+	&.drawn .chromo-card { box-shadow : 0 0 0 3px $gold, 0 0 24px rgba(251, 191, 36, 0.6); }
+
+	&:focus-visible { outline : 2px solid $gold; outline-offset : 3px; border-radius : 10px; }
+
+	&:disabled { color : inherit; }
+}
+
+@keyframes chromo-in {
+	from { opacity : 0; transform : translateY(-45%) scale(0.8); }
+}
+
+// Choix de la couleur d'un Caméléon
+.chromo-colors {
+	display               : grid;
+	grid-template-columns : repeat(2, 1fr);
+	gap                   : 0.8rem;
+	padding               : 0.2rem 0 0.6rem;
+
+	button {
+		display        : flex;
+		flex-direction : column;
+		align-items    : center;
+		gap            : 0.4rem;
+		padding        : 0.9rem;
+		border         : 1px solid $line;
+		border-radius  : 18px;
+		background     : $glass;
+		color          : inherit;
+		font-size      : 1.1rem;
+		cursor         : pointer;
+		transition     : transform 0.12s, border-color 0.2s;
+
+		&:hover { transform : translateY(-2px); border-color : rgba(255, 255, 255, 0.35); }
+	}
+
+	img { width : 4.4rem; height : 4.4rem; }
+}
+
+.chromo-colors-veil .sheet { background : #17123d; }
+
+@media (min-width : 1000px) {
+	.sheet-veil.chromo-colors-veil {
+		align-items : center;
+
+		.sheet { width : min(30rem, 92vw); border : 1px solid $line; border-radius : 22px; }
+	}
+}
+
+// Écran de résultat : la main restée à chacun
+.chromo-final {
+	display        : flex;
+	flex-direction : column;
+	gap            : 0.5rem;
+	width          : min(36rem, 100%);
+	margin         : 0;
+	padding        : 0;
+	list-style     : none;
+
+	li {
+		display       : flex;
+		align-items   : center;
+		gap           : 0.8rem;
+		padding       : 0.45rem 0.75rem;
+		border        : 1px solid $line;
+		border-radius : 14px;
+		background    : rgba(0, 0, 0, 0.2);
+
+		&.winner { border-color : #6ee7b7; }
+	}
+
+	em { font-size : 0.9rem; opacity : 0.7; }
+}
+
+.chromo-final-name {
+	display        : flex;
+	flex           : none;
+	flex-direction : column;
+	width          : 7rem;
+	overflow       : hidden;
+	text-overflow  : ellipsis;
+	white-space    : nowrap;
+
+	small { opacity : 0.7; }
+}
+
+.chromo-final-cards {
+	display   : flex;
+	flex-wrap : wrap;
+	gap       : 0.2rem;
+
+	.chromo-card.mini { width : 1.7rem; border-radius : 4px; }
+}
+
+.chromo-final-top { --table-w : 5rem; }
+
+// Téléphone : joueurs sur une ligne qui défile, cartes plus petites
+@media (max-width : 600px) {
+	.chromo {
+		--hand-w  : 5.4rem;
+		--table-w : 7rem;
+		gap       : 0.5rem;
+	}
+
+	.chromo-seats {
+		flex-wrap       : nowrap;
+		justify-content : flex-start;
+		overflow-x      : auto;
+		padding         : 0.9rem 0.1rem 0.3rem;
+		scrollbar-width : none;
+	}
+
+	.chromo-seat {
+		flex    : none;
+		gap     : 0.4rem;
+		padding : 0.35rem 0.6rem;
+
+		.avatar { display : none; }
+	}
+
+	.chromo-seat-name strong { max-width : 5.5rem; font-size : 0.95rem; }
+
+	.chromo-seat-name small:not(.away) { display : none; }
+
+	// un seul dos et le nombre : plus de joueurs tiennent sur la ligne
+	.chromo-card.mini { width : 1.15rem; }
+
+	.chromo-mini-backs .chromo-card + .chromo-card { display : none; }
+
+	.chromo-seat-cards { gap : 0.2rem; }
+
+	.chromo-table { gap : 1.6rem; padding-top : 0.6rem; }
+
+	.chromo-status { font-size : 1.25rem; }
+
+	.chromo-log { font-size : 0.85rem; }
+
+	.chromo-hand { padding-top : 1.1rem; }
+
+	.chromo-hand-card.can { transform : translateY(-0.7rem); }
+}
+
+// Téléphone et tablette : ma main en bas de l'écran, sous le pouce
+@media (max-width : 999px) {
+	.multi-room.salon.phase-playing.game-chromo .duel-play.game-chromo { justify-content : flex-start; }
+
+	.duel-play.game-chromo .chromo { flex : 1; }
+
+	.chromo-actions { margin-top : auto; }
+
+	.chromo-hand { padding-bottom : calc(0.8rem + env(safe-area-inset-bottom)); }
+}

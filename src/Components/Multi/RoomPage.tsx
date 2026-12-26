@@ -151,7 +151,7 @@ function RoomBar({room, offline, onLeave}: { room: RoomView; offline: boolean; o
                     <span>{copied ? "Copié" : room.code}</span>
                 </button>
             </div>
-            {rules && <RulesDialog game={room.game} onClose={() => setRules(false)}/>}
+            {rules && <RulesDialog game={room.game} settings={room.settings} onClose={() => setRules(false)}/>}
         </header>
     );
 }

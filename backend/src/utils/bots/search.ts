@@ -27,12 +27,13 @@ function negamax<S>(g: Searchable<S>, s: S, depth: number, alpha: number, beta: 
     return best;
 }
 
-// Meilleur coup à `depth` demi-coups (au hasard parmi les meilleurs ex æquo)
+// Meilleur coup à `depth` demi-coups (au hasard parmi les meilleurs ex æquo). Les notes sont entières : un coup est coupé
+// dès qu'il est moins bon que le meilleur, les ex æquo gardent leur vraie note.
 export function bestMove<S>(g: Searchable<S>, s: S, depth: number, random: Random): number {
     let best = -Infinity;
     let choices: number[] = [];
     for (const m of g.moves(s)) {
-        const v = -negamax(g, g.play(s, m), depth - 1, -Infinity, Infinity);
+        const v = -negamax(g, g.play(s, m), depth - 1, -Infinity, -(best - 1));
         if (v > best) {
             best = v;
             choices = [m];

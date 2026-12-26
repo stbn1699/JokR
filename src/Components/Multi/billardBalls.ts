@@ -6,6 +6,7 @@ import type {PoolBalls} from "../../Services/poolStyles.ts";
  * celui de la table : x à droite, y vers le bas, z vers l'œil) qui tourne quand elle roule (sans glisser : un
  * déplacement d fait tourner de d / rayon). La bille est dessinée point par point dans une petite image : rouges (1 à
  * 7) et jaunes (9 à 15) unies, la noire avec une pastille blanche sur chaque pôle et le 8 dessus, ombrage et reflet.
+ * Jeux où l'ordre compte (`numbered`) : chaque bille porte son numéro, toujours face à l'œil pour rester lisible.
  * La blanche a deux points, pour la voir tourner elle aussi. Couleurs et reflets : le jeu de billes (`set`, voir
  * Services/poolStyles.ts).
  * Seulement à l'affichage : le jeu (serveur) ne connaît que les positions.
@@ -30,6 +31,8 @@ const H = (() => {
 
 // Pastille du 8 : autour des pôles z du repère de la bille
 const NUMBER_COS = 0.84;
+// plus large quand toutes les billes sont numérotées
+const BIG_NUMBER_COS = 0.76;
 const CUE_DOT_COS = 0.975;
 
 /** La bille roule de (dx, dy) sur la table : nouvelle orientation */
@@ -73,7 +76,7 @@ const images = new WeakMap<HTMLCanvasElement, ImageData>();
  * Image de la bille `b` (orientation `m`), de `size` pixels de côté, dans une image gardée pour chaque bille.
  * `upright` : angle (radians) qui remet les numéros à l'endroit à l'écran (table debout).
  */
-export function ballSprite(b: number, m: Orientation, size: number, upright: number, set: PoolBalls): HTMLCanvasElement {
+export function ballSprite(b: number, m: Orientation, size: number, upright: number, set: PoolBalls, numbered = false): HTMLCanvasElement {
     let canvas = sprites.get(b);
     if (!canvas) {
         canvas = document.createElement("canvas");
@@ -83,12 +86,16 @@ export function ballSprite(b: number, m: Orientation, size: number, upright: num
         canvas.width = size;
         canvas.height = size;
     }
-    paintBall(canvas, b, m, upright, set);
+    paintBall(canvas, b, m, upright, set, numbered);
     return canvas;
 }
 
 /** Dessine la bille `b` du jeu `set` dans tout le canvas (carré) donné */
-export function paintBall(canvas: HTMLCanvasElement, b: number, m: Orientation, upright: number, set: PoolBalls) {
+export function paintBall(canvas: HTMLCanvasElement, b: number, orientation: Orientation, upright: number, set: PoolBalls, numbered = false) {
+    const facing = numbered && b !== 0;
+    const m = facing ? IDENTITY : orientation;
+    const labelled = facing || b === 8;
+    const patch = facing ? BIG_NUMBER_COS : NUMBER_COS;
     const size = canvas.width;
     const ctx = canvas.getContext("2d")!;
     let image = images.get(canvas);
@@ -118,7 +125,7 @@ export function paintBall(canvas: HTMLCanvasElement, b: number, m: Orientation, 
             let color = base;
             if (b === 0) {
                 if (Math.abs(bz) > CUE_DOT_COS) color = dot;
-            } else if (b === 8 && Math.abs(bz) > NUMBER_COS) color = white;
+            } else if (labelled && Math.abs(bz) > patch) color = white;
             const light = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
             // métal : il reflète la salle (clair en haut, l'horizon, sombre en bas) plus qu'il ne prend la lumière
             const shade = set.metal
@@ -142,8 +149,8 @@ export function paintBall(canvas: HTMLCanvasElement, b: number, m: Orientation, 
     }
     ctx.putImageData(image, 0, 0);
 
-    // le 8 sur les pôles tournés vers l'œil, rétréci quand il part sur le côté
-    if (b === 8) {
+    // le numéro sur les pôles tournés vers l'œil, rétréci quand il part sur le côté
+    if (labelled) {
         for (const sign of [1, -1]) {
             const wx = m[2]! * sign, wy = m[5]! * sign, wz = m[8]! * sign;
             if (wz < 0.3) continue;
@@ -152,10 +159,10 @@ export function paintBall(canvas: HTMLCanvasElement, b: number, m: Orientation, 
             ctx.rotate(upright);
             ctx.scale(wz, 1);
             ctx.fillStyle = set.number;
-            ctx.font = `bold ${Math.max(6, size * 0.3)}px system-ui, sans-serif`;
+            ctx.font = `bold ${Math.max(6, size * (facing ? (b > 9 ? 0.42 : 0.52) : 0.3))}px system-ui, sans-serif`;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-            ctx.fillText("8", 0, size * 0.02);
+            ctx.fillText(String(b), 0, size * 0.02);
             ctx.restore();
         }
     }

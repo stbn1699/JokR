@@ -6,7 +6,7 @@ import {api} from "../api/api.ts";
  * Le pseudo d'invité est aussi retenu pour la prochaine fois.
  */
 
-export type RoomGameCode = "morpion" | "ultime" | "quatre" | "yams" | "billard";
+export type RoomGameCode = "morpion" | "ultime" | "quatre" | "yams" | "chromo" | "billard";
 
 // bot : niveau du robot (1 à 5), null pour un humain
 // dice, cue : dés (Yams) et queue (billard) de la boutique, null : les classiques
@@ -21,6 +21,8 @@ export type RoomResult<S = unknown> = {
     // seat : place pendant la partie ; points : total dans les jeux à score (Yams), null sinon
     players: { id: string; name: string; avatar: string | null; seat: number; rank: number; points: number | null }[];
     audience: string[];
+    // match en plusieurs victoires ou course aux points : `points` en est le total (null : une seule partie)
+    series: { unit: "wins" | "points"; target: number } | null;
     state: S;
 };
 
@@ -43,6 +45,10 @@ export type RoomView<S = unknown> = {
     scores: Record<string, number>;
     draws: number;
     result: RoomResult<S> | null;
+    // réglages du jeu choisi (backend/src/utils/gameSettings.ts)
+    settings: Record<string, string>;
+    // série en cours : total de chaque place ; between : la partie suivante va commencer ; won : places gagnantes de la dernière
+    series: { unit: "wins" | "points"; target: number; tally: number[]; games: number; between: boolean; won: number[] } | null;
 };
 
 // Salon vu par l'administrateur (liste : sans la partie). lastSeen : dernières nouvelles du membre (ms) ;
@@ -144,6 +150,7 @@ export const multiService = {
 
     // chef du salon
     choose: (code: string, game: RoomGameCode) => post(code, "game", {game}),
+    configure: (code: string, settings: Record<string, string>) => post(code, "settings", {settings}),
     start: (code: string) => post(code, "start"),
     toLobby: (code: string) => post(code, "lobby"),
     swap: (code: string, player: string, spectator: string) => post(code, "swap", {player, spectator}),

@@ -1,0 +1,23 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip_chromo)">
+<rect width="512" height="512" rx="50" fill="#C9B6FF"/>
+<g transform="rotate(-28 256 470)">
+<rect x="156" y="96" width="200" height="290" rx="24" fill="#FFB088" stroke="black" stroke-width="10"/>
+<path d="M256 186 L298 262 L214 262 Z" fill="white" stroke="black" stroke-width="10" stroke-linejoin="round"/>
+</g>
+<g transform="rotate(28 256 470)">
+<rect x="156" y="96" width="200" height="290" rx="24" fill="#88FFE0" stroke="black" stroke-width="10"/>
+<rect x="218" y="194" width="76" height="76" rx="10" fill="white" stroke="black" stroke-width="10"/>
+</g>
+<rect x="156" y="76" width="200" height="290" rx="24" fill="#FF88C9" stroke="black" stroke-width="10"/>
+<circle cx="256" cy="221" r="70" fill="white" stroke="black" stroke-width="10"/>
+<path d="M256 171 L306 221 L256 271 L206 221 Z" fill="#FF88C9" stroke="black" stroke-width="10" stroke-linejoin="round"/>
+<circle cx="190" cy="112" r="14" fill="black"/>
+<circle cx="322" cy="330" r="14" fill="black"/>
+</g>
+<defs>
+<clipPath id="clip_chromo">
+<rect width="512" height="512" rx="50" fill="white"/>
+</clipPath>
+</defs>
+</svg>

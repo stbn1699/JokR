@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 360" width="240" height="360">
+  <!-- Chromo, skin « classique ». Carte de 240×360 : bord blanc, fond, motif, médaillon au centre, coins. -->
+  <defs>
+    <linearGradient id="fond" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f97316"/><stop offset="1" stop-color="#c2410c"/></linearGradient>
+    <pattern id="motif" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)"><path d="M14 9.5 L18.5 18.05 L9.5 18.05 Z" fill="#ffffff" stroke-linejoin="round" opacity="0.13"/></pattern>
+  </defs>
+  <rect width="240" height="360" rx="24" fill="#fbfaff"/>
+  <rect x="10" y="10" width="220" height="340" rx="17" fill="url(#fond)"/>
+  <rect x="10" y="10" width="220" height="340" rx="17" fill="url(#motif)"/>
+  <circle cx="120" cy="180" r="84" fill="#ffffff"/>
+  <circle cx="120" cy="180" r="84" fill="none" stroke="#c2410c" stroke-width="6" opacity="0.35"/>
+  <g transform="translate(120 180)"><text x="0" y="34" text-anchor="middle" font-size="104" font-family="'Arial Black', 'Arial Rounded MT Bold', 'Helvetica Neue', Arial, sans-serif" font-weight="900" fill="#f97316">0</text></g>
+  <g transform="translate(40 52)"><g transform="scale(0.42) translate(0 -8)"><text x="0" y="34" text-anchor="middle" font-size="104" font-family="'Arial Black', 'Arial Rounded MT Bold', 'Helvetica Neue', Arial, sans-serif" font-weight="900" fill="#ffffff">0</text></g><path d="M0 31 L9 48.1 L-9 48.1 Z" fill="#ffffff" stroke-linejoin="round" opacity="0.9"/></g>
+  <g transform="translate(200 308) rotate(180)"><g transform="scale(0.42) translate(0 -8)"><text x="0" y="34" text-anchor="middle" font-size="104" font-family="'Arial Black', 'Arial Rounded MT Bold', 'Helvetica Neue', Arial, sans-serif" font-weight="900" fill="#ffffff">0</text></g><path d="M0 31 L9 48.1 L-9 48.1 Z" fill="#ffffff" stroke-linejoin="round" opacity="0.9"/></g>
+</svg>

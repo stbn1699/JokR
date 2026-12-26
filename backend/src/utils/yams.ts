@@ -5,6 +5,8 @@
  * - Feuille : 1 à 6 (somme des dés de ce chiffre), +35 si ce haut fait 63 ou plus ; Brelan et Carré (somme des 5 dés),
  *   Full 25, Petite suite (4 qui se suivent) 30, Grande suite 40, Yams (5 identiques) 50, Chance (somme des 5 dés).
  * - La partie finit quand toutes les feuilles sont remplies ; le plus gros total gagne.
+ * Réglages (gameSettings.ts) : cases à remplir dans l'ordre (descendante, montante), feuille éclair de 6 cases, nombre de
+ * lancers, bonus du haut, +100 par Yams supplémentaire. Ils sont gardés dans l'état (`rules`).
  * Qui commence change à chaque partie. Fonctions pures (aussi lues par le site pour l'aperçu des points) : le hasard
  * passe par `random` (tirage du serveur, ou suite fixe dans les tests).
  * - Sur le serveur, les dés sont lancés pour de vrai (`thrower`, physique de yamsThrow.ts) : la valeur de chaque dé est
@@ -12,6 +14,7 @@
  *   (`poses`) dit où il est posé sur le tapis.
  */
 
+import {defaultSettings, type SettingsOf} from "./gameSettings.js";
 import {type DicePose, freeSpot, rackPose, type YamsThrow} from "./yamsDice.js";
 
 export const YAMS_CATEGORIES = [
@@ -27,7 +30,33 @@ export const YAMS_BONUS_AT = 63;
 export const YAMS_BONUS = 35;
 export const YAMS_ROLLS = 3;
 
+// Feuille éclair : 6 cases, sans le haut
+const QUICK: YamsCategory[] = ["brelan", "carre", "full", "grande", "yams", "chance"];
+
+export type YamsRules = {
+    // cases de la feuille, dans l'ordre affiché
+    categories: readonly YamsCategory[];
+    // ordre imposé : 1 de haut en bas, -1 de bas en haut, 0 libre
+    order: 0 | 1 | -1;
+    rolls: number;
+    // points du bonus du haut (0 : aucun) et de chaque Yams supplémentaire
+    bonus: number;
+    extra: number;
+};
+
+export function yamsRules(settings: Omit<SettingsOf<"yams">, "first"> = defaultSettings("yams")): YamsRules {
+    const quick = settings.variant === "eclair";
+    return {
+        categories: quick ? QUICK : YAMS_CATEGORIES,
+        order: settings.variant === "descendante" ? 1 : settings.variant === "montante" ? -1 : 0,
+        rolls: Number(settings.rolls), bonus: quick ? 0 : Number(settings.bonus), extra: Number(settings.extra),
+    };
+}
+
 export type YamsState = {
+    rules: YamsRules;
+    // Yams supplémentaires de chaque joueur
+    extras: number[];
     // valeurs 1 à 6 ; 0 tant que le joueur n'a pas lancé ce tour-ci
     dice: number[];
     // dés gardés pour le prochain lancer
@@ -57,9 +86,10 @@ export type YamsMove = { roll: true } | { keep: number } | { score: YamsCategory
 
 const emptySheet = (): YamsSheet => Object.fromEntries(YAMS_CATEGORIES.map(c => [c, null])) as YamsSheet;
 
-export function yamsStart(round: number, players: number): YamsState {
+export function yamsStart(round: number, players: number, rules: YamsRules = yamsRules()): YamsState {
     return {
-        dice: [0, 0, 0, 0, 0], kept: [false, false, false, false, false], rollsLeft: YAMS_ROLLS, rolls: 0,
+        rules, extras: Array<number>(players).fill(0),
+        dice: [0, 0, 0, 0, 0], kept: [false, false, false, false, false], rollsLeft: rules.rolls, rolls: 0,
         turn: round % players, sheets: Array.from({length: players}, emptySheet), last: null, over: false,
     };
 }
@@ -88,10 +118,19 @@ export function yamsUpper(sheet: YamsSheet): number {
     return YAMS_UPPER.reduce((a, c) => a + (sheet[c] ?? 0), 0);
 }
 
-export function yamsTotal(sheet: YamsSheet): number {
+export function yamsTotal(sheet: YamsSheet, bonus = YAMS_BONUS): number {
     const upper = yamsUpper(sheet);
     const lower = YAMS_CATEGORIES.filter(c => !YAMS_UPPER.includes(c)).reduce((a, c) => a + (sheet[c] ?? 0), 0);
-    return upper + (upper >= YAMS_BONUS_AT ? YAMS_BONUS : 0) + lower;
+    return upper + (upper >= YAMS_BONUS_AT ? bonus : 0) + lower;
+}
+
+// Total de la place `seat`, bonus et Yams supplémentaires compris
+export const yamsSeatTotal = (s: YamsState, seat: number) => yamsTotal(s.sheets[seat]!, s.rules.bonus) + s.extras[seat]! * s.rules.extra;
+
+// Cases que la place `seat` peut remplir maintenant (ordre imposé : une seule)
+export function yamsOpen(s: YamsState, seat: number): YamsCategory[] {
+    const free = s.rules.categories.filter(c => s.sheets[seat]![c] === null);
+    return s.rules.order === 0 ? free : s.rules.order === 1 ? free.slice(0, 1) : free.slice(-1);
 }
 
 const isCategory = (v: unknown): v is YamsCategory => typeof v === "string" && (YAMS_CATEGORIES as readonly string[]).includes(v);
@@ -100,7 +139,7 @@ const isCategory = (v: unknown): v is YamsCategory => typeof v === "string" && (
 export function yamsPlay(s: YamsState, seat: number, move: unknown, random: (max: number) => number, thrower?: DiceThrower): YamsState | null {
     if (s.over || seat !== s.turn || typeof move !== "object" || move === null) return null;
     const m = move as Record<string, unknown>;
-    const rolled = s.rollsLeft < YAMS_ROLLS;
+    const rolled = s.rollsLeft < s.rules.rolls;
 
     if (m.roll === true) {
         if (s.rollsLeft === 0) return null;
@@ -129,13 +168,16 @@ export function yamsPlay(s: YamsState, seat: number, move: unknown, random: (max
 
     if (isCategory(m.score)) {
         const category = m.score;
-        if (!rolled || s.sheets[seat]![category] !== null) return null;
+        if (!rolled || !yamsOpen(s, seat).includes(category)) return null;
+        // un Yams de plus, alors que la case Yams est déjà à 50
+        const again = s.rules.extra > 0 && s.sheets[seat]!.yams === 50 && yamsPoints(s.dice, "yams") === 50;
+        const extras = s.extras.map((n, j) => j === seat && again ? n + 1 : n);
         const sheets = s.sheets.map((sheet, j) => j === seat ? {...sheet, [category]: yamsPoints(s.dice, category)} : sheet);
-        const over = sheets.every(sheet => YAMS_CATEGORIES.every(c => sheet[c] !== null));
+        const over = sheets.every(sheet => s.rules.categories.every(c => sheet[c] !== null));
         return {
-            ...s, sheets, over, last: {seat, category},
+            ...s, sheets, extras, over, last: {seat, category},
             turn: over ? s.turn : (s.turn + 1) % s.sheets.length,
-            dice: [0, 0, 0, 0, 0], kept: [false, false, false, false, false], rollsLeft: YAMS_ROLLS,
+            dice: [0, 0, 0, 0, 0], kept: [false, false, false, false, false], rollsLeft: s.rules.rolls,
             throw: null, poses: null, lastMove: "score",
         };
     }
@@ -145,6 +187,6 @@ export function yamsPlay(s: YamsState, seat: number, move: unknown, random: (max
 // Place de chaque joueur une fois la partie finie (1 : plus gros total, ex æquo possibles), null avant
 export function yamsRanks(s: YamsState): number[] | null {
     if (!s.over) return null;
-    const totals = s.sheets.map(yamsTotal);
+    const totals = s.sheets.map((_, seat) => yamsSeatTotal(s, seat));
     return totals.map(t => 1 + totals.filter(o => o > t).length);
 }

@@ -13,9 +13,10 @@ import GameRules from "./GameRules.tsx";
  * Rendue dans <body> : ouverte depuis la barre du salon (floutée, donc cadre des éléments fixés), elle y serait coincée.
  */
 
-type RulesDialogProps = { game: RoomGameCode; onClose: () => void };
+// settings : réglages du salon, pour le jeu `game` (absent : hors d'un salon)
+type RulesDialogProps = { game: RoomGameCode; settings?: Record<string, string>; onClose: () => void };
 
-export default function RulesDialog({game: initial, onClose}: RulesDialogProps) {
+export default function RulesDialog({game: initial, settings, onClose}: RulesDialogProps) {
     const [game, setGame] = useState(initial);
     const info = MULTI_GAMES.find(g => g.code === game)!;
     const body = useRef<HTMLDivElement>(null);
@@ -56,7 +57,7 @@ export default function RulesDialog({game: initial, onClose}: RulesDialogProps) 
                 {parts.map((title, i) => <button key={title} type="button" onClick={() => goTo(i)}>{title}</button>)}
             </nav>
             <div className="mrules-body" ref={body}>
-                <GameRules game={game}/>
+                <GameRules game={game} settings={game === initial ? settings : undefined}/>
             </div>
         </Sheet>,
         document.body,

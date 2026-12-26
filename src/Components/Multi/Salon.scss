@@ -310,6 +310,69 @@ html.in-salon {
 	font-size     : 0.92rem;
 }
 
+// ce que le chef a changé dans les règles du jeu
+.salon-changes {
+	display    : flex;
+	flex-wrap  : wrap;
+	gap        : 0.35rem;
+	margin     : 0.35rem 0 0;
+	padding    : 0;
+	list-style : none;
+
+	li {
+		padding       : 0.15rem 0.65rem;
+		border-radius : 999px;
+		background    : rgba(251, 191, 36, 0.16);
+		color         : #fde68a;
+		font-size     : 0.92rem;
+
+		&.classic { background : rgba(255, 255, 255, 0.08); color : $muted; }
+
+		&.preset { background : $gold; color : #1c1005; font-weight : 700; }
+	}
+
+	small { color : inherit; font-size : 0.85rem; letter-spacing : 0; text-transform : none; opacity : 0.75; }
+}
+
+// Fenêtre des réglages
+.salon-settings-veil .sheet { background : #17123d; }
+
+.salon-setting {
+	h3 { margin : 0 0 0.4rem; font-size : 1.1rem; }
+
+	p { margin : 0.35rem 0 0; color : $muted; font-size : 0.95rem; }
+
+	&.main { padding-bottom : 0.9rem; border-bottom : 1px solid $line; }
+}
+
+.salon-options {
+	display   : flex;
+	flex-wrap : wrap;
+	gap       : 0.4rem;
+
+	button {
+		min-height    : 2.6rem;
+		padding       : 0.35rem 0.95rem;
+		border        : 1px solid $line;
+		border-radius : 12px;
+		background    : rgba(255, 255, 255, 0.06);
+		color         : $ink;
+		font          : inherit;
+		font-size     : 1rem;
+		cursor        : pointer;
+
+		&:hover:not(:disabled):not(.on) { background : rgba(255, 255, 255, 0.13); }
+
+		&.on { border-color : $gold; background : rgba(251, 191, 36, 0.2); color : #fde68a; }
+
+		&:disabled { cursor : default; }
+
+		&:disabled:not(.on) { opacity : 0.4; }
+	}
+}
+
+.salon-settings-foot { display : flex; justify-content : space-between; gap : 0.6rem; width : 100%; }
+
 // liste des jeux (sous le jeu choisi sur ordinateur, dans la feuille sur téléphone)
 .salon-picker {
 	display               : grid;
@@ -574,7 +637,15 @@ html.in-salon {
 		.salon-offline span { display : none; }
 	}
 
-	.salon-bar-title strong { max-width : 46vw; font-size : 1.15rem; }
+	// le titre prend la place laissée entre « Quitter » et les boutons de droite, sans passer dessous
+	.salon-bar { grid-template-columns : auto minmax(0, 1fr) auto; }
+
+	.salon-bar-title { align-items : flex-start; }
+
+	// en partie, le code s'efface (il reste dans le salon d'attente) : le bouton d'invitation devient une icône
+	.phase-playing .salon-bar-code { width : 2.6rem; padding : 0; justify-content : center; span { display : none; } }
+
+	.salon-bar-title strong { max-width : 100%; font-size : 1.15rem; }
 
 	.salon-lobby {
 		grid-template-columns : 1fr;
@@ -600,7 +671,7 @@ html.in-salon {
 
 		p { font-size : 1rem; }
 
-		.salon-hero-actions { flex-direction : row; align-self : stretch; margin-left : 0; }
+		.salon-hero-actions { flex-flow : row wrap; align-self : stretch; margin-left : 0; }
 
 		.salon-btn { flex : 1; }
 	}
@@ -665,12 +736,14 @@ html.in-salon {
 
 	.salon-picker { grid-template-columns : repeat(2, 1fr); padding-bottom : 0.5rem; }
 
-	// en partie : les joueurs côte à côte, en petit
+	// en partie : les joueurs côte à côte, en petit (sans avatar : la place pour le nom)
 	.salon .multi-players {
 		grid-template-columns : repeat(auto-fit, minmax(8.5rem, 1fr));
 		gap                   : 0.5rem;
 
 		.multi-player { gap : 0.45rem; padding : 0.4rem 0.55rem; }
+
+		.multi-player .avatar { display : none; }
 
 		.multi-seat { width : 1rem; font-size : 1.1rem; }
 
@@ -678,6 +751,16 @@ html.in-salon {
 
 		.multi-score { font-size : 1.5rem; }
 	}
+
+	// morpion, morpion ultime, quatre en ligne, Yams : le plateau au milieu de la place qui reste sous les joueurs
+	.multi-room.salon.phase-playing .duel-play:not(.game-billard) {
+		flex            : 1;
+		justify-content : center;
+		padding-bottom  : calc(1.5rem + env(safe-area-inset-bottom));
+	}
+
+	// billard : la table aussi large que possible
+	.multi-room.salon.phase-playing.game-billard { padding-inline : 0.4rem; }
 
 	// la feuille du choix du jeu prend la couleur du salon
 	html.in-salon .sheet { background : #17123d; }

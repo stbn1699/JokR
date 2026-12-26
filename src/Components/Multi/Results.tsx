@@ -15,12 +15,14 @@ type ResultsProps = { result: RoomResult; you: string | null; onBack: () => void
 
 const placeLabel = (rank: number) => rank === 1 ? "1er" : `${rank}e`;
 // points des jeux à score (Yams)
-const pts = (points: number | null) => points === null ? "" : ` · ${points} pts`;
+const amount = (points: number, wins: boolean) => wins ? `${points} victoire${points > 1 ? "s" : ""}` : `${points} pts`;
 
 export default function Results({result, you, onBack}: ResultsProps) {
     const {players} = result;
     const allFirst = players.every(p => p.rank === 1);
     const winners = players.filter(p => p.rank === 1);
+    // match en plusieurs victoires : on compte les parties gagnées, pas des points
+    const wins = result.series?.unit === "wins";
     const iWon = winners.some(p => p.id === you) && !allFirst;
 
     const board = <div className={`multi-results-board game-${result.game}`}><GameBoard game={result.game} state={result.state} small
@@ -37,7 +39,7 @@ export default function Results({result, you, onBack}: ResultsProps) {
                         <h2>{iWon ? "Tu as gagné !" : `${winner.name} a gagné !`}</h2>
                         {winner.points !== null && (
                             <p className="multi-results-points">
-                                {players.map(p => `${p.name} : ${p.points} pts`).join(" · ")}
+                                {players.map(p => `${p.name} : ${amount(p.points ?? 0, wins)}`).join(" · ")}
                             </p>
                         )}
                     </>
@@ -64,7 +66,7 @@ export default function Results({result, you, onBack}: ResultsProps) {
                                 <span key={p.id} className={p.id === you ? "me" : ""}>
                                     <Avatar seed={p.avatar} fallback={p.name} size={rank === 1 ? 3.6 : 2.8}/>
                                     <span>{p.name}</span>
-                                    {p.points !== null && <small>{p.points} pts</small>}
+                                    {p.points !== null && <small>{amount(p.points, wins)}</small>}
                                 </span>
                             ))}
                         </div>
@@ -74,7 +76,7 @@ export default function Results({result, you, onBack}: ResultsProps) {
             </div>
             {others.length > 0 && (
                 <ol className="multi-results-others">
-                    {others.map(p => <li key={p.id} className={p.id === you ? "me" : ""}>{placeLabel(p.rank)} · {p.name}{pts(p.points)}</li>)}
+                    {others.map(p => <li key={p.id} className={p.id === you ? "me" : ""}>{placeLabel(p.rank)} · {p.name}{p.points !== null && ` · ${amount(p.points, wins)}`}</li>)}
                 </ol>
             )}
             {board}

@@ -154,6 +154,15 @@ $muted : rgba(249, 250, 251, 0.7);
 .mrules-yellow { color : #fde047; }
 
 // dés d'exemple
+// cartes de Chromo d'exemple
+.mrules-cards {
+	display        : inline-flex;
+	gap            : 0.25rem;
+	vertical-align : middle;
+
+	img { width : 1.9rem; border-radius : 4px; box-shadow : 0 2px 5px rgba(0, 0, 0, 0.4); }
+}
+
 .mrules-dice {
 	display        : inline-flex;
 	gap            : 0.18rem;

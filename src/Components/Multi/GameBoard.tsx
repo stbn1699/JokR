@@ -5,12 +5,14 @@ import type {UltimeState} from "../../../backend/src/utils/morpionUltime.ts";
 import type {QuatreState} from "../../../backend/src/utils/quatreEnLigne.ts";
 import type {YamsState} from "../../../backend/src/utils/yams.ts";
 import type {BillardMove, BillardState} from "../../../backend/src/utils/billard.ts";
+import type {ChromoView} from "../../../backend/src/utils/chromo.ts";
 import {multiService, type RoomGameCode, type RoomView} from "../../Services/multi.service.ts";
 import {MorpionBoard} from "./Morpion.tsx";
 import UltimeBoard from "./Ultime.tsx";
 import QuatreBoard from "./Quatre.tsx";
 import YamsBoard from "./Yams.tsx";
 import BillardBoard from "./Billard.tsx";
+import ChromoBoard from "./Chromo.tsx";
 import {OWN_HUD} from "./multiGames.ts";
 
 /**
@@ -37,10 +39,32 @@ export function GameBoard({game, state, onPlay, small, players, you = -1, room, 
             return <QuatreBoard state={state as QuatreState} onPlay={onPlay} small={small}/>;
         case "yams":
             return <YamsBoard state={state as YamsState} onPlay={onPlay} small={small} players={players} you={you} room={room}/>;
+        case "chromo":
+            return <ChromoBoard state={state as ChromoView} onPlay={onPlay} small={small} players={players} you={you} room={room} onSettled={onSettled}/>;
         case "billard":
             return <BillardBoard state={state as BillardState} onPlay={onPlay as ((move: BillardMove) => void) | undefined} small={small}
                                  players={players} you={you} room={room} onSettled={onSettled}/>;
     }
+}
+
+// Match en plusieurs victoires, ou course aux points : le total de chacun, et la fin de la dernière partie
+function SeriesBar({room, series}: { room: RoomView; series: NonNullable<RoomView["series"]> }) {
+    const name = (seat: number) => room.members.find(m => m.id === room.seats[seat])?.name ?? "?";
+    return (
+        <div className={`series-bar ${series.between ? "between" : ""}`}>
+            <p>{series.unit === "wins" ? `Premier à ${series.target} victoires` : `Premier à ${series.target} points`}</p>
+            <ul>
+                {series.tally.map((total, seat) => (
+                    <li key={seat} className={room.seats[seat] === room.you ? "me" : ""}><span>{name(seat)}</span> <strong>{total}</strong></li>
+                ))}
+            </ul>
+            {series.between && (
+                <p className="series-next" role="status">
+                    {series.won.length ? `${series.won.map(name).join(" et ")} gagne la partie !` : "Match nul !"} La suivante arrive…
+                </p>
+            )}
+        </div>
+    );
 }
 
 export default function DuelPlay({room, onSettled}: { room: RoomView<{ turn: number }>; onSettled?: () => void }) {
@@ -48,7 +72,9 @@ export default function DuelPlay({room, onSettled}: { room: RoomView<{ turn: num
     const [error, setError] = useState<string | null>(null);
     const state = room.state;
     const mySeat = room.seats.indexOf(room.you ?? "");
-    const myTurn = !!state && mySeat === state.turn;
+    const series = room.series;
+    const between = !!series?.between;
+    const myTurn = !!state && mySeat === state.turn && !between;
 
     // Sons : un coup joué (pion posé, jeton qui tombe), puis « à toi » quand vient mon tour.
     // Le billard et le Yams font leurs propres sons (billes, dés).
@@ -80,9 +106,10 @@ export default function DuelPlay({room, onSettled}: { room: RoomView<{ turn: num
     };
 
     return (
-        <section className={`duel-play game-${room.game}`}>
+        <section className={`duel-play game-${room.game} ${series ? "with-series" : ""}`}>
+            {series && <SeriesBar room={room} series={series}/>}
             {!ownHud && mySeat < 0 && <p className="morpion-watching">Tu regardes la partie</p>}
-            {!ownHud && (
+            {!ownHud && !between && (
                 <p className={`morpion-status ${myTurn ? "mine" : ""}`} aria-live="polite">
                     {myTurn ? "À toi de jouer" : `Au tour de ${name}`}
                 </p>

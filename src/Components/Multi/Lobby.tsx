@@ -1,6 +1,6 @@
 import {useState} from "react";
 import {Link} from "react-router-dom";
-import {FaBook, FaCrown, FaExchangeAlt, FaPlay, FaPlus, FaRobot, FaTimes} from "react-icons/fa";
+import {FaBook, FaCrown, FaExchangeAlt, FaPlay, FaPlus, FaRobot, FaSlidersH, FaTimes} from "react-icons/fa";
 import {BOT_LEVELS, botLevelName} from "../../../backend/src/utils/bots/levels.ts";
 import {multiService, type RoomGameCode, type RoomMember, type RoomView} from "../../Services/multi.service.ts";
 import {useNarrowScreen} from "../../Services/useSmallScreen.ts";
@@ -8,6 +8,7 @@ import Avatar from "../Avatar/Avatar.tsx";
 import Sheet from "../Sheet/Sheet.tsx";
 import {MULTI_GAMES} from "./multiGames.ts";
 import {InviteCard} from "./SalonInvite.tsx";
+import {RoomSettingsSheet, RoomSettingsSummary} from "./RoomSettings.tsx";
 import RulesDialog from "./rules/RulesDialog.tsx";
 
 /**
@@ -18,6 +19,7 @@ import RulesDialog from "./rules/RulesDialog.tsx";
  * - les spectateurs (plus de monde que de places) : le chef en fait jouer un en choisissant ensuite le joueur qui lui
  *   laisse sa place ;
  * - l'invitation (code et lien) et le bouton « Lancer la partie » (fixé en bas de l'écran sur téléphone) ;
+ * - « Réglages » (RoomSettings) : variante et règles du jeu, choisies par le chef ; tout le monde voit ce qui change ;
  * - « Règles » ouvre les règles complètes du jeu choisi (rules/RulesDialog).
  */
 
@@ -34,6 +36,7 @@ export default function Lobby({room}: { room: RoomView }) {
     const [botSlot, setBotSlot] = useState<number | null>(null);
     const [picking, setPicking] = useState(false);
     const [rules, setRules] = useState(false);
+    const [settings, setSettings] = useState(false);
     const isHost = room.you === room.hostId;
     const host = room.members.find(m => m.id === room.hostId);
     const players = room.seats.map(id => room.members.find(m => m.id === id)).filter((m): m is RoomMember => !!m);
@@ -122,8 +125,12 @@ export default function Lobby({room}: { room: RoomView }) {
                         <h1>{game.name}</h1>
                         <p>{game.text}</p>
                         <span className="salon-chip">{game.players}</span>
+                        <RoomSettingsSummary room={room}/>
                     </div>
                     <div className="salon-hero-actions">
+                        <button type="button" className="salon-btn primary" onClick={() => setSettings(true)}>
+                            <FaSlidersH aria-hidden/> Réglages
+                        </button>
                         <button type="button" className="salon-btn" onClick={() => setRules(true)}>
                             <FaBook aria-hidden/> Règles
                         </button>
@@ -227,7 +234,8 @@ export default function Lobby({room}: { room: RoomView }) {
                 {launch}
             </section>
 
-            {rules && <RulesDialog game={room.game} onClose={() => setRules(false)}/>}
+            {rules && <RulesDialog game={room.game} settings={room.settings} onClose={() => setRules(false)}/>}
+            {settings && <RoomSettingsSheet key={room.game} room={room} onClose={() => setSettings(false)}/>}
             {picking && (
                 <Sheet label="Choisir le jeu" title="Choisis le jeu" onClose={() => setPicking(false)}>
                     {picker}

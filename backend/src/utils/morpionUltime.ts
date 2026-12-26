@@ -1,10 +1,14 @@
+import {defaultSettings, type SettingsOf} from "./gameSettings.js";
+
 /*
  * Morpion ultime (onglet Multijoueur) : 9 petits morpions rangés en grand morpion, deux joueurs.
  * - La place 0 joue les croix, la place 1 les ronds ; qui commence change à chaque partie (comme le morpion).
  * - La case jouée dans une petite grille envoie l'adversaire dans la petite grille à la même position.
  *   Si cette grille est déjà gagnée ou pleine, il joue où il veut.
  * - Gagner une petite grille la marque à son signe ; aligner trois petites grilles gagne la partie.
- *   Toutes les petites grilles finies sans alignement : match nul.
+ *   Toutes les petites grilles finies sans alignement : match nul, ou au plus de petites grilles (réglage `tie`).
+ * - Variante « Conquête » : pas d'alignement, le plus de petites grilles gagnées l'emporte (la partie s'arrête dès que
+ *   l'autre ne peut plus revenir).
  * Fonctions pures : le salon (services/rooms.ts) garde la partie et appelle `ultimePlay`.
  */
 
@@ -24,6 +28,9 @@ export type UltimeState = {
     draw: boolean;
     // dernier coup (case 0 à 80), pour le montrer
     last: number | null;
+    variant: SettingsOf<"ultime">["variant"];
+    // sans alignement, le plus de petites grilles l'emporte
+    byGrids: boolean;
 };
 
 const LINES = [
@@ -34,10 +41,11 @@ const LINES = [
 
 const lineOf = <T>(cells: T[], mark: T) => LINES.find(l => l.every(i => cells[i] === mark)) ?? null;
 
-export function ultimeStart(round: number): UltimeState {
+export function ultimeStart(round: number, settings: Pick<SettingsOf<"ultime">, "variant" | "tie"> = defaultSettings("ultime")): UltimeState {
     return {
         cells: Array<UltimeMark>(81).fill(null), boards: Array(9).fill(null), turn: round % 2 === 0 ? 0 : 1,
         forced: null, winner: null, line: null, draw: false, last: null,
+        variant: settings.variant, byGrids: settings.variant === "conquete" || settings.tie === "grilles",
     };
 }
 
@@ -64,15 +72,20 @@ export function ultimePlay(s: UltimeState, seat: number, move: unknown): UltimeS
     if (lineOf(small, s.turn)) boards[board] = s.turn;
     else if (small.every(c => c !== null)) boards[board] = "draw";
 
-    const line = lineOf(boards, s.turn);
+    const line = s.variant === "conquete" ? null : lineOf(boards, s.turn);
     const target = move % 9;
+    // sans alignement : aux petites grilles, quand elles sont toutes finies (ou la conquête déjà décidée)
+    const count = (mark: UltimeMark) => boards.filter(b => b === mark).length;
+    const open = count(null), lead = count(0) - count(1);
+    const done = open === 0 || (s.variant === "conquete" && Math.abs(lead) > open);
+    const byGrids = done && s.byGrids && lead !== 0 ? (lead > 0 ? 0 : 1) : null;
     return {
-        cells, boards,
+        ...s, cells, boards,
         turn: s.turn === 0 ? 1 : 0,
         forced: boards[target] === null ? target : null,
-        winner: line ? s.turn : null,
+        winner: line ? s.turn : byGrids,
         line,
-        draw: !line && boards.every(b => b !== null),
+        draw: !line && done && byGrids === null,
         last: move,
     };
 }

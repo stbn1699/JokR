@@ -4,11 +4,15 @@ import {ultimeOver, ultimePlay, ultimeStart, type UltimeState} from "../utils/mo
 import {quatreOver, quatrePlay, quatreStart, type QuatreState} from "../utils/quatreEnLigne.js";
 import {billardOver, billardPlay, billardStart, type BillardState} from "../utils/billard.js";
 import {shotDuration} from "../utils/billardPhysics.js";
+import {
+    CHROMO_MAX_PLAYERS, CHROMO_MIN_PLAYERS, chromoPause, chromoPlay, chromoPoints, chromoRanks, chromoStart, type ChromoState, chromoView,
+} from "../utils/chromo.js";
 import {BOTS} from "../utils/bots/index.js";
 import {BOT_NAMES} from "../utils/bots/levels.js";
-import {yamsPlay, yamsRanks, yamsStart, type YamsState, yamsTotal} from "../utils/yams.js";
+import {yamsPlay, yamsRanks, yamsRules, yamsSeatTotal, yamsStart, type YamsState} from "../utils/yams.js";
 import {styleIds} from "../utils/gameStyles.js";
 import {throwDuration} from "../utils/yamsDice.js";
+import {cleanSettings, type Settings, type SettingsOf} from "../utils/gameSettings.js";
 import {simulateThrow} from "../utils/yamsThrow.js";
 
 // Place de chaque joueur d'un 1 contre 1 fini : [1, 1] match nul, sinon le gagnant premier
@@ -29,6 +33,10 @@ const duelRanks = (winner: 0 | 1 | null) => winner === null ? [1, 1] : winner ==
  *   étaient là voient le podium (ou le vainqueur en 1 contre 1), puis reviennent au salon ; le chef relance quand il veut.
  * - Robots : le chef en ajoute au salon d'attente (niveau 1 à 5, voir utils/bots) ; ce sont des membres comme les autres,
  *   que le serveur fait jouer à leur tour, après un court délai. Un salon sans plus aucun humain est fermé.
+ * - Réglages (utils/gameSettings.ts) : le chef choisit la variante et les règles du jeu au salon d'attente ; tout le monde
+ *   les voit. Chaque jeu garde les siens quand on en change et qu'on y revient.
+ * - Série (`series`) : match en plusieurs victoires, ou course aux points de Chromo. Les parties s'enchaînent toutes
+ *   seules après une pause (`between` : la partie finie reste affichée) ; seule la fin de la série donne un résultat.
  * - Chaque changement augmente `version` : les clients attendent la suivante (GET en attente longue, voir `wait`).
  * - Un salon sans activité depuis IDLE_MS, ou vide, est fermé. Il l'est aussi quand plus aucun humain n'y est
  *   connecté depuis EMPTY_MS (onglets fermés sans « Quitter »), pour ne pas garder des salons abandonnés.
@@ -37,19 +45,27 @@ const duelRanks = (winner: 0 | 1 | null) => winner === null ? [1, 1] : winner ==
  *   ramener le salon au salon d'attente, changer de chef.
  */
 
+export type SeriesUnit = "wins" | "points";
+
 // Jeu à places : règles pures, l'état de la partie est gardé par le salon
 type SeatGame<S> = {
     name: string;
     // nombre de joueurs : au moins `minSeats` pour lancer, au plus `maxSeats` (les autres regardent)
     minSeats: number;
     maxSeats: number;
-    start: (round: number, players: number) => S;
+    start: (round: number, players: number, settings: Settings) => S;
+    // manche à donner à `start` pour que la place `seat` commence (par défaut : son numéro)
+    roundFor?: (seat: number, players: number) => number;
+    // parties enchaînées jusqu'à `target` victoires ou points, null : une seule partie ; `gain` : points de chaque place
+    // à la fin d'une partie (par défaut : une victoire au gagnant)
+    series?: (settings: Settings) => { unit: SeriesUnit; target: number } | null;
+    gain?: (state: S) => number[];
     // null : coup refusé
     play: (state: S, seat: number, move: unknown) => S | null;
     // place de chaque joueur une fois la partie finie (1 : premier, ex æquo possibles), null tant qu'elle continue
     ranks: (state: S) => number[] | null;
     // points de chaque joueur, montrés avec le résultat (jeux à score)
-    points?: (state: S) => number[];
+    points?: (state: S) => number[] | null;
     // ce que voit la place `seat` (-1 : spectateur) quand le jeu cache des choses (mains des jeux de cartes) ;
     // sans `view`, tout le monde voit tout l'état
     view?: (state: S, seat: number) => unknown;
@@ -57,12 +73,15 @@ type SeatGame<S> = {
     pause?: (state: S) => number;
 };
 
+const matchSeries = (settings: Settings) => Number(settings.match) > 1 ? {unit: "wins" as const, target: Number(settings.match)} : null;
+
 export const ROOM_GAMES = {
     morpion: {
         name: "Morpion",
         minSeats: 2,
         maxSeats: 2,
-        start: morpionStart,
+        start: (round: number, _players: number, settings: SettingsOf<"morpion">) => morpionStart(round, settings),
+        series: matchSeries,
         play: morpionPlay,
         ranks: (s: MorpionState) => morpionOver(s) ? duelRanks(s.winner) : null,
     },
@@ -70,7 +89,8 @@ export const ROOM_GAMES = {
         name: "Morpion ultime",
         minSeats: 2,
         maxSeats: 2,
-        start: ultimeStart,
+        start: (round: number, _players: number, settings: SettingsOf<"ultime">) => ultimeStart(round, settings),
+        series: matchSeries,
         play: ultimePlay,
         ranks: (s: UltimeState) => ultimeOver(s) ? duelRanks(s.winner) : null,
     },
@@ -78,7 +98,9 @@ export const ROOM_GAMES = {
         name: "Quatre en ligne",
         minSeats: 2,
         maxSeats: 2,
-        start: quatreStart,
+        start: (round: number, _players: number, settings: SettingsOf<"quatre">) => quatreStart(round, settings),
+        series: matchSeries,
+        points: (s: QuatreState) => s.variant === "recolte" ? s.points : null,
         play: quatrePlay,
         ranks: (s: QuatreState) => quatreOver(s) ? duelRanks(s.winner) : null,
     },
@@ -86,18 +108,39 @@ export const ROOM_GAMES = {
         name: "Yams",
         minSeats: 2,
         maxSeats: 6,
-        start: yamsStart,
+        start: (round: number, players: number, settings: SettingsOf<"yams">) => yamsStart(round, players, yamsRules(settings)),
         play: (s: YamsState, seat: number, move: unknown) => yamsPlay(s, seat, move, max => randomInt(max), DICE_THROWER),
         // les robots attendent que les dés soient arrêtés
         pause: (s: YamsState) => s.lastMove === "roll" && s.throw ? throwDuration(s.throw) : 0,
         ranks: yamsRanks,
-        points: (s: YamsState) => s.sheets.map(yamsTotal),
+        points: (s: YamsState) => s.sheets.map((_, seat) => yamsSeatTotal(s, seat)),
+    },
+    chromo: {
+        name: "Chromo",
+        minSeats: CHROMO_MIN_PLAYERS,
+        maxSeats: CHROMO_MAX_PLAYERS,
+        start: (round: number, players: number, settings: SettingsOf<"chromo">) => chromoStart(round, players, max => randomInt(max), settings),
+        // la manche désigne le donneur : celui qui joue juste avant
+        roundFor: (seat: number, players: number) => seat + players - 1,
+        series: (settings: Settings) => settings.variant === "points" ? {unit: "points" as const, target: Number(settings.target)} : null,
+        // course aux points : le gagnant marque tout ce qui reste dans les mains des autres
+        gain: (s: ChromoState) => {
+            const left = chromoPoints(s).reduce((a, b) => a + b, 0);
+            return s.hands.map((_, seat) => seat === s.winner ? left : 0);
+        },
+        play: (s: ChromoState, seat: number, move: unknown) => chromoPlay(s, seat, move, max => randomInt(max)),
+        ranks: chromoRanks,
+        points: (s: ChromoState) => s.limit === null ? chromoPoints(s) : null,
+        view: chromoView,
+        // les robots attendent la fin de la donne, ou que les cartes du dernier coup aient fini de voler
+        pause: chromoPause,
     },
     billard: {
         name: "Billard",
         minSeats: 2,
         maxSeats: 2,
-        start: (round: number) => billardStart(round, max => randomInt(max)),
+        start: (round: number, _players: number, settings: SettingsOf<"billard">) => billardStart(round, max => randomInt(max), settings),
+        series: matchSeries,
         play: billardPlay,
         ranks: (s: BillardState) => billardOver(s) ? duelRanks(s.winner) : null,
         pause: (s: BillardState) => s.last ? shotDuration(s.last.steps) : 0,
@@ -147,9 +190,15 @@ export type RoomResult = {
     // points : total du joueur dans les jeux à score (Yams), null sinon
     players: { id: string; name: string; avatar: string | null; seat: number; rank: number; points: number | null }[];
     audience: string[];
+    // série finie : `points` compte les victoires ou les points de toute la série (null : une seule partie)
+    series: { unit: SeriesUnit; target: number } | null;
     // fin de la partie (le plateau final, montré avec le résultat)
     state: unknown;
 };
+
+// Série en cours : total de chaque place, parties finies ; `between` : la suivante va commencer ;
+// `won` : places qui ont gagné la dernière (vide : match nul)
+export type RoomSeries = { unit: SeriesUnit; target: number; tally: number[]; games: number; between: boolean; won: number[] };
 
 type Room = {
     code: string;
@@ -170,6 +219,11 @@ type Room = {
     updatedAt: number;
     // coup de robot prévu (un seul à la fois)
     botPending: boolean;
+    // réglages choisis pour chaque jeu
+    settings: Partial<Record<RoomGameCode, Settings>>;
+    series: RoomSeries | null;
+    // dernier de la partie d'avant (réglage « Le perdant commence »)
+    lastLoser: string | null;
     // exclus par l'administrateur : comptes et jetons qui ne peuvent plus entrer
     kicked: Set<string>;
 };
@@ -202,6 +256,9 @@ export type RoomView = {
     draws: number;
     // dernière partie finie (null : aucune, ou une nouvelle partie a été lancée depuis)
     result: RoomResult | null;
+    // réglages du jeu choisi, et série en cours
+    settings: Settings;
+    series: RoomSeries | null;
 };
 
 // Salon vu par l'administrateur (liste : sans la partie)
@@ -253,6 +310,10 @@ const defaultSchedule: Schedule = (fn, ms) => void setTimeout(fn, ms).unref();
 // Temps de réflexion affiché d'un robot (le calcul lui-même est quasi instantané)
 const BOT_DELAY_MS = 700;
 const BOT_DELAY_SPREAD_MS = 600;
+// Entre deux parties d'une série : le temps de voir la fin (après l'animation du dernier coup)
+const BETWEEN_MS = 4_000;
+// Match : au plus autant de parties que `target` × ce nombre (deux joueurs qui font toujours match nul)
+const MAX_GAMES_FACTOR = 3;
 
 export function createRooms(now: () => number = Date.now, schedule: Schedule = defaultSchedule) {
     const rooms = new Map<string, Room>();
@@ -270,14 +331,14 @@ export function createRooms(now: () => number = Date.now, schedule: Schedule = d
 
     // Au tour d'un robot : son coup est prévu après un court délai
     function wakeBot(room: Room) {
-        if (room.phase !== "playing" || room.state === null || room.botPending) return;
+        if (room.phase !== "playing" || room.state === null || room.botPending || room.series?.between) return;
         const turn = (room.state as { turn: number }).turn;
         const bot = room.members.find(m => m.id === room.seats[turn]);
         if (!bot?.bot) return;
         room.botPending = true;
         schedule(() => {
             room.botPending = false;
-            if (rooms.get(room.code) !== room || room.phase !== "playing" || room.seats[(room.state as { turn: number }).turn] !== bot.id) return;
+            if (rooms.get(room.code) !== room || room.phase !== "playing" || room.series?.between || room.seats[(room.state as { turn: number }).turn] !== bot.id) return;
             const think = BOTS[room.game] as (s: unknown, level: number, random: (max: number) => number) => unknown;
             try {
                 applyMove(room, room.seats.indexOf(bot.id), think(room.state, bot.bot!, max => randomInt(max)));
@@ -336,7 +397,20 @@ export function createRooms(now: () => number = Date.now, schedule: Schedule = d
     function toLobby(room: Room) {
         room.phase = "lobby";
         room.state = null;
+        room.series = null;
         fillSeats(room);
+    }
+
+    const settingsOf = (room: Room): Settings => room.settings[room.game] ?? cleanSettings(room.game, null);
+
+    // Nouvelle partie, avec les joueurs à leur place ; qui commence dépend du réglage
+    function deal(room: Room) {
+        const game = ROOM_GAMES[room.game] as SeatGame<unknown>;
+        const settings = settingsOf(room);
+        const players = room.seats.length;
+        const loser = room.seats.indexOf(room.lastLoser ?? "");
+        const seat = settings.first === "hasard" ? randomInt(players) : settings.first === "perdant" && loser >= 0 ? loser : null;
+        room.state = game.start(seat === null ? room.round : game.roundFor?.(seat, players) ?? seat, players, settings);
     }
 
     function addMember(room: Room, identity: Identity, bot: number | null = null): Member {
@@ -366,6 +440,7 @@ export function createRooms(now: () => number = Date.now, schedule: Schedule = d
                 seat: room.seats.includes(m.id) ? room.seats.indexOf(m.id) : null, bot: m.bot,
             })),
             seats: room.seats, state: seen(room, room.game, room.state, member), round: room.round, scores: room.scores, draws: room.draws,
+            settings: settingsOf(room), series: room.series,
             result: room.result && {...room.result, state: seen(room, room.result.game, room.result.state, member)},
         };
     }
@@ -411,7 +486,32 @@ export function createRooms(now: () => number = Date.now, schedule: Schedule = d
         room.state = next;
         const ranks = game.ranks(next);
         if (!ranks) return;
-        const points = game.points?.(next);
+        const last = Math.max(...ranks);
+        room.lastLoser = last > 1 ? room.seats[ranks.indexOf(last)]! : null;
+        room.round++;
+        const series = room.series;
+        if (series) {
+            const gain = game.gain?.(next) ?? ranks.map(r => r === 1 && last > 1 ? 1 : 0);
+            series.tally = series.tally.map((t, i) => t + gain[i]!);
+            series.games++;
+            series.won = last > 1 ? ranks.flatMap((r, i) => r === 1 ? [i] : []) : [];
+            const over = series.tally.some(t => t >= series.target) || (series.unit === "wins" && series.games >= series.target * MAX_GAMES_FACTOR);
+            if (!over) {
+                series.between = true;
+                schedule(() => {
+                    if (rooms.get(room.code) !== room || room.series !== series) return;
+                    series.between = false;
+                    deal(room);
+                    touch(room);
+                }, BETWEEN_MS + (game.pause?.(next) ?? 0));
+                return;
+            }
+            finish(room, next, series.tally.map(t => 1 + series.tally.filter(o => o > t).length), series.tally);
+        } else finish(room, next, ranks, game.points?.(next) ?? null);
+    }
+
+    // Fin de la partie (ou de la série) : le résultat, et tout le monde revient au salon d'attente
+    function finish(room: Room, state: unknown, ranks: number[], points: number[] | null) {
         const players = room.seats.map((id, seat) => {
             const m = room.members.find(x => x.id === id)!;
             return {id, name: m.name, avatar: m.avatar, seat, rank: ranks[seat]!, points: points?.[seat] ?? null};
@@ -419,8 +519,8 @@ export function createRooms(now: () => number = Date.now, schedule: Schedule = d
         // tout le monde premier : match nul ; sinon une victoire de plus pour chaque premier
         if (players.every(p => p.rank === 1)) room.draws++;
         else for (const p of players.filter(p => p.rank === 1)) room.scores[p.id] = (room.scores[p.id] ?? 0) + 1;
-        room.round++;
-        room.result = {id: room.round, game: room.game, players, audience: room.members.map(m => m.id), state: next};
+        const series = room.series && {unit: room.series.unit, target: room.series.target};
+        room.result = {id: room.round, game: room.game, players, audience: room.members.map(m => m.id), series, state};
         toLobby(room);
     }
 
@@ -431,6 +531,7 @@ export function createRooms(now: () => number = Date.now, schedule: Schedule = d
             const room: Room = {
                 code, game, phase: "lobby", hostId: "", members: [], seats: [], state: null, round: 0,
                 scores: {}, draws: 0, result: null, version: 1, createdAt: now(), updatedAt: now(), botPending: false, kicked: new Set(),
+                settings: {}, series: null, lastLoser: null,
             };
             const member = addMember(room, identity);
             room.hostId = member.id;
@@ -521,7 +622,17 @@ export function createRooms(now: () => number = Date.now, schedule: Schedule = d
             room.scores = {};
             room.draws = 0;
             room.round = 0;
+            room.lastLoser = null;
             fillSeats(room);
+            touch(room);
+        },
+
+        // Chef, au salon d'attente : régler le jeu choisi (une valeur inconnue devient celle par défaut)
+        configure(code: string, token: string | null, settings: unknown) {
+            const room = find(code);
+            host(room, token);
+            if (room.phase !== "lobby") throw new RoomError("Reviens au salon d'attente pour changer les réglages");
+            room.settings[room.game] = cleanSettings(room.game, settings);
             touch(room);
         },
 
@@ -535,7 +646,9 @@ export function createRooms(now: () => number = Date.now, schedule: Schedule = d
             if (room.seats.length < game.minSeats) throw new RoomError(`Il faut au moins ${game.minSeats} joueurs pour lancer la partie`);
             room.phase = "playing";
             room.result = null;
-            room.state = game.start(room.round, room.seats.length);
+            const series = game.series?.(settingsOf(room)) ?? null;
+            room.series = series && {...series, tally: room.seats.map(() => 0), games: 0, between: false, won: []};
+            deal(room);
             touch(room);
         },
 
