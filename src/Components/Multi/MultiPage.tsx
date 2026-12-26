@@ -16,7 +16,7 @@ import RulesDialog from "./rules/RulesDialog.tsx";
  * « Créer un salon », ou un clic sur un jeu, crée un salon (ce jeu présélectionné) dont on devient le chef : on y attend
  * les autres, le chef choisit le jeu et lance la partie. Un invité donne d'abord son pseudo.
  * Un code reçu d'un·e ami·e mène à son salon (/multijoueur/<code>, le même lien que celui qu'on partage).
- * Cartes « bientôt » : les jeux prévus (Yams, jeux de cartes).
+ * Un jeu prévu mais pas encore jouable peut avoir sa carte « bientôt » (voir multiGames.ts).
  */
 
 const CODE_LENGTH = 5;
