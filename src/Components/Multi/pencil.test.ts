@@ -2,7 +2,8 @@ import {describe, expect, it} from "vitest";
 import {FIRE_TAKES} from "../../Services/fireSamples.ts";
 import {ICE_TAKES} from "../../Services/iceSamples.ts";
 import {PENCIL_TAKES} from "../../Services/pencilSamples.ts";
-import {drawingTimes, markMs, STRIKE_MS} from "./pencil.ts";
+import {drawingTimes, markMs} from "./pencil.ts";
+import {STRIKE_MS} from "./pencilStrokes.ts";
 
 describe("tracé au crayon du morpion", () => {
     it("un coup simple s'arrête avec son signe", () => {

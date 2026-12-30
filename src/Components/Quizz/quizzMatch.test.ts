@@ -2,7 +2,7 @@ import {describe, expect, it} from "vitest";
 import {type PlayableTopic, QUIZZ_CATEGORIES, QUIZZ_TOPICS} from "./topics/index.ts";
 import {QUIZZ_TOPIC_CATEGORIES, QUIZZ_TOPIC_NAMES} from "../../../backend/src/utils/quizz.ts";
 import {QUESTION_KEY} from "../../../backend/src/utils/quizzDuel.ts";
-import {THEME_CATEGORIES} from "../../../backend/src/utils/quizzThemes.ts";
+import {THEME_CATEGORIES} from "../../../backend/src/utils/quizzCategories.ts";
 import {CATEGORY_LABELS} from "../../../backend/src/utils/quizzMixes.ts";
 import {buildMixTopic, mixKind, quizzPath} from "./quizzMixes.ts";
 import {buildMatch, fromServer, knownQuestions, MAX_SCORE, pointsFor, ROUNDS} from "./quizzMatch.ts";

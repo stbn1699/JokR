@@ -2,7 +2,8 @@ import type {CSSProperties} from "react";
 import {morpionFading, morpionOver, type MorpionState} from "../../../backend/src/utils/morpion.ts";
 import {MARK_CELL, markMaterials} from "../../Services/markStyles.ts";
 import {Mark, Strike} from "./Mark.tsx";
-import {RUB_MS, useBeforeMove, usePencil} from "./pencil.ts";
+import {useBeforeMove, usePencil} from "./pencil.ts";
+import {RUB_MS} from "./pencilStrokes.ts";
 
 /**
  * Plateau du morpion dans un salon : 3 × 3 cases (ou plus, réglage), éphémère : le signe qui va s'effacer est pâli ; croix (place 0) en bleu, ronds (place 1) en rose.

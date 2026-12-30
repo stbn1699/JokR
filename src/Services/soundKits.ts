@@ -1,5 +1,5 @@
 import {EJECT_MS, FALL_SHARE, fallMs} from "../Components/Multi/quatreMotion.ts";
-import {RUB_MS, STRIKE_MS, type Stroke, STROKES} from "../Components/Multi/pencil.ts";
+import {RUB_MS, STRIKE_MS, type Stroke, STROKES} from "../Components/Multi/pencilStrokes.ts";
 import type {DiscMaterial} from "./discStyles.ts";
 import {DISC_TAKES} from "./discSamples.ts";
 import {CARD_TAKES} from "./cardSamples.ts";
@@ -298,7 +298,7 @@ const COMMON: Record<GameEvent, (k: KitPlayer, arg?: number) => void> = {
         k.arp(Array.from({length: top}, (_, i) => i * 2), {step: 0.045, vel: 0.55, inst: "celesta"});
     },
 
-    // Morpion : crayon sur une feuille, un grattement par trait (mêmes instants que le dessin, voir pencil.ts).
+    // Morpion : crayon sur une feuille, un grattement par trait (mêmes instants que le dessin, voir pencilStrokes.ts).
     // arg 1 : grand signe d'une grille gagnée (morpion ultime), plus appuyé
     cross: (_k, big = 0) => STROKES[0].forEach(s => pencil("stroke", s, big ? 1.3 : 1)),
     circle: (_k, big = 0) => STROKES[1].forEach(s => pencil("circle", s, big ? 1.3 : 1)),

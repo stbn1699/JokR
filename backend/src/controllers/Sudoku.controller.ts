@@ -3,13 +3,13 @@ import {countClues, SUDOKU_LIMITS, SudokuService} from "../services/Sudoku.servi
 import {asyncHandler} from "../AsyncRouteHandlerMiddleware.js";
 import type {ProgressionService} from "../services/Progression.service.js";
 import type {GamesService} from "../services/Games.service.js";
-import {finalTime, shownTime, type PuzzleStore} from "../services/PuzzleStore.js";
+import {shownTime, type PuzzleStore} from "../services/PuzzleStore.js";
 import type {AuthLocals} from "../middleware/auth.js";
-import {DAILY_REWARD_MULTIPLIER, type DailyService} from "../services/Daily.service.js";
+import type {DailyService} from "../services/Daily.service.js";
 import {routeParam} from "../utils/validation.js";
 import {tracker} from "../services/tracker.js";
 import type {LevelsRepository} from "../repository/Levels.repository.js";
-import {recordStoredLevelWin} from "../services/levelWin.js";
+import {winResult} from "../services/gridWin.js";
 
 const GAME_CODE = "SUDOKU";
 
@@ -104,51 +104,14 @@ export function createSudokuController(
                 return;
             }
 
-            // Partie terminée : on la retire tout de suite pour empêcher une double validation
-            store.delete(gameId);
-
-            // Temps mesuré par le serveur (temps passé sur la grille)
-            const durationMs = finalTime(game);
-            tracker.finished(gameId, durationMs, res.locals.userId);
-
-            // Invité : grille valide mais pas d'XP
-            const userId = res.locals.userId;
-            if (!userId) {
-                res.status(200).json({status: 'ok', data: {xp: undefined, durationMs}});
-                return;
-            }
-
-            // Mode Niveaux : réussite enregistrée ; un niveau déjà réussi ne rapporte plus rien
-            if (game.level || game.season) {
-                const data = await recordStoredLevelWin(levels, progressionService, GAME_CODE, game, userId, durationMs, async () => {
-                    const baseXp = await gamesService.getBaseXp(GAME_CODE) ?? 0;
-                    return {xp: service.computeXp(baseXp, game.cluesCount), credits: service.computeCredits(81 - game.cluesCount), gridSize: 9, emptyCells: 81 - game.cluesCount};
-                });
-                res.status(200).json({status: "ok", data});
-                return;
-            }
-
-            // Défi du jour : une seule réussite compte par jour (pas d'XP pour les suivantes)
-            const daily = game.daily ? await dailyService.recordResult(GAME_CODE, game.daily, userId, durationMs) : undefined;
-            if (daily && !daily.counted) {
-                res.status(200).json({status: 'ok', data: {xp: undefined, durationMs, daily}});
-                return;
-            }
-
-            // XP calculée uniquement côté serveur, à partir du nombre réel d'indices de la grille
-            const baseXp = await gamesService.getBaseXp(GAME_CODE) ?? 0;
-            // Défi du jour (réussite qui compte) : XP et crédits doublés
-            const multiplier = daily?.counted ? DAILY_REWARD_MULTIPLIER : 1;
-            const xp = service.computeXp(baseXp, game.cluesCount) * multiplier;
-            const credits = service.computeCredits(81 - game.cluesCount) * multiplier;
-
-            const {personalBest, xp: xpWon, credits: creditsWon, streak} = await progressionService.recordWin(userId, GAME_CODE, xp, {
-                gridSize: 9,
-                emptyCells: 81 - game.cluesCount,
-                durationMs,
-            }, credits);
-
-            res.status(200).json({status: 'ok', data: {xp: xpWon, credits: creditsWon, rewardMultiplier: multiplier, durationMs, personalBest, streak, daily}});
+            // Partie terminée : temps, XP, crédits, défi du jour et niveaux, comme les autres jeux de grille
+            const emptyCells = 81 - game.cluesCount;
+            const deps = {progression: progressionService, games: gamesService, daily: dailyService, levels};
+            const data = await winResult(GAME_CODE, gameId, game, res.locals.userId, deps, {
+                store, gridSize: 9, emptyCells,
+                xp: baseXp => service.computeXp(baseXp, game.cluesCount), credits: () => service.computeCredits(emptyCells),
+            });
+            res.status(200).json({status: "ok", data});
         })
     };
 }

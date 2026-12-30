@@ -1,4 +1,4 @@
-import {THEME_CATEGORIES, type ThemeCategory} from "./quizzThemes.js";
+import {THEME_CATEGORIES, type ThemeCategory} from "./quizzCategories.js";
 
 /*
  * Mélanges de thèmes du Quizz : des « thèmes » qui piochent leurs questions dans plusieurs autres.

@@ -3,7 +3,8 @@ import {type CSSProperties, useId} from "react";
 import type {MarkMaterial} from "../../Services/markStyles.ts";
 import {EMBERS, FLAMES} from "./fireArt.ts";
 import {BAR, type Facet, GLINT, RING} from "./iceArt.ts";
-import {markMs, STRIKE_MS, STROKES} from "./pencil.ts";
+import {markMs} from "./pencil.ts";
+import {STRIKE_MS, STROKES} from "./pencilStrokes.ts";
 
 /**
  * Signes du morpion : la croix (place 0) et le rond (place 1), et le trait qui barre l'alignement, au crayon, en glace

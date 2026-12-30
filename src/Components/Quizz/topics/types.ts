@@ -17,7 +17,7 @@ export type QuizzQuestion = {
 };
 
 // Grandes familles de thèmes, dans l'ordre d'affichage de la page Quizz (une catégorie sans thème n'est pas affichée).
-// Même liste que THEME_CATEGORIES (backend/src/utils/quizzThemes.ts) ; `icon` : icône des thèmes créés par les joueurs
+// Même liste que THEME_CATEGORIES (backend/src/utils/quizzCategories.ts) ; `icon` : icône des thèmes créés par les joueurs
 export const QUIZZ_CATEGORIES = [
     {id: "cinema", label: "Cinéma", icon: FaFilm},
     {id: "series", label: "Séries", icon: FaTv},

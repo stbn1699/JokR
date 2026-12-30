@@ -3,11 +3,8 @@
  * même à moitié fait) et de la soumission (strictes : tout doit être bon). Partagé avec le site.
  */
 import {QUIZZ_TOPIC_NAMES, questionProblem, ANSWER_MAX, QUESTION_MAX} from "./quizz.js";
+import {THEME_CATEGORIES} from "./quizzCategories.js";
 import {isMixSlug} from "./quizzMixes.js";
-
-// Catégories des thèmes (src/Components/Quizz/topics/types.ts, même ordre) : un test du site vérifie la liste
-export const THEME_CATEGORIES = ["cinema", "series", "jeux-video", "livres", "anime", "musique", "sport", "internet", "culture"] as const;
-export type ThemeCategory = typeof THEME_CATEGORIES[number];
 
 // Couleurs proposées pour un thème
 export const THEME_COLORS = ["#facc15", "#f97316", "#dc2626", "#db2777", "#9333ea", "#2563eb", "#22d3ee", "#16a34a", "#84cc16", "#94a3b8"] as const;
