@@ -4,9 +4,9 @@ Ce fichier est affiché sur le site (page « Nouveautés »). Pour une nouvelle 
 en haut et mettre le même numéro dans le champ `version` de `package.json`.
 Pour remercier un joueur (idée ou bug remonté), écrire son pseudo précédé de @ : il devient un lien vers son profil.
 
-## 7.0.0 — 27 décembre 2026
+## 7.0.0 — 30 décembre 2026
 
-Nouvel onglet : le Multijoueur ! Six jeux à jouer en direct avec tes ami·e·s, d'un simple lien et sans compte.
+Nouvel onglet : le Multijoueur ! Six jeux à jouer en direct avec tes ami·e·s, d'un simple lien et sans compte. Et le 1er janvier, ton année 2026 t'attend dans un paquet de cartes.
 
 ### Multijoueur
 - Six jeux : Morpion, Morpion ultime, Quatre en ligne et Billard à 2, Yams jusqu'à 6 et Chromo, un jeu de cartes, jusqu'à 8
@@ -26,6 +26,15 @@ Nouvel onglet : le Multijoueur ! Six jeux à jouer en direct avec tes ami·e·s,
 - Des préréglages tout prêts, comme les « Règles du bar » au billard
 - Aux jeux à 2, des matchs en 2, 3 ou 5 victoires
 
+### Ton récap 2026
+- Il s'ouvre le 1er janvier 2027 à minuit
+- Tes grilles, tes jeux préférés, tes jours de jeu, tes défis, ton Quizz… une carte à la fois, et seulement celles qui ont quelque chose à raconter
+- La dernière carte est ton Joker : il y en a 11, selon ta façon de jouer
+- Partage ton Joker en image, avec ou sans ton pseudo
+- 2 026 crédits t'attendent sur la dernière carte
+- À retrouver en tête des pages de jeux jusqu'au 10 janvier, puis dans le menu de ton compte jusqu'à la fin du mois
+- Seule l'année 2026 compte : tes parties de janvier ne changent plus rien au récap
+
 ### Boutique
 - Morpion : des signes de glace et de feu, valables aussi au Morpion ultime
 - Quatre en ligne : des jetons de glace, de feu, en pièces d'or et de cuivre, en biscuits ou en pierres précieuses
@@ -39,6 +48,8 @@ Nouvel onglet : le Multijoueur ! Six jeux à jouer en direct avec tes ami·e·s,
 - Nouvelle page « Crédits et sources », en bas du site : les sons, photos, icônes et données faits par d'autres, avec leurs auteurs
 
 ### Corrections
+- La page des récompenses de la saison d'hiver ne fait plus ramer le navigateur
+- Classements : changer vite d'onglet n'affiche plus les joueurs de l'ancien onglet
 - Les Dés givrés gagnés dans le passe Hiver peuvent être choisis dans Personnaliser
 
 ## 6.2.0 — 21 décembre 2026
