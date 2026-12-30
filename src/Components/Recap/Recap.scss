@@ -1,0 +1,567 @@
+// Récap de l'année : page plein écran (paquet de cartes), feuille de partage, popup, et carte en tête des pages de jeux
+$cream : #f4e5cb;
+$ink   : #1b1613;
+$red   : #a8232b;
+$gold  : #d9a520;
+$night : radial-gradient(circle at 10% 10%, #6d2b15, transparent 60%), radial-gradient(circle at 95% 60%, #0b3c5d, transparent 60%), #070b18;
+
+// ---------- Page (tailles en px : sur ordinateur, le site réduit l'unité rem)
+
+.recap {
+	position           : fixed;
+	inset              : 0;
+	z-index            : 60; // au-dessus du bouton « Un bug ? » et du pied de page
+	display            : grid;
+	grid-template-rows : auto minmax(0, 1fr) auto auto;
+	justify-items      : center;
+	gap                : 10px;
+	box-sizing         : border-box;
+	height             : 100dvh;
+	padding            : calc(13px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+	overflow           : hidden;
+	background         : $night;
+	color              : $cream;
+	// la police n'a qu'une graisse, très fine : le petit texte est épaissi pour rester lisible sur un téléphone
+	font-size          : 17px;
+	font-weight        : 600;
+	line-height        : 1.35;
+
+	button { touch-action : manipulation; }
+
+	button:focus-visible, a:focus-visible {
+		outline        : 3px solid $gold;
+		outline-offset : 3px;
+	}
+}
+
+.recap-top, .recap-actions {
+	display     : flex;
+	align-items : center;
+	gap         : 10px;
+	width       : min(100%, 416px);
+}
+
+.recap-steps {
+	display : flex;
+	flex    : 1;
+	gap     : 4px;
+
+	i {
+		flex          : 1;
+		height        : 4px;
+		border-radius : 4px;
+		background    : rgba(244, 229, 203, 0.25);
+
+		&.done { background : $cream; }
+	}
+}
+
+.recap-close {
+	display       : grid;
+	place-items   : center;
+	width         : 44px;
+	height        : 44px;
+	padding       : 0;
+	border        : 0;
+	background    : none;
+	color         : $cream;
+	font-size     : 21px;
+	cursor        : pointer;
+}
+
+.recap-main, .recap-back {
+	display         : inline-flex;
+	align-items     : center;
+	justify-content : center;
+	gap             : 8px;
+	box-sizing      : border-box;
+	min-height      : 54px;
+	border          : 0;
+	border-radius   : 12px;
+	font            : inherit;
+	font-size       : 19px;
+	font-weight     : 700;
+	cursor          : pointer;
+}
+
+.recap-main {
+	flex            : 1;
+	padding         : 6px 16px;
+	background      : $cream;
+	color           : $ink;
+	text-decoration : none;
+
+	&.gift { background : $gold; }
+
+	&:disabled { opacity : 0.6; }
+}
+
+.recap-back {
+	width      : 56px;
+	padding    : 0;
+	background : rgba(244, 229, 203, 0.15);
+	color      : $cream;
+
+	&:disabled { opacity : 0.3; cursor : default; }
+}
+
+.recap-note {
+	min-height : 1.35em;
+	margin     : 0;
+	font-size  : 16px;
+	text-align : center;
+}
+
+// connexion, attente, erreur
+.recap-message {
+	grid-template-rows : none;
+	align-content      : center;
+	gap                : 16px;
+	text-align         : center;
+
+	h1, p { margin : 0; }
+
+	h1 { font-size : 32px; }
+
+	.recap-main { flex : none; min-width : 224px; }
+}
+
+.recap-quit {
+	min-height      : 44px;
+	border          : 0;
+	background      : none;
+	color           : $cream;
+	font            : inherit;
+	text-decoration : underline;
+	cursor          : pointer;
+}
+
+// ---------- Paquet
+
+.recap-deck {
+	position       : relative;
+	width          : 100%;
+	max-width      : 416px;
+	container-type : size;
+	touch-action   : pan-y;
+	cursor         : grab;
+	user-select    : none;
+	-webkit-user-select : none;
+}
+
+.recap-card-move {
+	position       : absolute;
+	inset          : 0;
+	pointer-events : none;
+}
+
+.recap-card {
+	position        : absolute;
+	inset           : 0;
+	display         : flex;
+	flex-direction  : column;
+	justify-content : center;
+	box-sizing      : border-box;
+	width           : min(88%, 345px);
+	height          : min(94%, 545px);
+	margin          : auto;
+	padding         : 46px 18px;
+	overflow        : hidden;
+	border-radius   : 20px;
+	background      : $cream;
+	box-shadow      : 0 10px 30px rgba(0, 0, 0, 0.5);
+	color           : $ink;
+	text-align      : center;
+
+	h2 {
+		margin      : 0 0 2.2cqh;
+		font-size   : clamp(20px, 6cqw, 25px);
+		line-height : 1.15;
+	}
+
+	p {
+		max-width : 27ch;
+		margin    : 1.4cqh auto 0;
+		font-size : 17px;
+
+		&:empty { display : none; }
+	}
+
+	dl, dd, dt { margin : 0; }
+
+	// cartes qui attendent dessous
+	&.under { transform : rotate(2.2deg) translateY(5px); filter : brightness(0.82); }
+
+	&.under.second { transform : rotate(-2deg) translateY(7px); filter : brightness(0.65); }
+
+	&.from-deck { animation : recap-from-deck 0.32s cubic-bezier(.2, .8, .3, 1); }
+
+	&.from-left { animation : recap-from-left 0.32s cubic-bezier(.2, .8, .3, 1); }
+
+	&.to-left { animation : recap-to-left 0.32s ease-in forwards; }
+}
+
+.recap-big {
+	font-size   : clamp(56px, 22cqw, 94px);
+	font-weight : 700;
+	line-height : 0.95;
+
+	&.long { font-size : clamp(40px, 15cqw, 70px); }
+}
+
+.red .recap-big, .red .recap-corner { color : $red; }
+
+.recap-corner {
+	position    : absolute;
+	top         : 12px;
+	left        : 14px;
+	font-size   : 22px;
+	font-weight : 700;
+	line-height : 1;
+
+	b {
+		display : block;
+		font    : 400 22px/1 'Segoe UI Symbol', 'Noto Sans Symbols 2', 'Apple Symbols', sans-serif;
+	}
+
+	&.bottom {
+		top       : auto;
+		right     : 14px;
+		bottom    : 12px;
+		left      : auto;
+		transform : rotate(180deg);
+	}
+}
+
+// Couverture : dos de carte
+.recap-card.back {
+	background : $red;
+	color      : $cream;
+
+	&::before {
+		content       : "";
+		position      : absolute;
+		inset         : 12px;
+		border        : 2px solid $cream;
+		border-radius : 14px;
+		background    : repeating-linear-gradient(45deg, rgba(244, 229, 203, 0.11) 0 2px, transparent 2px 14px),
+		                repeating-linear-gradient(-45deg, rgba(244, 229, 203, 0.11) 0 2px, transparent 2px 14px);
+	}
+
+	> * { position : relative; }
+
+	h2 { overflow-wrap : anywhere; }
+
+	.recap-big { font-size : clamp(72px, 28cqw, 114px); }
+}
+
+// Jeux de l'année
+.recap-games {
+	display    : grid;
+	gap        : min(12px, 1.8cqh);
+	margin     : 0;
+	padding    : 0;
+	list-style : none;
+	text-align : left;
+
+	li {
+		display               : grid;
+		grid-template-columns : 36px 1fr auto;
+		align-items           : center;
+		gap                   : 10px;
+
+		&:first-child {
+			font-size   : 21px;
+			font-weight : 700;
+
+			i { height : 13px; background : $red; }
+		}
+	}
+
+	img {
+		display       : block;
+		width         : 36px;
+		height        : 36px;
+		border-radius : 9px;
+	}
+
+	i {
+		display       : block;
+		min-width     : 9px;
+		height        : 9px;
+		border-radius : 9px;
+		background    : $ink;
+	}
+}
+
+// Jours joués
+.recap-card.red em { color : $red; font-style : normal; }
+
+.recap-months {
+	display               : grid;
+	grid-template-columns : 1fr 1fr;
+	gap                   : 16px;
+	font-size             : 16px;
+}
+
+.recap-month {
+	display               : grid;
+	grid-template-columns : repeat(7, 1fr);
+	gap                   : 3px;
+	margin-top            : 6px;
+
+	i {
+		aspect-ratio  : 1;
+		border-radius : 4px;
+		background    : rgba(27, 22, 19, 0.1);
+
+		&.blank { background : none; }
+
+		&.played { background : rgba(27, 22, 19, 0.72); }
+
+		&.streak { background : $red; }
+
+		&.outage { background : repeating-linear-gradient(45deg, rgba(27, 22, 19, 0.35) 0 2px, transparent 2px 5px); }
+	}
+}
+
+// Défis du jour
+.recap-trio {
+	display         : flex;
+	justify-content : center;
+	gap             : 18px;
+
+	> div { display : flex; flex-direction : column; }
+
+	dd { font-size : 40px; font-weight : 700; line-height : 1; }
+}
+
+.recap-duel {
+	display         : flex;
+	align-items     : center;
+	justify-content : center;
+	gap             : 14px;
+}
+
+.recap-score { font-size : 44px; font-weight : 700; line-height : 1; white-space : nowrap; }
+
+// Tous ensemble : un point par grille, le sien en rouge
+.recap-dots {
+	display         : flex;
+	flex-wrap       : wrap;
+	justify-content : center;
+	gap             : 8px;
+	width           : 80%;
+	margin          : 0 auto 1cqh;
+
+	i {
+		width         : 15px;
+		height        : 15px;
+		border-radius : 50%;
+		background    : rgba(27, 22, 19, 0.2);
+
+		&.mine { background : $red; transform : scale(1.35); }
+	}
+}
+
+// Le Joker
+.recap-card.joker {
+	padding-block : 30px;
+	background    : #17120f;
+	box-shadow    : inset 0 0 0 3px $gold, 0 10px 30px rgba(0, 0, 0, 0.5);
+	color         : $cream;
+
+	h2 { margin-bottom : 0; color : $gold; font-size : clamp(23px, 7cqw, 28px); }
+
+	.recap-corner {
+		color            : $gold;
+		font-size        : 18px;
+		writing-mode     : vertical-rl;
+		text-orientation : upright;
+		letter-spacing   : -3px;
+
+		// petit téléphone : le coin du bas toucherait les chiffres
+		@container (max-height : 440px) {
+			&.bottom { display : none; }
+		}
+	}
+}
+
+.recap-joker-art {
+	display : block;
+	width   : min(58%, 34cqh);
+	margin  : 0 auto 1cqh;
+}
+
+.recap-stats {
+	display         : flex;
+	flex-wrap       : wrap;
+	justify-content : center;
+	gap             : 1.4cqh 0;
+	padding-top     : 2.4cqh;
+
+	> div { display : flex; flex-direction : column; width : 50%; }
+
+	dd { font-size : 22px; font-weight : 700; line-height : 1.1; }
+
+	dt { font-size : 16px; line-height : 1.2; opacity : 0.85; }
+}
+
+@keyframes recap-from-deck {
+	from { transform : rotate(2.2deg) scale(0.96); filter : brightness(0.8); }
+}
+
+@keyframes recap-from-left {
+	from { transform : translateX(-120%) rotate(-14deg); }
+}
+
+@keyframes recap-to-left {
+	to { transform : translateX(-130%) rotate(-16deg); }
+}
+
+@keyframes recap-fade {
+	from { opacity : 0; }
+}
+
+// ---------- Partage
+
+.recap-share-overlay {
+	position        : fixed;
+	inset           : 0;
+	z-index         : 1;
+	display         : flex;
+	align-items     : flex-end;
+	justify-content : center;
+	background      : rgba(0, 0, 0, 0.55);
+}
+
+.recap-share {
+	display        : grid;
+	gap            : 10px;
+	justify-items  : center;
+	box-sizing     : border-box;
+	width          : min(100%, 448px);
+	max-height     : 100%;
+	padding        : 19px 19px calc(13px + env(safe-area-inset-bottom));
+	overflow-y     : auto;
+	border-radius  : 24px 24px 0 0;
+	background     : $cream;
+	color          : $ink;
+	outline        : none;
+
+	h3, p { margin : 0; }
+
+	h3 { font-size : 23px; }
+
+	label { display : flex; align-items : center; gap : 10px; min-height : 44px; cursor : pointer; }
+
+	input { width : 22px; height : 22px; accent-color : $red; }
+
+	.recap-main { width : 100%; background : $ink; color : $cream; }
+}
+
+.recap-share-preview {
+	height        : min(44dvh, 384px);
+	aspect-ratio  : 9 / 16;
+	overflow      : hidden;
+	border-radius : 12px;
+	background    : #070b18;
+
+	img { display : block; width : 100%; height : 100%; }
+}
+
+.recap-share-close {
+	min-height : 44px;
+	border     : 0;
+	background : none;
+	color      : $ink;
+	font       : inherit;
+	cursor     : pointer;
+}
+
+@media (min-width : 700px) and (min-height : 600px) {
+	.recap-share-overlay { align-items : center; }
+
+	.recap-share { border-radius : 24px; }
+}
+
+// ---------- Popup de l'accueil
+
+.modal.success-modal.recap-popup {
+	width      : min(26rem, calc(100vw - 2rem));
+	background : $night;
+	border     : 2px solid $gold;
+
+	img { display : block; width : 9rem; margin : 0 auto 0.6rem; }
+
+	h2 { color : $cream; }
+
+	p { font-size : 1.15rem; }
+}
+
+// ---------- En tête des pages de jeux (jusqu'au 10 janvier)
+
+// Hasard, Quizz, Multijoueur : une bande sur toute la largeur
+.recap-banner {
+	display         : flex;
+	align-items     : center;
+	gap             : 1rem;
+	box-sizing      : border-box;
+	width           : 100%;
+	padding         : 0.8rem 1.1rem;
+	border          : 2px solid $cream;
+	border-radius   : 14px;
+	background      : repeating-linear-gradient(45deg, rgba(244, 229, 203, 0.08) 0 2px, transparent 2px 14px),
+	                  repeating-linear-gradient(-45deg, rgba(244, 229, 203, 0.08) 0 2px, transparent 2px 14px), $red;
+	color           : $cream;
+	text-align      : left;
+	text-decoration : none;
+
+	img { flex : none; width : 5rem; }
+
+	strong { display : block; font-size : 1.4rem; line-height : 1.15; }
+
+	&:hover, &:focus-visible { filter : brightness(1.12); }
+}
+
+// Accueil des puzzles : une carte de la grille, comme les jeux
+.game-list .recap-tile {
+	--type : #{$cream};
+
+	.game {
+		position        : relative;
+		background      : repeating-linear-gradient(45deg, rgba(244, 229, 203, 0.1) 0 2px, transparent 2px 14px),
+		                  repeating-linear-gradient(-45deg, rgba(244, 229, 203, 0.1) 0 2px, transparent 2px 14px), $red;
+		border-color    : $cream;
+		color           : $cream;
+		text-decoration : none;
+	}
+
+	img { width : 8.5rem; height : 8.5rem; margin : 0 0 0.4rem; object-fit : contain; }
+
+	.recap-tile-sub { margin-top : 0.25rem; font-size : 0.9rem; }
+
+	// sous la carte, sur téléphone seulement
+	.recap-tile-line { display : none; }
+
+	@media (max-width : 760px) {
+		img { width : 72%; height : auto; aspect-ratio : 1; margin : 0 0 0.3rem; }
+
+		.recap-tile-sub { display : none; }
+
+		.recap-tile-line {
+			display     : block;
+			margin      : 0.5rem 0 0;
+			color       : $cream;
+			font-size   : 1.05rem;
+			text-align  : center;
+			white-space : nowrap;
+		}
+	}
+}
+
+@media (prefers-reduced-motion : reduce) {
+	.recap-card.from-deck, .recap-card.from-left { animation : recap-fade 0.2s; }
+
+	.recap-card.to-left { display : none; }
+}

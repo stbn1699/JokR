@@ -2,6 +2,7 @@ import "./Multi.scss";
 import "./MultiHub.scss";
 import {type FormEvent, useState} from "react";
 import {FaArrowRight, FaBook, FaChevronRight, FaPlus} from "react-icons/fa";
+import RecapEntry from "../Recap/RecapEntry.tsx";
 import {useNavigate} from "react-router-dom";
 import {useAuth} from "../../Context/authContext.ts";
 import {multiService, type RoomGameCode} from "../../Services/multi.service.ts";
@@ -62,6 +63,8 @@ export default function MultiPage() {
                 <h1>Multijoueur</h1>
                 <p>Joue en direct avec tes ami·e·s. Pas besoin de compte.</p>
             </header>
+
+            <RecapEntry/>
 
             <div className="multi-hub-actions">
                 <button type="button" className="multi-hub-create" disabled={busy} onClick={() => pick(DEFAULT_GAME)}>

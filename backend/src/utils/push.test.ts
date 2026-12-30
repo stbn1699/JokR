@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {isPushEndpoint, isPushNight, parsePushSubscription, pushMessage} from "./push.js";
+import {isPushEndpoint, isPushNight, NIGHT_HELD_KINDS, parsePushSubscription, pushMessage} from "./push.js";
 
 describe("isPushNight", () => {
     it("garde la nuit de 22 h à 9 h, heure de Paris, en hiver", () => {
@@ -97,6 +97,13 @@ describe("pushMessage", () => {
         expect(m?.title).toBe("Saison Hiver terminée");
         expect(m?.body).toBe("Tes récompenses pas récupérées t'ont été données : +225 crédits, 2 tickets de loterie, 1 tour de roue, Dés givrés");
         expect(m?.url).toBe("/");
+    });
+
+    it("annonce le récap de l'année, gardé pour le matin", () => {
+        expect(pushMessage({id: "14", kind: "recap_ready", data: {year: 2026}})).toMatchObject({title: "Ton récap 2026 est prêt", url: "/recap"});
+        expect(NIGHT_HELD_KINDS).toContain("recap_ready");
+        // reçu du cadeau : pas de push
+        expect(pushMessage({id: "15", kind: "recap_gift", data: {year: 2026, credits: 2026}})).toBeNull();
     });
 
     it("annonce une question du Quizz validée", () => {

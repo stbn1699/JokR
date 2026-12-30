@@ -44,6 +44,7 @@ import achievementsRoutes from "./routes/Achievements.routes.js";
 import multiRoutes from "./routes/Multi.routes.js";
 import adventRoutes from "./routes/Advent.routes.js";
 import seasonsRoutes from "./routes/Seasons.routes.js";
+import recapRoutes from "./routes/Recap.routes.js";
 import giftCodesRoutes from "./routes/GiftCodes.routes.js";
 import {achievements} from "./services/achievements/index.js";
 import {peekUserId} from "./middleware/auth.js";
@@ -64,6 +65,8 @@ import {StreakRepository} from "./repository/Streak.repository.js";
 import {startStreakScheduler} from "./services/streakScheduler.js";
 import {SeasonsRepository} from "./repository/Seasons.repository.js";
 import {startSeasonScheduler} from "./services/seasonScheduler.js";
+import {RecapRepository} from "./repository/Recap.repository.js";
+import {startRecapScheduler} from "./services/recapScheduler.js";
 import adminModeRoutes from "./routes/AdminMode.routes.js";
 import maintenanceRoutes from "./routes/Maintenance.routes.js";
 import {blockNewGames} from "./middleware/maintenance.js";
@@ -181,6 +184,7 @@ api.use("/achievements", achievementsRoutes);
 api.use("/multi", multiRoutes);
 api.use("/advent", adventRoutes);
 api.use("/seasons", seasonsRoutes);
+api.use("/recap", recapRoutes);
 api.use("/gift-codes", giftCodesRoutes);
 
 if (config.apiPrefix) {
@@ -255,6 +259,8 @@ startRouletteScheduler(new LiveRouletteRepository(createDb(pool)));
 startLotteryScheduler(new LotteryRepository(createDb(pool)));
 // Fin des saisons : à minuit, les récompenses du passe pas récupérées sont données (avec une notification)
 startSeasonScheduler(new SeasonsRepository(createDb(pool)));
+// Récap de l'année : le 1er janvier à minuit, chaque joueur qui a joué dans l'année est prévenu
+startRecapScheduler(new RecapRepository(createDb(pool), async id => id));
 // Parties de puzzle abandonnées : effacées de la base au bout d'un mois
 startPuzzleSavesCleanup();
 // Notifications en direct : les onglets ouverts sont prévenus dès qu'une notification arrive

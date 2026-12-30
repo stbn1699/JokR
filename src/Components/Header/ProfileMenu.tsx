@@ -1,6 +1,7 @@
 /**
  * Menu de la photo de profil (header) : tout ce qui n'est pas un jeu, rangé derrière l'icône du joueur.
  * - Niveau et XP (le header ne les montre plus sur téléphone)
+ * - Mon récap de l'année (en janvier ; un point sur la photo tant que son cadeau attend)
  * - Mon profil, Succès, Personnaliser (page /personnaliser : fond, bille, jetons, effet de victoire), Nouveautés, Un bug ? Une idée ?
  * - Paramètres sonores : ouvre la fenêtre des sons (activés, interface, jeux, volumes ; voir Components/SoundSettings)
  * - Code cadeau : ouvre la fenêtre où taper un code cadeau ou promo (voir Components/GiftCode)
@@ -13,9 +14,10 @@
 import {useEffect, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 import {Link, useLocation} from "react-router-dom";
-import {FaChartBar, FaCommentDots, FaGift, FaMedal, FaPalette, FaRegCalendarAlt, FaRegNewspaper, FaShoppingBag, FaTrophy, FaUser, FaUserShield, FaVolumeMute, FaVolumeUp} from "react-icons/fa";
+import {FaChartBar, FaCommentDots, FaGift, FaMedal, FaPalette, FaRegCalendarAlt, FaRegNewspaper, FaShoppingBag, FaTrophy, FaUser, FaUserShield, FaVolumeMute, FaVolumeUp, FaRegClone} from "react-icons/fa";
 import {useSoundEnabled} from "../../Services/sound.ts";
 import SoundSettingsDialog from "../SoundSettings/SoundSettingsDialog.tsx";
+import {RECAP_PATH, useRecapStatus} from "../../Services/recap.service.ts";
 import {ADVENT_PATH} from "../../Services/advent.service.ts";
 import Avatar from "../Avatar/Avatar.tsx";
 import {useAuth} from "../../Context/authContext.ts";
@@ -32,6 +34,10 @@ type ProfileMenuProps = {
 
 export default function ProfileMenu({level, xp, xpNextLevel, mobileLinks}: ProfileMenuProps) {
     const auth = useAuth();
+    const recap = useRecapStatus();
+    const recapShown = recap !== null && recap.eligible && (recap.inMenu || recap.preview);
+    // un point tant que le cadeau du récap attend
+    const recapPending = recapShown && recap.open && !recap.gift.claimed && !auth.adminMode;
     const {pathname, search} = useLocation();
     const [open, setOpen] = useState(false);
     const [switching, setSwitching] = useState(false);
@@ -79,7 +85,8 @@ export default function ProfileMenu({level, xp, xpNextLevel, mobileLinks}: Profi
                     title="Mon compte" onClick={() => setOpen(o => !o)}>
                 <Avatar seed={auth.avatar} fallback={auth.username ?? auth.userId ?? undefined} size={2.5}
                         level={level} title="Mon compte"/>
-                {mobileLinks?.advent.pending && <span className="header-icon-dot" aria-label="(une case du calendrier à ouvrir)"/>}
+                {mobileLinks?.advent.pending ? <span className="header-icon-dot" aria-label="(une case du calendrier à ouvrir)"/>
+                    : recapPending && <span className="header-icon-dot" aria-label="(ton récap t'attend)"/>}
             </button>
 
             {open && (
@@ -92,6 +99,13 @@ export default function ProfileMenu({level, xp, xpNextLevel, mobileLinks}: Profi
                         </span>
                     </div>
 
+                    {recapShown && (
+                        <Link to={RECAP_PATH} role="menuitem" onClick={close} className="profile-menu-advent">
+                            <FaRegClone aria-hidden/>
+                            <span>Mon récap {recap.year}{recapPending && <small>Un cadeau t'attend</small>}</span>
+                            {recapPending && <span className="profile-menu-dot" aria-hidden/>}
+                        </Link>
+                    )}
                     {mobileLinks?.advent.shown && (
                         <Link to={ADVENT_PATH} role="menuitem" onClick={close} className="profile-menu-advent">
                             <FaRegCalendarAlt aria-hidden/>

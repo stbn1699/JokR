@@ -1,5 +1,6 @@
 import "./QuizzHub.scss";
 import {useEffect, useState} from "react";
+import RecapEntry from "../Recap/RecapEntry.tsx";
 import {Link} from "react-router-dom";
 import {FaBolt, FaUsers} from "react-icons/fa";
 import {quizzService} from "../../Services/quizz.service.ts";
@@ -39,6 +40,7 @@ export default function QuizzPage() {
                 <h1>Quizz</h1>
                 <p className="qz-sub">{topics.length} thèmes{total ? ` · ${total.toLocaleString("fr-FR")} questions` : ""}</p>
             </header>
+            <RecapEntry/>
             <div className="qz-modes">
                 <Link to="/quizz/solo" className="qz-mode solo">
                     <span className="qz-mode-icon"><FaBolt aria-hidden/></span>
