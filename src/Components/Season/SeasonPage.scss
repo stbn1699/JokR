@@ -28,9 +28,9 @@ $rarities: (
 .bp-levels {
 	border          : 1px solid rgba(191, 219, 254, 0.25);
 	border-radius   : 1.25rem;
-	background      : rgba(7, 14, 38, 0.62);
+	// pas de backdrop-filter : la neige qui tombe derrière ferait recalculer le flou de presque tout l'écran à chaque image
+	background      : rgba(7, 14, 38, 0.78);
 	box-shadow      : 0 1rem 2.5rem rgba(0, 0, 0, 0.4);
-	backdrop-filter : blur(8px);
 }
 
 .bp-empty {
@@ -422,7 +422,10 @@ $rarities: (
 	&.current {
 		border-color : #fff;
 		box-shadow   : 0 0 0 2px #7dd3fc, 0 0 1.6rem rgba(125, 211, 252, 0.8);
-		animation    : bp-pulse 2s ease-in-out infinite;
+
+		&::before {
+			animation : bp-breathe 2s ease-in-out infinite;
+		}
 	}
 
 	&.start {
@@ -440,19 +443,17 @@ $rarities: (
 
 .bp-card.mythic {
 	background      : linear-gradient(160deg, #06b6d4, #7c3aed, #db2777, #06b6d4);
-	background-size : 300% 300%;
-	animation       : bp-mythic 6s ease infinite;
-}
 
-@keyframes bp-mythic {
-	50% {
-		background-position : 100% 100%;
+	&::before {
+		animation : bp-breathe 6s ease-in-out infinite;
 	}
 }
 
-@keyframes bp-pulse {
+// Animations sans fin de la page : seulement opacity et transform. Animer box-shadow ou background-position
+// redessine chaque carte à chaque image, et la page fait ramer tout le navigateur
+@keyframes bp-breathe {
 	50% {
-		box-shadow : 0 0 0 2px #7dd3fc, 0 0 2.4rem rgba(125, 211, 252, 1);
+		opacity : 0.25;
 	}
 }
 
@@ -708,9 +709,12 @@ $rarities: (
 // Carte atteinte pas encore récupérée : elle brille en doré et se clique
 .bp-card.claimable {
 	border-color : #fde68a;
-	box-shadow   : 0 0 0 2px rgba(253, 230, 138, 0.7), 0 0 1.4rem rgba(253, 230, 138, 0.75);
-	animation    : bp-claim-glow 1.6s ease-in-out infinite;
+	box-shadow   : 0 0 0 2px rgba(253, 230, 138, 0.7), 0 0 1.6rem rgba(253, 230, 138, 0.85);
 	cursor       : pointer;
+
+	&::before {
+		animation : bp-breathe 1.6s ease-in-out infinite;
+	}
 
 	// reflet qui passe sur la carte
 	&::after {
@@ -719,8 +723,8 @@ $rarities: (
 		inset          : 0;
 		z-index        : 1;
 		pointer-events : none;
-		background     : linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.45) 50%, transparent 65%);
-		background-size: 250% 100%;
+		background     : linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.45) 50%, transparent 75%);
+		transform      : translateX(-100%);
 		animation      : bp-claim-shine 2.4s ease-in-out infinite;
 	}
 
@@ -771,6 +775,7 @@ $rarities: (
 }
 
 .bp-claim-all {
+	position      : relative;
 	display       : inline-flex;
 	gap           : 0.4rem;
 	align-items   : center;
@@ -782,8 +787,17 @@ $rarities: (
 	font          : inherit;
 	font-weight   : 900;
 	cursor        : pointer;
-	box-shadow    : 0 0 1rem rgba(253, 230, 138, 0.7);
-	animation     : bp-claim-glow 1.6s ease-in-out infinite;
+
+	// lueur qui respire autour du bouton
+	&::after {
+		content        : "";
+		position       : absolute;
+		inset          : 0;
+		border-radius  : inherit;
+		box-shadow     : 0 0 1.6rem rgba(253, 230, 138, 0.95);
+		pointer-events : none;
+		animation      : bp-breathe 1.6s ease-in-out infinite;
+	}
 
 	&:disabled {
 		cursor  : progress;
@@ -819,28 +833,19 @@ $rarities: (
 	}
 }
 
-@keyframes bp-claim-glow {
-	50% {
-		box-shadow : 0 0 0 2px rgba(253, 230, 138, 0.9), 0 0 2.2rem rgba(253, 230, 138, 1);
-	}
-}
-
 @keyframes bp-claim-shine {
-	from {
-		background-position : 150% 0;
-	}
 	to {
-		background-position : -50% 0;
+		transform : translateX(100%);
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.bp-card.claimable,
+	.bp-card.claimable::before,
 	.bp-card.claimable::after,
-	.bp-claim-all,
+	.bp-claim-all::after,
 	.bp-level-badge.top,
-	.bp-card.current,
-	.bp-card.mythic,
+	.bp-card.current::before,
+	.bp-card.mythic::before,
 	.bp-cards {
 		animation : none;
 	}
