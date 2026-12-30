@@ -1,5 +1,8 @@
+import {readFileSync} from "node:fs";
+import {join} from "node:path";
 import {Router, type Request, type Response} from "express";
 import {sql} from "kysely";
+import {config} from "../config.js";
 import {pool} from "../db/pool.js";
 import {createDb} from "../db/kysely.js";
 import {asyncHandler} from "../AsyncRouteHandlerMiddleware.js";
@@ -8,12 +11,14 @@ import {requireAdmin} from "../middleware/admin.js";
 import {maintenance, PUZZLE_GRACE_MS} from "../services/maintenance.js";
 import {isPage, PAGES, type Page, presence} from "../services/presence.js";
 import {rouletteBettingOpen, rouletteClosesAt, rouletteEndsAt, rouletteRoundAt} from "../utils/roulette.js";
+import {checkFrontVersion, FRONT_VERSION_HEADER, readFrontVersion} from "../utils/frontVersion.js";
 
 /*
  * Mise à jour du site (voir services/maintenance.ts et services/presence.ts) :
  * - GET /maintenance : état pour tout le monde → { on, since, lastRound, now, puzzleGraceMs }
  * - POST /maintenance/presence { key, page, gameCode?, challenge?, elapsedMs?, closed } : un onglet dit où il est
- *   (toutes les 15 s, 5 s pendant une mise à jour, invités compris) → même réponse que GET /maintenance ;
+ *   (toutes les 15 s, 5 s pendant une mise à jour, invités compris) → même réponse que GET /maintenance, plus
+ *   reload : l'onglet n'a pas la version servie et doit se recharger (voir utils/frontVersion.ts) ;
  *   DELETE /maintenance/presence/:key : onglet fermé
  * - PUT /maintenance { on } : l'administrateur ferme (ou rouvre) le site
  * - GET /maintenance/live : (administrateur) qui est où, puzzles en cours, roulette, billes de Plinko en l'air,
@@ -21,6 +26,9 @@ import {rouletteBettingOpen, rouletteClosesAt, rouletteEndsAt, rouletteRoundAt} 
  */
 const router = Router();
 const db = createDb(pool);
+
+// Version du site servie par ce serveur (null en dev : pas de vérification)
+const servedVersion = config.staticDir ? readFrontVersion(readFileSync(join(config.staticDir, "index.html"), "utf8")) : null;
 
 // Billes de Plinko encore en l'air : lâchées depuis moins que ça
 const PLINKO_FALL_MS = 8000;
@@ -47,7 +55,13 @@ router.post("/presence", (req: Request, res: Response) => {
         key, page, gameCode: typeof gameCode === "string" ? gameCode : null, challenge: challenge === true,
         userId: peekUserId(req), startedAt: typeof elapsedMs === "number" ? now - elapsedMs : null, closed: closed === true,
     }, maintenance.get() !== null, now);
-    res.status(200).json({status: "ok", data: stateOf()});
+    const check = checkFrontVersion(req.get(FRONT_VERSION_HEADER), servedVersion, closed === true);
+    // pendant une mise à jour, les onglets se rechargeront de toute façon à la fin
+    if (check === "unavailable" && maintenance.get() === null) {
+        res.status(503).json({status: "error", message: "Nouvelle version de JokR : recharge la page"});
+        return;
+    }
+    res.status(200).json({status: "ok", data: {...stateOf(), reload: check === "reload"}});
 });
 
 router.delete("/presence/:key", (req: Request, res: Response) => {

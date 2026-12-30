@@ -1,0 +1,42 @@
+# Brouillon du changelog de la 8.0.0
+
+Le multijoueur n'est pas encore sorti. Le jour de la sortie : copier cette section en haut de `CHANGELOG.md`, mettre la
+date, passer les deux `package.json` à `8.0.0` et supprimer ce fichier.
+
+## 8.0.0 — (date de sortie)
+
+Nouvel onglet : le Multijoueur ! Six jeux à jouer en direct avec tes ami·e·s, d'un simple lien et sans compte.
+
+### Multijoueur
+- Six jeux : Morpion, Morpion ultime, Quatre en ligne et Billard à 2, Yams jusqu'à 6 et Chromo, un jeu de cartes, jusqu'à 8
+- Crée un salon, envoie le lien ou le code, choisis le jeu et lance la partie
+- Pas besoin de compte pour jouer : un pseudo suffit
+- Il manque du monde ? Ajoute des robots, du Débutant à l'Expert
+- Trop de monde ? Les autres regardent la partie, et le chef du salon peut les faire jouer ensuite
+- Les règles de chaque jeu sont expliquées sur place, même en pleine partie
+
+### Variantes et réglages
+- Morpion : Éphémère (tes plus anciens signes s'effacent), À l'envers, et des grilles jusqu'à 9 × 9
+- Morpion ultime : Conquête, où le plus de petites grilles gagnées l'emporte
+- Quatre en ligne : Éjection, À l'envers, Récolte, et des grilles plus grandes
+- Yams : Descendante, Montante, ou Éclair en 6 cases
+- Chromo : Course aux points, ou Élimination à 20 cartes en main
+- Billard : jeu de la 8, jeu de la 9 ou À la suite, avec la 8 par les bandes ou en poche annoncée si tu veux corser
+- Des préréglages tout prêts, comme les « Règles du bar » au billard
+- Aux jeux à 2, des matchs en 2, 3 ou 5 victoires
+
+### Boutique
+- Morpion : des signes de glace et de feu, valables aussi au Morpion ultime
+- Quatre en ligne : des jetons de glace, de feu, en pièces d'or et de cuivre, en biscuits ou en pierres précieuses
+- Chacun a ses animations et ses sons, et ton adversaire les voit et les entend aussi
+
+### Sur téléphone
+- Tu peux enfin vider ta grille d'un bouton, merci à @Alex_Nalu d'avoir remarqué son absence. (il était dispo sur pc, mais pas mobile)
+- Invité dans un salon sans avoir l'appli ? La page d'installation t'affiche le code à entrer une fois JokR installé
+
+### Et aussi
+- Nouvelle page « Crédits et sources », en bas du site : les sons, photos, icônes et données faits par d'autres, avec leurs auteurs
+
+### Corrections
+- Classements : changer vite d'onglet n'affiche plus les joueurs de l'ancien onglet
+- Les Dés givrés gagnés dans le passe Hiver peuvent être choisis dans Personnaliser
