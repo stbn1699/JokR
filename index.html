@@ -13,7 +13,8 @@
     <meta name="apple-mobile-web-app-title" content="JokR" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <!-- reconnaît une page du site (et pas une page d'erreur du NAS) : voir public/sw.js -->
-    <meta name="jokr-app" content="1" />
+    <!-- content : version du site, écrite au build (vite.config.ts) et lue par le serveur (backend/src/utils/frontVersion.ts) -->
+    <meta name="jokr-app" content="%APP_VERSION%" />
     <!-- remplacé par le serveur selon la page (backend/src/utils/seo.ts) : titre, description, aperçu des liens -->
     <!--seo-->
     <title>JokR – Sudoku, jeux de logique, mots et quiz gratuits</title>

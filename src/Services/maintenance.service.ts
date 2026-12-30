@@ -1,4 +1,5 @@
 import {api} from "../api/api.ts";
+import {APP_VERSION} from "./version.ts";
 
 // État de la mise à jour (now : heure du serveur ; puzzleGraceMs : temps laissé pour finir un puzzle)
 export interface MaintenanceState {
@@ -8,6 +9,9 @@ export interface MaintenanceState {
     now: number;
     puzzleGraceMs: number;
 }
+
+// Réponse à la présence d'un onglet ; reload : il n'a pas la version du site servie par le serveur
+export type PresenceReply = MaintenanceState & { reload: boolean };
 
 export type PresencePage = "site" | "puzzle" | "roulette" | "plinko" | "slots" | "blackjack" | "keno" | "poker";
 
@@ -39,8 +43,8 @@ export interface MaintenanceLive {
 const json = {"Content-Type": "application/json"};
 
 export const maintenanceService = {
-    presence(body: PresenceBody): Promise<MaintenanceState> {
-        return api<MaintenanceState>("/maintenance/presence", {method: "POST", headers: json, body: JSON.stringify(body)});
+    presence(body: PresenceBody): Promise<PresenceReply> {
+        return api<PresenceReply>("/maintenance/presence", {method: "POST", headers: {...json, "X-JokR-Version": APP_VERSION}, body: JSON.stringify(body)});
     },
 
     // onglet fermé (envoyé même si la page se ferme)

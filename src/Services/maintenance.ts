@@ -21,6 +21,10 @@ import {maintenanceService, type PresenceBody} from "./maintenance.service.ts";
  * à la grille validée (ou au bout du temps laissé pour finir un puzzle). Il y reste ensuite.
  * Serveur coupé (redémarrage) : même écran. À la fin (serveur revenu, ou mise à jour désactivée), retour à
  * l'accueil, rechargé pour avoir la nouvelle version du site.
+ *
+ * Onglet qui n'a pas vu passer la mise à jour (téléphone en veille) : le serveur compare la version envoyée avec
+ * la présence à la sienne et répond `reload`. La page se recharge alors sur place, une fois la partie en cours
+ * finie (2 minutes au plus pour un puzzle, repris ensuite depuis sa sauvegarde).
  */
 
 export type Activity =
@@ -47,10 +51,17 @@ const POLL_FAST_MS = 5_000;
 // échecs de suite avant l'écran (un raté réseau isolé ne compte pas)
 const DOWN_AFTER = 2;
 
+// ancienne version : temps laissé pour finir un puzzle, et délai minimum entre deux rechargements (jamais en boucle)
+const OUTDATED_PUZZLE_MS = 2 * 60 * 1000;
+const RELOAD_EVERY_MS = 5 * 60 * 1000;
+const RELOAD_KEY = "jokr:versionReload";
+
 const tabKey = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 
 let state: SiteMaintenance = {on: false, since: null, lastRound: null, down: false, deadline: null, expired: false, activity: null, sent: false};
 let failures = 0;
+// depuis quand le serveur dit que cet onglet n'a pas la bonne version
+let outdatedSince: number | null = null;
 let timer: number | null = null;
 let deadlineTimer: number | null = null;
 const listeners = new Set<() => void>();
@@ -83,6 +94,24 @@ function presenceBody(): PresenceBody {
     };
 }
 
+// Le serveur sert une autre version : recharge la page dès que le joueur n'est plus en pleine partie
+function reloadIfFree(): boolean {
+    outdatedSince ??= Date.now();
+    const a = state.activity;
+    const playing = a?.page === "puzzle"
+        ? a.startedAt !== null && Date.now() - outdatedSince < OUTDATED_PUZZLE_MS
+        : a?.busy === true;
+    if (playing) return false;
+    try {
+        if (Date.now() - Number(sessionStorage.getItem(RELOAD_KEY) ?? 0) < RELOAD_EVERY_MS) return false;
+        sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+    } catch {
+        // stockage indisponible : on recharge quand même
+    }
+    window.location.reload();
+    return true;
+}
+
 async function poll() {
     timer = null;
     try {
@@ -94,6 +123,8 @@ async function poll() {
             return;
         }
         failures = 0;
+        if (!s.reload) outdatedSince = null;
+        else if (!s.on && reloadIfFree()) return;
         // temps pour finir un puzzle, compté depuis l'activation (heure du serveur ramenée à celle du navigateur)
         const deadline = s.on && s.since !== null ? (state.deadline ?? Date.now() + s.since + s.puzzleGraceMs - s.now) : null;
         if (deadline !== state.deadline) scheduleDeadline(deadline);
@@ -144,11 +175,17 @@ export function showsUpdateScreen(s: SiteMaintenance, adminOnStats: boolean): bo
     return !a.busy;
 }
 
+// Retour sur l'onglet (téléphone sorti de veille) : l'état et la version sont vérifiés tout de suite
+function onVisible() {
+    if (document.visibilityState === "visible" && timer !== null) refreshMaintenance();
+}
+
 function subscribe(listener: () => void) {
     listeners.add(listener);
     if (listeners.size === 1 && timer === null) {
         void poll();
         window.addEventListener("pagehide", leave);
+        document.addEventListener("visibilitychange", onVisible);
     }
     return () => {
         listeners.delete(listener);

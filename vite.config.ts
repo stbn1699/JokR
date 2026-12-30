@@ -10,7 +10,11 @@ const version = packageVersion.includes('-') && released ? released : packageVer
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    // Version écrite dans index.html : le serveur la compare à celle des onglets ouverts
+    { name: 'jokr-version', transformIndexHtml: { order: 'pre', handler: html => html.replace('%APP_VERSION%', version) } },
+  ],
   define: {
     __APP_VERSION__: JSON.stringify(version),
   },
