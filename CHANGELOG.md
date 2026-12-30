@@ -4,6 +4,22 @@ Ce fichier est affiché sur le site (page « Nouveautés »). Pour une nouvelle 
 en haut et mettre le même numéro dans le champ `version` de `package.json`.
 Pour remercier un joueur (idée ou bug remonté), écrire son pseudo précédé de @ : il devient un lien vers son profil.
 
+## 7.0.1 — 30 décembre 2026
+
+Ton année 2026 sur JokR tient dans un paquet de cartes. Bonne année à toi !
+
+### Ton récap 2026
+- Il s'ouvre le 1er janvier 2027 à minuit
+- Tes grilles, tes jeux préférés, tes jours de jeu, tes défis, ton Quizz… une carte à la fois, et seulement celles qui ont quelque chose à raconter
+- La dernière carte est ton Joker : il y en a 11, selon ta façon de jouer
+- Partage ton Joker en image, avec ou sans ton pseudo
+- 2 026 crédits t'attendent sur la dernière carte
+- À retrouver en tête des pages de jeux jusqu'au 10 janvier, puis dans le menu de ton compte jusqu'à la fin du mois
+- Seule l'année 2026 compte : tes parties de janvier ne changent plus rien au récap
+
+### Corrections
+- La page des récompenses de la saison d'hiver ne fait plus ramer le navigateur
+
 ## 6.2.0 — 21 décembre 2026
 
 JokR déménage sur jokr.in, prend du son et accueille un nouveau jeu : le Mastermind ! Et sur téléphone, la boutique, le Social et les classements sont refaits pour tenir dans ta main.
