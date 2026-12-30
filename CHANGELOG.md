@@ -4,6 +4,13 @@ Ce fichier est affiché sur le site (page « Nouveautés »). Pour une nouvelle 
 en haut et mettre le même numéro dans le champ `version` de `package.json`.
 Pour remercier un joueur (idée ou bug remonté), écrire son pseudo précédé de @ : il devient un lien vers son profil.
 
+## 7.0.2 — 30 décembre 2026
+
+Fini les vieilles versions de JokR qui restent ouvertes sans se mettre à jour.
+
+### Corrections
+- Si JokR est resté ouvert pendant une mise à jour, il se recharge tout seul pour passer à la nouvelle version, sans te couper en pleine partie de Hasard ; si tu es sur une grille, tu as 2 minutes avant le rechargement
+
 ## 7.0.1 — 30 décembre 2026
 
 Ton année 2026 sur JokR tient dans un paquet de cartes. Bonne année à toi !
