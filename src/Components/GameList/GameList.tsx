@@ -24,6 +24,9 @@ import WhatsNewPopup from "./WhatsNewPopup.tsx";
 import AdventPopup from "../Advent/AdventPopup.tsx";
 import SeasonLaunchPopup from "../Season/SeasonLaunchPopup.tsx";
 import {useAdventAnnouncement} from "../Advent/useAdventAnnouncement.ts";
+import RecapEntry from "../Recap/RecapEntry.tsx";
+import RecapPopup from "../Recap/RecapPopup.tsx";
+import {useRecapAnnouncement} from "../Recap/useRecapAnnouncement.ts";
 import {GAME_TYPE_ORDER, GAME_TYPES, gameType, type GameType, groupGamesByType} from "../../Services/gameTypes.ts";
 
 // Version qui a apporté les saisons : sa popup remplace « Quoi de neuf ? » à la première visite depuis
@@ -195,6 +198,8 @@ export default function GameList() {
     const whatsNew = useWhatsNew(isLoggedIn);
     // Du 1er au 25 décembre 2026 : l'annonce du calendrier de l'avent remplace la popup des nouveautés
     const advent = useAdventAnnouncement();
+    // Récap de l'année (début janvier) : passe avant les autres annonces
+    const recap = useRecapAnnouncement();
     // Première visite en version 6 : la popup des saisons passe avant tout (avent compris, qui attend la visite suivante)
     const seasonLaunch = whatsNew.versions.some(v => v.version === SEASON_LAUNCH_VERSION);
     const [seasonLaunchShown, setSeasonLaunchShown] = useState(false);
@@ -333,12 +338,17 @@ export default function GameList() {
 
     return (
         <>
-            {seasonLaunch && <SeasonLaunchPopup onClose={() => {
+            {recap.show && <RecapPopup onClose={() => {
+                recap.close();
                 setSeasonLaunchShown(true);
                 whatsNew.closePopup();
             }}/>}
-            {!seasonLaunch && !seasonLaunchShown && advent.show && <AdventPopup onClose={advent.close}/>}
-            {!seasonLaunch && !advent.replacesWhatsNew && whatsNew.versions.length > 0 && <WhatsNewPopup versions={whatsNew.versions} onClose={whatsNew.closePopup}/>}
+            {!recap.first && seasonLaunch && <SeasonLaunchPopup onClose={() => {
+                setSeasonLaunchShown(true);
+                whatsNew.closePopup();
+            }}/>}
+            {!recap.first && !seasonLaunch && !seasonLaunchShown && advent.show && <AdventPopup onClose={advent.close}/>}
+            {!recap.first && !seasonLaunch && !advent.replacesWhatsNew && whatsNew.versions.length > 0 && <WhatsNewPopup versions={whatsNew.versions} onClose={whatsNew.closePopup}/>}
 
             {/* overlay covering the whole viewport when a game is selected */}
             <div className={`click-overlay ${overlayVisible ? 'visible' : ''}`}/>
@@ -378,6 +388,8 @@ export default function GameList() {
             )}
 
             <div className={`game-list ${dailyMode ? "daily-mode" : ""}`}>
+                {/* Début janvier : le récap de l'année, avant tout le reste (quel que soit le filtre) */}
+                <RecapEntry tile/>
                 {/* Pendant une saison : ses niveaux (tous les jeux mélangés), en tête des puzzles */}
                 {!dailyMode && season && (
                     <div className="game-card appear season-card" key={`${activeFilter}-saison`} style={{"--i": 0} as CSSProperties}>

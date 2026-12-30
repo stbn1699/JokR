@@ -35,7 +35,7 @@ export function parsePushSubscription(body: unknown): PushKeys | null {
 
 // Annonces automatiques de la nuit (loteries à 23 h 59, défis à minuit) : gardées de 22 h à 9 h, heure de Paris.
 // Les demandes d'ami·e et les défis viennent d'une vraie personne : ils partent tout de suite.
-export const NIGHT_HELD_KINDS = ["daily_results", "lottery_win", "season_rewards"];
+export const NIGHT_HELD_KINDS = ["daily_results", "lottery_win", "season_rewards", "recap_ready"];
 const NIGHT_START_HOUR = 22;
 const NIGHT_END_HOUR = 9;
 
@@ -120,6 +120,8 @@ export function pushMessage(n: { id: string; kind: string; data: unknown }): Pus
         case "season_rewards":
             return {title: `Saison ${data.name as string} terminée`, body: `Tes récompenses pas récupérées t'ont été données : ${seasonRewardsText(data)}`,
                 url: "/", tag};
+        case "recap_ready":
+            return {title: `Ton récap ${data.year as number} est prêt`, body: "Ton année sur JokR en cartes. La dernière, c'est ton Joker.", url: "/recap", tag};
         case "quizz_approved":
             return {title: "Ta question est validée !",
                 body: `+${fr(data.credits as number)} crédits : elle arrive dans les parties de ${data.topicName as string}.`,

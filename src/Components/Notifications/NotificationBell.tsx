@@ -17,9 +17,10 @@ import {useEffect, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 import {Link} from "react-router-dom";
 import {FaBell, FaCheckCircle, FaFire, FaFlagCheckered, FaGift, FaMedal, FaSnowflake, FaTicketAlt, FaTimes, FaUserFriends} from "react-icons/fa";
-import {type AppNotification, type ChallengeNotification, type DailyResultsNotification, type FriendNotification, isDailyResults, isFriendNotification, isLotteryWin, type LotteryWinNotification, lotteryName, isWelcome, isStreakReminder, streakReminderText, isQuizzApproved, isQuizzTheme, quizzThemeText, isQuizzReport, quizzReportText, isSeasonRewards, seasonRewardsText} from "../../Services/notification.service.ts";
+import {type AppNotification, type ChallengeNotification, type DailyResultsNotification, type FriendNotification, isDailyResults, isFriendNotification, isLotteryWin, type LotteryWinNotification, lotteryName, isWelcome, isStreakReminder, streakReminderText, isQuizzApproved, isQuizzTheme, quizzThemeText, isQuizzReport, quizzReportText, isSeasonRewards, seasonRewardsText, isRecap, recapText} from "../../Services/notification.service.ts";
 import {challengePath} from "../../Services/challenge.service.ts";
 import {shareTime} from "../../Services/share.ts";
+import {RECAP_PATH} from "../../Services/recap.service.ts";
 import {friendsStore, useFriends} from "../../Services/friends.service.ts";
 import {playerPath} from "../../Services/player.service.ts";
 import Avatar from "../Avatar/Avatar.tsx";
@@ -175,7 +176,8 @@ export default function NotificationBell({enabled}: { enabled: boolean }) {
 
             {toast && !open && createPortal(
                 <div className="notif-toast" role="status">
-                    {isSeasonRewards(toast) ? <FaSnowflake aria-hidden className="notif-toast-icon lottery"/>
+                    {isRecap(toast) ? <FaGift aria-hidden className="notif-toast-icon lottery"/>
+                        : isSeasonRewards(toast) ? <FaSnowflake aria-hidden className="notif-toast-icon lottery"/>
                         : isLotteryWin(toast) ? <FaTicketAlt aria-hidden className="notif-toast-icon lottery"/>
                         : isQuizzApproved(toast) || isQuizzTheme(toast) || isQuizzReport(toast) ? <FaCheckCircle aria-hidden className="notif-toast-icon lottery"/>
                         : isStreakReminder(toast) ? <FaFire aria-hidden className="notif-toast-icon lottery"/>
@@ -183,7 +185,12 @@ export default function NotificationBell({enabled}: { enabled: boolean }) {
                         : !isFriendNotification(toast) ? <FaFlagCheckered aria-hidden className="notif-toast-icon friend"/>
                         : <FaUserFriends aria-hidden className="notif-toast-icon friend"/>}
                     <div className="notif-toast-text">
-                        {isSeasonRewards(toast) ? (
+                        {isRecap(toast) ? (
+                            <>
+                                <strong>{recapText(toast).title}</strong>
+                                <span>{recapText(toast).body}</span>
+                            </>
+                        ) : isSeasonRewards(toast) ? (
                             <>
                                 <strong>Saison {toast.data.name} terminée</strong>
                                 <span>Tes récompenses pas récupérées : {seasonRewardsText(toast)}</span>
@@ -274,6 +281,19 @@ function PushSetting({push}: { push: ReturnType<typeof usePush> }) {
 
 function NotificationItem({notification, onNavigate}: { notification: AppNotification; onNavigate: () => void }) {
     if (isLotteryWin(notification)) return <LotteryItem notification={notification} onNavigate={onNavigate}/>;
+    if (isRecap(notification)) {
+        const text = recapText(notification);
+        return (
+            <div className="notif-daily notif-lottery">
+                <div className="notif-daily-head">
+                    <span><FaGift aria-hidden/> {text.title}</span>
+                    <small>{ago(notification.createdAt)}</small>
+                </div>
+                <p className="notif-lottery-detail">{text.body} <Link to={RECAP_PATH} onClick={onNavigate}>
+                    {notification.kind === "recap_ready" ? "Voir mon récap" : "Revoir mon récap"}</Link></p>
+            </div>
+        );
+    }
     if (isSeasonRewards(notification)) {
         return (
             <div className="notif-daily notif-lottery">

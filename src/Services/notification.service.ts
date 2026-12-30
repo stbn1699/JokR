@@ -114,7 +114,25 @@ export interface SeasonRewardsNotification extends BaseNotification {
     data: { season: string; name: string; levels: number; credits: number; xp: number; tickets: number; spins: number; items: string[] };
 }
 
-export type AppNotification = DailyResultsNotification | FriendNotification | ChallengeNotification | LotteryWinNotification | WelcomeNotification | StreakReminderNotification | QuizzApprovedNotification | QuizzThemeNotification | QuizzReportNotification | SeasonRewardsNotification;
+// Récap de l'année : prêt (1er janvier), et cadeau de sa dernière carte (les crédits sont déjà ajoutés)
+export interface RecapReadyNotification extends BaseNotification {
+    kind: "recap_ready";
+    data: { year: number };
+}
+
+export interface RecapGiftNotification extends BaseNotification {
+    kind: "recap_gift";
+    data: { year: number; credits: number };
+}
+
+export const isRecap = (n: AppNotification): n is RecapReadyNotification | RecapGiftNotification =>
+    n.kind === "recap_ready" || n.kind === "recap_gift";
+
+export const recapText = (n: RecapReadyNotification | RecapGiftNotification) => n.kind === "recap_ready"
+    ? {title: `Ton récap ${n.data.year} est prêt`, body: "Ton année sur JokR en cartes. La dernière, c'est ton Joker."}
+    : {title: `Cadeau du récap ${n.data.year}`, body: `+${n.data.credits.toLocaleString("fr-FR")} crédits. Bonne année !`};
+
+export type AppNotification = DailyResultsNotification | FriendNotification | ChallengeNotification | LotteryWinNotification | WelcomeNotification | StreakReminderNotification | QuizzApprovedNotification | QuizzThemeNotification | QuizzReportNotification | SeasonRewardsNotification | RecapReadyNotification | RecapGiftNotification;
 
 export const isSeasonRewards = (n: AppNotification): n is SeasonRewardsNotification => n.kind === "season_rewards";
 

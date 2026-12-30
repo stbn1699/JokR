@@ -8,6 +8,7 @@ import {useAuth} from "../../Context/authContext.ts";
 import {casinoService} from "../../Services/casino.service.ts";
 import LotteryBanner from "./Lottery/LotteryBanner.tsx";
 import GameCard from "./GameCard.tsx";
+import RecapEntry from "../Recap/RecapEntry.tsx";
 import DailyWheel from "./Wheel/DailyWheel.tsx";
 import {useWhatsNewOpen} from "../../Services/popupQueue.ts";
 import {WHEEL_SPUN_EVENT, type WheelStatus} from "../../Services/casino.service.ts";
@@ -112,6 +113,7 @@ export default function Hasard() {
                 <p>Mise tes crédits et tente le gros lot.</p>
             </header>
 
+            <RecapEntry/>
             <LotteryBanner/>
 
             <div className="hasard-games">

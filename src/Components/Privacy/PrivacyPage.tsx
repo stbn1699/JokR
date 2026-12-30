@@ -11,7 +11,7 @@ import "./PrivacyPage.scss";
 import {Link, useLocation, useNavigate} from "react-router-dom";
 
 const CONTACT = "jokr.games@proton.me";
-const UPDATED = "25 novembre 2026";
+const UPDATED = "30 décembre 2026";
 
 const Mail = () => <a href={`mailto:${CONTACT}`}>{CONTACT}</a>;
 const Ext = ({href, children}: { href: string; children: string }) =>
@@ -68,7 +68,8 @@ export default function PrivacyPage() {
                         <h3>Tes parties</h3>
                         <ul>
                             <li>Tes parties (jeu, taille de grille, temps, réussite), tes niveaux, ton XP, tes crédits, tes succès,
-                                tes résultats aux défis et aux classements.</li>
+                                tes résultats aux défis et aux classements. En janvier, elles servent aussi à ton récap de
+                                l'année, que personne d'autre ne peut ouvrir.</li>
                             <li>Tes mises et tes gains aux jeux de hasard. Ce sont des <b>crédits virtuels</b> : ils ne s'achètent
                                 pas et ne valent pas d'argent.</li>
                             <li>Le type d'appareil (ordinateur, téléphone ou tablette), déduit de ton navigateur, pour nos

@@ -17,6 +17,7 @@
  *   duel, jouable jusqu'à sa fin ; anciennes adresses (/quizz/:topicId/solo|duel, /quizz/categorie, /quizz/custom) redirigées
  * - /multijoueur : Multijoueur (jeux à plusieurs dans un salon à code) ; /multijoueur/:code : un salon (le lien partagé) ;
  *   en test : administrateurs seulement (BetaGate)
+ * - /recap : récap de l'année en cartes à jouer (ouvert le 1er janvier, voir Components/Recap)
  * - /social : Social (amis, chat, défis) — maquette pour l'instant
  * - /succes : Succès (popups de déblocage : AchievementToasts, sur toutes les pages)
  * - /admin : console d'administration (statistiques, modération, mise à jour ; voir Components/Admin)
@@ -76,6 +77,8 @@ import ShopPage from "./Components/Shop/ShopPage.tsx";
 import CustomizePage from "./Components/Customize/CustomizePage.tsx";
 import AdventPage from "./Components/Advent/AdventPage.tsx";
 import {ADVENT_PATH} from "./Services/advent.service.ts";
+import RecapPage from "./Components/Recap/RecapPage.tsx";
+import {RECAP_PATH} from "./Services/recap.service.ts";
 import SeasonPage from "./Components/Season/SeasonPage.tsx";
 import SeasonLevelsMap from "./Components/Season/SeasonLevelsMap.tsx";
 import SeasonLevelPlay from "./Components/Season/SeasonLevelPlay.tsx";
@@ -170,6 +173,7 @@ function App() {
                 <Route path="/nouveautes" element={<Changelog/>}/>
                 <Route path="/confidentialite" element={<PrivacyPage/>}/>
                 <Route path={ADVENT_PATH} element={<AdventPage/>}/>
+                <Route path={RECAP_PATH} element={<RecapPage/>}/>
                 <Route path={SEASON_PATH} element={<SeasonPage/>}/>
                 <Route path={`${SEASON_PATH}/niveaux`} element={<SeasonLevelsMap/>}/>
                 <Route path={`${SEASON_PATH}/niveaux/:slot`} element={<SeasonLevelPlay/>}/>

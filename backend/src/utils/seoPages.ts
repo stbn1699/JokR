@@ -80,6 +80,11 @@ const STATIC_PAGES: Record<string, PageMeta> = {
         description: "Une case à ouvrir chaque jour jusqu'au 25 décembre, avec une récompense à la clé.",
         index: false,
     },
+    "/recap": {
+        title: "Ton récap 2026 – JokR",
+        description: "Ton année sur JokR en cartes à jouer : tes grilles, tes jeux préférés, tes défis… et ton Joker.",
+        index: false,
+    },
     "/nouveautes": {
         title: "Nouveautés – JokR",
         description: "Toutes les nouveautés de JokR, version après version.",

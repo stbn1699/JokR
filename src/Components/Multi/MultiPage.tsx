@@ -1,6 +1,7 @@
 import "../Hasard/Hasard.scss";
 import "./Multi.scss";
 import {type FormEvent, useState} from "react";
+import RecapEntry from "../Recap/RecapEntry.tsx";
 import {useNavigate} from "react-router-dom";
 import {useAuth} from "../../Context/authContext.ts";
 import {multiService, type RoomGameCode} from "../../Services/multi.service.ts";
@@ -57,6 +58,8 @@ export default function MultiPage() {
                 <h1>Multijoueur</h1>
                 <p>Crée un salon, envoie le lien ou le code à tes ami·e·s, et jouez ensemble. Pas besoin de compte pour jouer.</p>
             </header>
+
+            <RecapEntry/>
 
             <div className="multi-start">
                 <button type="button" className="multi-btn primary big" disabled={busy} onClick={() => pick(DEFAULT_GAME)}>
