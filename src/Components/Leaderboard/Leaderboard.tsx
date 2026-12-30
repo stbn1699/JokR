@@ -273,7 +273,10 @@ export default function Leaderboard() {
             .catch((err: Error) => {
                 if (err.name !== "AbortError") setError(err.message || "Impossible de charger le classement.");
             })
-            .finally(() => setLoading(false));
+            // Requête annulée (onglet changé avant la réponse) : la suivante est en route, le chargement continue
+            .finally(() => {
+                if (!controller.signal.aborted) setLoading(false);
+            });
         return () => controller.abort();
     }, [tab, game, selectedDate, dayTick, friendsOnly]);
 
