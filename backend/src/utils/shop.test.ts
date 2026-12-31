@@ -2,16 +2,16 @@ import {describe, expect, it} from "vitest";
 import {patternBackground, shopItem, SHOP_ITEMS, tierBackgroundLevel} from "./shop.js";
 
 describe("shop", () => {
-    it("propose 20 fonds dégradés à 15 crédits", () => {
+    it("propose 20 fonds dégradés à 2 000 crédits", () => {
         const gradients = Object.values(SHOP_ITEMS).filter(i => i.id.startsWith("gradient-"));
         expect(gradients).toHaveLength(20);
-        expect(gradients.every(i => i.kind === "background" && i.price === 15)).toBe(true);
+        expect(gradients.every(i => i.kind === "background" && i.price === 2000)).toBe(true);
     });
 
     it("vend les signes de glace et de feu du morpion", () => {
-        expect(shopItem("signes-glace")).toMatchObject({kind: "mark-style", price: 50});
-        expect(shopItem("signes-feu")).toMatchObject({kind: "mark-style", price: 50});
-        expect(shopItem("palets-gemme")).toMatchObject({kind: "disc-style", price: 50});
+        expect(shopItem("signes-glace")).toMatchObject({kind: "mark-style", price: 50_000});
+        expect(shopItem("signes-feu")).toMatchObject({kind: "mark-style", price: 50_000});
+        expect(shopItem("palets-gemme")).toMatchObject({kind: "disc-style", price: 50_000});
         expect(shopItem("signes-classique")).toBeUndefined();
     });
 
@@ -22,26 +22,26 @@ describe("shop", () => {
     });
 
     it("ne reconnaît que les objets du catalogue", () => {
-        expect(shopItem("gradient-aurore")?.price).toBe(15);
+        expect(shopItem("gradient-aurore")?.price).toBe(2000);
         expect(shopItem("gradient-inconnu")).toBeUndefined();
         expect(shopItem(42)).toBeUndefined();
     });
 
-    it("vend les fonds animés comme des fonds, à 50 crédits", () => {
-        expect(shopItem("anim-pluie")).toEqual({id: "anim-pluie", kind: "background", price: 50});
+    it("vend les fonds animés comme des fonds, à 75 000 crédits", () => {
+        expect(shopItem("anim-pluie")).toEqual({id: "anim-pluie", kind: "background", price: 75_000});
         expect(Object.keys(SHOP_ITEMS).filter(id => id.startsWith("anim-"))).toHaveLength(5);
         expect(shopItem("anim-inconnu")).toBeUndefined();
     });
 
     it("vend les effets de victoire, sauf les confettis offerts", () => {
-        expect(shopItem("victory-artifice")).toEqual({id: "victory-artifice", kind: "victory-effect", price: 30});
+        expect(shopItem("victory-artifice")).toEqual({id: "victory-artifice", kind: "victory-effect", price: 30_000});
         expect(Object.values(SHOP_ITEMS).filter(i => i.kind === "victory-effect")).toHaveLength(5);
         expect(shopItem("victory-confettis")).toBeUndefined();
     });
 
     it("vend les motifs et les couleurs, sauf les couleurs offertes", () => {
-        expect(shopItem("pattern-rayures")).toEqual({id: "pattern-rayures", kind: "pattern", price: 25});
-        expect(shopItem("color-rubis")).toEqual({id: "color-rubis", kind: "pattern-color", price: 5});
+        expect(shopItem("pattern-rayures")).toEqual({id: "pattern-rayures", kind: "pattern", price: 3000});
+        expect(shopItem("color-rubis")).toEqual({id: "color-rubis", kind: "pattern-color", price: 250});
         expect(shopItem("color-nuit")).toBeUndefined();
         expect(shopItem("pattern-inconnu")).toBeUndefined();
         // les mêmes motifs que côté site (src/Services/shopCatalog.ts)

@@ -38,6 +38,9 @@ Nouvel onglet : le Multijoueur ! Sept jeux à jouer en direct avec tes ami·e·s
 - Aux jeux à 2, des matchs en 2, 3 ou 5 victoires
 
 ### Boutique
+- Les prix changent : les objets les plus beaux deviennent des pièces rares, à gagner sur la durée
+- Tout ce que tu as déjà acheté reste à toi
+- Les grilles rapportent trois fois plus de crédits : 3, 6 ou 9 selon la difficulté, le double pour le défi du jour
 - Morpion : des signes de glace et de feu, valables aussi au Morpion ultime
 - Quatre en ligne : des jetons de glace, de feu, en pièces d'or et de cuivre, en biscuits ou en pierres précieuses
 - Chacun a ses animations et ses sons, et ton adversaire les voit et les entend aussi

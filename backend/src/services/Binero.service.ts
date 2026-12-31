@@ -1,6 +1,6 @@
 import {clampXp} from "../utils/xpBounds.js";
 import {type BineroGrid, countBineroClues, EMPTY, generateBinero, isValidSolution} from "../utils/binero.js";
-import {creditsFor, creditsTable} from "../utils/credits.js";
+import {creditsFor, creditsTable, MIN_CREDITS} from "../utils/credits.js";
 
 /*
  * Tailles de grille proposées et nombre de cases à remplir pour chacune.
@@ -50,7 +50,7 @@ export class BineroService {
     // Crédits gagnés (1 à 3) selon la difficulté, dans la plage proposée pour cette taille
     computeCredits(size: number, emptyCells: number): number {
         const limits = bineroLimits(size);
-        return limits ? creditsFor(emptyCells, limits.minEmptyCells, limits.maxEmptyCells) : 1;
+        return limits ? creditsFor(emptyCells, limits.minEmptyCells, limits.maxEmptyCells) : MIN_CREDITS;
     }
 
     // Plages, XP et crédits pour chaque taille (affichés avant de générer)

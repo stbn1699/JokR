@@ -47,7 +47,7 @@ describe("Boucle", () => {
 
     it("donne plus de crédits avec moins de murs", () => {
         const {size, min, max} = BOUCLE_SIZES[1]!;
-        expect(boucleCredits(size, min)).toBe(3);
-        expect(boucleCredits(size, max)).toBe(1);
+        expect(boucleCredits(size, min)).toBe(9);
+        expect(boucleCredits(size, max)).toBe(3);
     });
 });

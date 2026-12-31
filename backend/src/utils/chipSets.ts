@@ -14,19 +14,24 @@ import {isSeasonItem} from "./seasons.js";
 export const CHIP_VALUES = [10, 20, 50, 100, 200, 500] as const;
 export const DEFAULT_CHIP_SET = "chips:default";
 
-// Nom et prix de chaque jeu (un jeu inconnu prend son nom de dossier et le prix par défaut)
+// Nom et prix de chaque jeu (un jeu inconnu prend son nom de dossier et le prix par défaut).
+// Le dossier « japonnais » ne se renomme pas : il est dans l'identifiant de ce que les joueurs ont acheté
 const SETS: Record<string, { name: string; price: number; order: number }> = {
     default: {name: "Classiques", price: 0, order: 1},
-    premium: {name: "Premium", price: 100, order: 2},
+    minimalist: {name: "Minimaliste", price: 25_000, order: 2},
+    ceramique: {name: "Céramique", price: 25_000, order: 3},
+    metaux: {name: "Métaux", price: 50_000, order: 4},
+    pierres: {name: "Pierres", price: 50_000, order: 5},
+    premium: {name: "Premium", price: 75_000, order: 6},
+    neon: {name: "Néon", price: 75_000, order: 7},
+    planetes: {name: "Planètes", price: 100_000, order: 8},
+    japonnais: {name: "Japonais", price: 100_000, order: 9},
+    pirate: {name: "Pirate", price: 150_000, order: 10},
+    fondateurs: {name: "Fondateurs", price: 250_000, order: 11},
     // passe de saison (voir seasons.ts)
     hiver: {name: "Cristal", price: 0, order: 50},
 };
-const DEFAULT_PRICE = 100;
-// Nom écrit des autres jeux, quand ce n'est pas celui du dossier (le dossier « japonnais » ne se renomme pas :
-// il est dans l'identifiant de ce que les joueurs ont acheté)
-const SET_NAMES: Record<string, string> = {
-    ceramique: "Céramique", japonnais: "Japonais", metaux: "Métaux", minimalist: "Minimaliste", neon: "Néon", planetes: "Planètes",
-};
+const DEFAULT_PRICE = 50_000;
 
 export type ChipSet = { id: string; set: string; name: string; price: number; chips: Record<string, string>; event?: "season" };
 
@@ -52,7 +57,7 @@ export function chipSets(): ChipSet[] {
                     const file = files.find(f => f === `${value}.svg` || f === `${value}.png`);
                     if (file) chips[value] = `/chips/${set}/${file}`;
                 }
-                const info = SETS[set] ?? {name: SET_NAMES[set] ?? set.replace(/_/g, " ").replace(/^./, c => c.toUpperCase()), price: DEFAULT_PRICE, order: 99};
+                const info = SETS[set] ?? {name: set.replace(/_/g, " ").replace(/^./, c => c.toUpperCase()), price: DEFAULT_PRICE, order: 99};
                 const id = `chips:${set}`;
                 return {id, set, name: info.name, price: info.price, chips, ...isSeasonItem(id) ? {event: "season" as const} : {}};
             })

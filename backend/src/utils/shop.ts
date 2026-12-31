@@ -7,13 +7,14 @@ import {ADVENT_ITEMS, isAdventItem} from "./advent.js";
 import {isSeasonItem, SEASON_ITEMS} from "./seasons.js";
 
 /*
- * Catalogue de la boutique (prix et sortes d'objets). Les couleurs des fonds sont côté site
+ * Catalogue de la boutique (prix et sortes d'objets). Les prix vont par rareté, comme dans un MMORPG : quelques objets
+ * dès les 500 crédits de bienvenue, et des pièces de prestige (jusqu'à 250 000) qui demandent des semaines de jeu. Les couleurs des fonds sont côté site
  * (src/Services/shopCatalog.ts), avec les mêmes identifiants : le serveur vérifie seulement
  * qu'un objet existe et ce qu'il coûte.
  */
 
-// Fonds dégradés : 15 crédits chacun
-export const GRADIENT_PRICE = 15;
+// Fonds dégradés
+export const GRADIENT_PRICE = 2000;
 export const GRADIENT_IDS = [
     "aurore", "crepuscule", "ocean", "foret", "lave", "amethyste", "glacier", "bonbon", "desert", "minuit",
     "neon", "emeraude", "bordeaux", "lagon", "cuivre", "galaxie", "menthe", "ardoise", "peche", "prisme",
@@ -24,12 +25,12 @@ export const GRADIENT_IDS = [
  * couleurs (couleur 1 : le fond, couleur 2 : le motif). Le fond porté s'écrit « pat:<motif>/<couleur 1>/<couleur 2> ».
  * Deux couleurs sont offertes, pour porter un motif dès qu'on l'a.
  */
-export const PATTERN_PRICE = 25;
+export const PATTERN_PRICE = 3000;
 export const PATTERN_IDS = [
     "rayures", "quadrille", "damier", "pois", "chevrons", "losanges", "ecossais",
     "briques", "ecailles", "alveoles", "vagues", "etoiles", "triangles", "cartes", "puzzle",
 ] as const;
-export const PATTERN_COLOR_PRICE = 5;
+export const PATTERN_COLOR_PRICE = 250;
 export const PATTERN_COLOR_IDS = [
     "nuit", "ardoise", "noir", "sable", "creme", "rubis", "corail", "ambre", "citron", "olive",
     "emeraude", "lagon", "ciel", "cobalt", "indigo", "violet", "orchidee", "rose",
@@ -40,14 +41,14 @@ export const FREE_PATTERN_COLORS: readonly string[] = ["nuit", "ardoise"];
  * Fonds animés (étoiles qui scintillent, pluie…) : dessinés et animés par le site (src/Components/Shop/AnimatedBackground.tsx),
  * vendus et portés comme les dégradés (identifiant « anim-<nom> »).
  */
-export const ANIMATED_PRICE = 50;
+export const ANIMATED_PRICE = 75_000;
 export const ANIMATED_IDS = ["etoiles", "respire", "pluie", "flocons", "lucioles"] as const;
 
 /*
  * Effets de victoire : joués par le site en fin de grille (src/Components/Confetti/victoryEffects.ts).
  * Les confettis sont offerts (effet par défaut, rien à acheter) ; les autres s'achètent.
  */
-export const VICTORY_PRICE = 30;
+export const VICTORY_PRICE = 30_000;
 export const VICTORY_IDS = ["artifice", "jetons", "etoiles", "cartes", "bulles"] as const;
 
 export type ShopItem = {

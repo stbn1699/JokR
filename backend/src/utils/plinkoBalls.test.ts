@@ -16,7 +16,7 @@ describe("plinkoBalls", () => {
     it("offre la bille par défaut et vend les autres", () => {
         expect(plinkoBall(DEFAULT_BALL)?.price).toBe(0);
         expect(shopItem(DEFAULT_BALL)).toBeUndefined();
-        expect(shopItem("ball:rainbow/1_red")).toEqual({id: "ball:rainbow/1_red", kind: "plinko-ball", price: 10});
+        expect(shopItem("ball:rainbow/1_red")).toEqual({id: "ball:rainbow/1_red", kind: "plinko-ball", price: 500});
         expect(shopItem("ball:../secret")).toBeUndefined();
     });
 });

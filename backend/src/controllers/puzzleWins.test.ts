@@ -56,14 +56,14 @@ const accept = <S extends { validate: unknown }>(service: S): S => Object.assign
 const square = (n: number) => Array.from({length: n}, () => Array<number>(n).fill(0));
 
 const CASES: Case[] = [
-    {code: "SUDOKU", create: createSudokuController, service: accept(new SudokuService()), puzzle: square(9), clues: 30, answer: "grid", win: {xp: 94, credits: 3, gridSize: 9, emptyCells: 51}},
-    {code: "BINERO", create: createBineroController, service: accept(new BineroService()), puzzle: square(10), clues: 45, answer: "grid", win: {xp: 88, credits: 3, gridSize: 10, emptyCells: 55}},
-    {code: "RIKUDO", create: createRikudoController, service: accept(new RikudoService()), puzzle: {cells: Array(60).fill(0)}, clues: 22, answer: "values", win: {xp: 45, credits: 2, gridSize: 60, emptyCells: 38}},
-    {code: "TECTONIC", create: createTectonicController, service: accept(new TectonicService()), puzzle: {width: 7, height: 7}, clues: 14, answer: "values", win: {xp: 75, credits: 3, gridSize: 7, emptyCells: 35}},
-    {code: "GALAXIES", create: createGalaxiesController, service: accept(new GalaxiesService()), puzzle: {width: 9, height: 9}, clues: 3, answer: "regions", win: {xp: 69, credits: 3, gridSize: 9, emptyCells: 3}},
-    {code: "SHIKAKU", create: createShikakuController, service: accept(new ShikakuService()), puzzle: {width: 10, height: 10}, clues: 2, answer: "regions", win: {xp: 33, credits: 2, gridSize: 10, emptyCells: 2}},
-    {code: "QUEENS", create: createQueensController, service: accept(new QueensService()), puzzle: {size: 9}, clues: 1, answer: "queens", win: {xp: 47, credits: 3, gridSize: 9, emptyCells: 1}},
-    {code: "TRACE", create: createTraceController, service: accept(new TraceService()), puzzle: {size: 7}, clues: 2, answer: "path", win: {xp: 50, credits: 2, gridSize: 7, emptyCells: 2}},
+    {code: "SUDOKU", create: createSudokuController, service: accept(new SudokuService()), puzzle: square(9), clues: 30, answer: "grid", win: {xp: 94, credits: 9, gridSize: 9, emptyCells: 51}},
+    {code: "BINERO", create: createBineroController, service: accept(new BineroService()), puzzle: square(10), clues: 45, answer: "grid", win: {xp: 88, credits: 9, gridSize: 10, emptyCells: 55}},
+    {code: "RIKUDO", create: createRikudoController, service: accept(new RikudoService()), puzzle: {cells: Array(60).fill(0)}, clues: 22, answer: "values", win: {xp: 45, credits: 6, gridSize: 60, emptyCells: 38}},
+    {code: "TECTONIC", create: createTectonicController, service: accept(new TectonicService()), puzzle: {width: 7, height: 7}, clues: 14, answer: "values", win: {xp: 75, credits: 9, gridSize: 7, emptyCells: 35}},
+    {code: "GALAXIES", create: createGalaxiesController, service: accept(new GalaxiesService()), puzzle: {width: 9, height: 9}, clues: 3, answer: "regions", win: {xp: 69, credits: 9, gridSize: 9, emptyCells: 3}},
+    {code: "SHIKAKU", create: createShikakuController, service: accept(new ShikakuService()), puzzle: {width: 10, height: 10}, clues: 2, answer: "regions", win: {xp: 33, credits: 6, gridSize: 10, emptyCells: 2}},
+    {code: "QUEENS", create: createQueensController, service: accept(new QueensService()), puzzle: {size: 9}, clues: 1, answer: "queens", win: {xp: 47, credits: 9, gridSize: 9, emptyCells: 1}},
+    {code: "TRACE", create: createTraceController, service: accept(new TraceService()), puzzle: {size: 7}, clues: 2, answer: "path", win: {xp: 50, credits: 6, gridSize: 7, emptyCells: 2}},
 ];
 
 // Joue une partie jusqu'à la validation et renvoie la réponse

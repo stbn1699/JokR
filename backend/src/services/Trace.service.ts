@@ -1,7 +1,7 @@
 import {randomInt} from "node:crypto";
 import {clampXp} from "../utils/xpBounds.js";
 import {generateTrace, isTraceSolution, type TracePuzzle} from "../utils/trace.js";
-import {creditsFor} from "../utils/credits.js";
+import {creditsFor, MIN_CREDITS} from "../utils/credits.js";
 
 /*
  * Grilles proposées (N×N) et numéros donnés en plus de ceux qu'il faut pour n'avoir qu'une solution.
@@ -41,7 +41,7 @@ export class TraceService {
     // Crédits gagnés (1 à 3) : moins il y a d'aide, plus on en gagne
     computeCredits(size: number, hints: number): number {
         const limits = traceLimits(size);
-        return limits ? creditsFor(limits.maxHints - hints, 0, limits.maxHints) : 1;
+        return limits ? creditsFor(limits.maxHints - hints, 0, limits.maxHints) : MIN_CREDITS;
     }
 
     // Plages, XP et crédits pour chaque taille (affichés avant de générer)

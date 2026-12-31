@@ -1,5 +1,5 @@
 import {clampXp} from "./xpBounds.js";
-import {creditsFor} from "./credits.js";
+import {creditsFor, MIN_CREDITS} from "./credits.js";
 import {GRID_BANK} from "./gridBankData.js";
 import type {Random, WordSizeLimits} from "./words.js";
 
@@ -100,5 +100,5 @@ export function motsACaserXp(baseXp: number, size: number, hints: number): numbe
 
 export function motsACaserCredits(size: number, hints: number): number {
     const limits = MOTS_A_CASER_SIZES.find(s => s.size === size);
-    return limits ? creditsFor(limits.max - hints, 0, limits.max - limits.min) : 1;
+    return limits ? creditsFor(limits.max - hints, 0, limits.max - limits.min) : MIN_CREDITS;
 }

@@ -36,12 +36,12 @@ describe("améliorations", () => {
 
     it("chaque niveau s'achète, après celui d'avant", () => {
         const first = shopItem(upgradeItemId("slots-lines", 1));
-        expect(first).toMatchObject({kind: "upgrade", price: 150});
+        expect(first).toMatchObject({kind: "upgrade", price: 750});
         expect(first?.requires).toBeUndefined();
         expect(shopItem(upgradeItemId("slots-lines", 2))?.requires).toBe(upgradeItemId("slots-lines", 1));
         expect(shopItem(upgradeItemId("slots-lines", 4))).toBeUndefined();
         expect(shopItem("upgrade-inconnue-1")).toBeUndefined();
-        expect(upgradeItem(upgradeItemId("keno-picks", 2))).toMatchObject({level: 2, price: 1000});
+        expect(upgradeItem(upgradeItemId("keno-picks", 2))).toMatchObject({level: 2, price: 5000});
     });
 
     it("les valeurs correspondent à ce que permettent les jeux", () => {

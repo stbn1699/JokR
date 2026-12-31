@@ -1,5 +1,5 @@
 import {clampXp} from "./xpBounds.js";
-import {creditsFor} from "./credits.js";
+import {creditsFor, MIN_CREDITS} from "./credits.js";
 
 /*
  * Démineur : libérer toutes les cases sans mine.
@@ -117,5 +117,5 @@ export function demineurXp(baseXp: number, size: number, mines: number): number 
 
 export function demineurCredits(size: number, mines: number): number {
     const limits = DEMINEUR_SIZES.find(s => s.size === size);
-    return limits ? creditsFor(mines, limits.min, limits.max) : 1;
+    return limits ? creditsFor(mines, limits.min, limits.max) : MIN_CREDITS;
 }

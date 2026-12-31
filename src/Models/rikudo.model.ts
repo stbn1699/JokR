@@ -9,7 +9,7 @@ export interface RikudoSizeSettings {
     defaultEmptyCells: number;
     // XP gagnée à la résolution, pour chaque nombre de cases à remplir
     xpByEmptyCells: Record<number, number>;
-    // Crédits gagnés (1 à 3) pour chaque nombre de cases à remplir
+    // Crédits gagnés (3, 6 ou 9) pour chaque nombre de cases à remplir
     creditsByEmptyCells: Record<number, number>;
 }
 

@@ -2,7 +2,7 @@
 export interface WinResult {
     // XP gagnée (absente si le joueur n'est pas connecté)
     xp?: number;
-    // Crédits gagnés (1 à 3 selon la difficulté, absents si le joueur n'est pas connecté)
+    // Crédits gagnés (3, 6 ou 9 selon la difficulté, absents si le joueur n'est pas connecté)
     credits?: number;
     // XP et crédits multipliés (2 au défi du jour, 1 sinon)
     rewardMultiplier?: number;

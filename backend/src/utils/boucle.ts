@@ -1,5 +1,5 @@
 import {clampXp} from "./xpBounds.js";
-import {creditsFor} from "./credits.js";
+import {creditsFor, MIN_CREDITS} from "./credits.js";
 
 /*
  * Boucle : tracer une seule boucle fermée qui passe par toutes les cases, sans traverser de mur.
@@ -170,5 +170,5 @@ export function boucleXp(baseXp: number, size: number, walls: number): number {
 
 export function boucleCredits(size: number, walls: number): number {
     const limits = BOUCLE_SIZES.find(s => s.size === size);
-    return limits ? creditsFor(limits.max + limits.min - walls, limits.min, limits.max) : 1;
+    return limits ? creditsFor(limits.max + limits.min - walls, limits.min, limits.max) : MIN_CREDITS;
 }

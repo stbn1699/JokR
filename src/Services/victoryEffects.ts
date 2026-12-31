@@ -8,7 +8,7 @@ import {playVictoryEffect} from "../Components/Confetti/VictoryEffects.ts";
  * L'effet choisi par le joueur est lu avec le reste de la boutique (GET /shop) et partagé dans tout le site.
  */
 
-export const VICTORY_PRICE = 30;
+export const VICTORY_PRICE = 30_000;
 export const DEFAULT_VICTORY_ID = "victory-confettis";
 
 // event : effet gagné dans le calendrier de l'avent ("advent") ou dans un passe de saison ("season"), pas vendu

@@ -1,5 +1,5 @@
 import {clampXp} from "./xpBounds.js";
-import {creditsFor} from "./credits.js";
+import {creditsFor, MIN_CREDITS} from "./credits.js";
 
 /*
  * Pâturages : découper tout le pré en carrés, de tailles variées, avec exactement une vache dans chaque carré.
@@ -182,5 +182,5 @@ export function paturagesXp(baseXp: number, size: number, given: number): number
 
 export function paturagesCredits(size: number, given: number): number {
     const limits = PATURAGES_SIZES.find(s => s.size === size);
-    return limits ? creditsFor(limits.max - given, limits.min, limits.max) : 1;
+    return limits ? creditsFor(limits.max - given, limits.min, limits.max) : MIN_CREDITS;
 }

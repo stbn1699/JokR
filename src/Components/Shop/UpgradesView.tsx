@@ -6,6 +6,7 @@
  * dans les jeux.
  */
 
+import {formatPrice} from "../../Services/format.ts";
 import {sound} from "../../Services/sound.ts";
 import {useState} from "react";
 import {Link} from "react-router-dom";
@@ -77,7 +78,7 @@ export default function UpgradesView({category, levels, onBought}: Props) {
     const status = (u: Upgrade) => {
         const level = levelOf(u);
         if (level >= u.levels.length) return <span className="shop-tile-tag worn"><FaCrown aria-hidden/> Max</span>;
-        return <span className="shop-tile-tag price"><FaCoins aria-hidden/> {u.levels[level]!.price}</span>;
+        return <span className="shop-tile-tag price"><FaCoins aria-hidden/> {formatPrice(u.levels[level]!.price)}</span>;
     };
 
     return (
@@ -156,7 +157,7 @@ export default function UpgradesView({category, levels, onBought}: Props) {
                                         {state === "done" ? <FaCheck aria-hidden/> : state === "later" ? <FaLock aria-hidden/> : i + 1}
                                     </span>
                                     <span><small>Niveau {i + 1}</small>{l.label}</span>
-                                    {state !== "done" && <em><FaCoins aria-hidden/> {l.price}</em>}
+                                    {state !== "done" && <em><FaCoins aria-hidden/> {formatPrice(l.price)}</em>}
                                 </li>
                             );
                         })}

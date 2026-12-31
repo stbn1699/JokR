@@ -1,5 +1,5 @@
 import {clampXp} from "./xpBounds.js";
-import {creditsFor} from "./credits.js";
+import {creditsFor, MIN_CREDITS} from "./credits.js";
 import {solutionWords, WORD_LENGTHS, type Random, type WordSizeLimits} from "./words.js";
 
 /*
@@ -111,5 +111,5 @@ export function motsMelesXp(baseXp: number, size: number, words: number): number
 
 export function motsMelesCredits(size: number, words: number): number {
     const limits = MOTS_MELES_SIZES.find(s => s.size === size);
-    return limits ? creditsFor(words, limits.min, limits.max) : 1;
+    return limits ? creditsFor(words, limits.min, limits.max) : MIN_CREDITS;
 }

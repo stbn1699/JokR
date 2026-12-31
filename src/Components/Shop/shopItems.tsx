@@ -5,6 +5,7 @@
  */
 
 import type {ReactNode} from "react";
+import {formatPrice} from "../../Services/format.ts";
 import {shopService} from "../../Services/shop.service.ts";
 import {
     ANIMATED_BACKGROUNDS,
@@ -125,7 +126,7 @@ export function buildCategories(
     const categories: Category[] = [
         {
             key: "fonds/degrades", section: "fonds", name: "Dégradés", kind: "background",
-            hint: `Le fond de tout le site · ${GRADIENT_PRICE} crédits chacun`,
+            hint: `Le fond de tout le site · ${formatPrice(GRADIENT_PRICE)} crédits chacun`,
             cover: <Mosaic layers={GRADIENTS.slice(0, 6).map(gradientCss)}/>,
             items: [gradientItem(DEFAULT_BACKGROUND, {price: 0, free: true}), ...GRADIENTS.map(gr => gradientItem(gr))],
         },
@@ -140,7 +141,7 @@ export function buildCategories(
     for (const set of imageSets ?? []) {
         categories.push({
             key: `fonds/${set.set}`, section: "fonds", name: set.name, kind: "background",
-            hint: `${set.backgrounds.length} fonds en images · ${set.price} crédits chacun`,
+            hint: `${set.backgrounds.length} fonds en images · ${formatPrice(set.price)} crédits chacun`,
             cover: <Mosaic grid layers={set.backgrounds.slice(0, 6).map(b => imageCss(b.file))}/>,
             items: set.backgrounds.map(b => ({
                 id: b.id,
@@ -155,7 +156,7 @@ export function buildCategories(
     // Fonds animés : leur animation dans la vignette et dans les aperçus (voir AnimatedBackground)
     categories.push({
         key: "fonds/animes", section: "fonds", name: "Fonds animés", kind: "background",
-        hint: `Le fond bouge doucement · ${ANIMATED_PRICE} crédits chacun`,
+        hint: `Le fond bouge doucement · ${formatPrice(ANIMATED_PRICE)} crédits chacun`,
         cover: <Mosaic layers={ANIMATED_BACKGROUNDS.map(a => a.base)}/>,
         items: ANIMATED_BACKGROUNDS.map(a => ({
             id: a.id,
@@ -209,7 +210,7 @@ export function buildCategories(
     // Motifs et leurs couleurs : un motif se porte avec deux couleurs (voir PatternsView)
     categories.push({
         key: "fonds/motifs", section: "fonds", name: "Motifs", kind: "pattern",
-        hint: `Choisis un motif et ses deux couleurs · ${PATTERN_PRICE} crédits le motif`,
+        hint: `Choisis un motif et ses deux couleurs · ${formatPrice(PATTERN_PRICE)} crédits le motif`,
         cover: <span className="shop-art-fill" style={{background: patternCss("losanges", "indigo", "nuit", {size: 12, veil: false})}}/>,
         items: PATTERNS.map(pattern => ({
             id: pattern.id,
@@ -221,7 +222,7 @@ export function buildCategories(
     });
     categories.push({
         key: "fonds/couleurs", section: "fonds", name: "Couleurs des motifs", kind: "color",
-        hint: `À combiner dans les motifs · ${PATTERN_COLOR_PRICE} crédits chacune, Nuit et Ardoise offertes`,
+        hint: `À combiner dans les motifs · ${formatPrice(PATTERN_COLOR_PRICE)} crédits chacune, Nuit et Ardoise offertes`,
         cover: <Mosaic layers={["rubis", "ambre", "emeraude", "ciel", "violet", "rose"].map(slug => PATTERN_COLORS.find(c => c.slug === slug)!.hex)}/>,
         items: PATTERN_COLORS.map(color => ({
             id: color.id,
@@ -251,7 +252,7 @@ export function buildCategories(
     for (const set of balls?.sets ?? []) {
         categories.push({
             key: `plinko/${set.set}`, section: "plinko", name: `Billes ${set.name.toLowerCase()}`, kind: "ball",
-            hint: set.balls.some(b => b.price > 0) ? `La bille lâchée au Plinko · ${set.price} crédits chacune` : "La bille lâchée au Plinko",
+            hint: set.balls.some(b => b.price > 0) ? `La bille lâchée au Plinko · ${formatPrice(set.price)} crédits chacune` : "La bille lâchée au Plinko",
             cover: <span className="shop-art-balls">{set.balls.slice(0, 6).map(b => <img key={b.id} src={b.file} alt=""/>)}</span>,
             items: set.balls.map(b => ({
                 id: b.id,
@@ -270,7 +271,7 @@ export function buildCategories(
     // Effets de victoire : joués en fin de grille ; la fiche permet de les voir en vrai
     categories.push({
         key: "victoire", section: "victoire", name: "Effets de victoire", kind: "victory",
-        hint: `Ce qui se passe à l'écran quand tu termines une grille · ${VICTORY_PRICE} crédits chacun, les confettis offerts`,
+        hint: `Ce qui se passe à l'écran quand tu termines une grille · ${formatPrice(VICTORY_PRICE)} crédits chacun, les confettis offerts`,
         cover: <VictoryThumb slug="artifice" className="shop-art-fill"/>,
         items: VICTORY_EFFECTS.map(effect => ({
             id: effect.id,

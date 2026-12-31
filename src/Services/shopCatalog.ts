@@ -12,7 +12,7 @@ export type Gradient = {
     base: string;
 };
 
-export const GRADIENT_PRICE = 15;
+export const GRADIENT_PRICE = 2000;
 
 const g = (slug: string, name: string, glows: Gradient["glows"], base: string): Gradient => ({id: `gradient-${slug}`, name, glows, base});
 
@@ -119,8 +119,8 @@ export function usableBackgrounds(owned: string[], level: number): Gradient[] {
  * Le fond porté s'écrit « pat:<motif>/<couleur 1>/<couleur 2> ». Nuit et Ardoise sont offertes.
  * Les motifs et couleurs `season` se gagnent dans un passe de saison (pas en vente).
  */
-export const PATTERN_PRICE = 25;
-export const PATTERN_COLOR_PRICE = 5;
+export const PATTERN_PRICE = 3000;
+export const PATTERN_COLOR_PRICE = 250;
 
 export type Pattern = { id: string; slug: string; name: string; season?: boolean };
 export type PatternColor = { id: string; slug: string; name: string; hex: string; free: boolean; season?: boolean };
@@ -271,7 +271,7 @@ export function parsePatternBackground(id: string | null | undefined): { pattern
  * Fonds animés : un fond de base (CSS) et une animation dessinée par AnimatedBackground (étoiles, pluie…).
  * Mêmes identifiants et prix que backend/src/utils/shop.ts ; ils se portent comme les dégradés.
  */
-export const ANIMATED_PRICE = 50;
+export const ANIMATED_PRICE = 75_000;
 
 export type AnimatedBackgroundItem = { id: string; slug: string; name: string; description: string; base: string };
 

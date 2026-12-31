@@ -1,6 +1,6 @@
 import {clampXp} from "../utils/xpBounds.js";
 import {countRikudoClues, generateRikudo, isRikudoSolution, type RikudoPuzzle, rikudoSize} from "../utils/rikudo.js";
-import {creditsFor, creditsTable} from "../utils/credits.js";
+import {creditsFor, creditsTable, MIN_CREDITS} from "../utils/credits.js";
 
 /*
  * Plateaux proposés (nombre d'anneaux autour du centre) et nombre de cases à remplir pour chacun.
@@ -52,7 +52,7 @@ export class RikudoService {
     // Crédits gagnés (1 à 3) selon la difficulté, dans la plage proposée pour cette taille
     computeCredits(size: number, emptyCells: number): number {
         const limits = rikudoLimits(size);
-        return limits ? creditsFor(emptyCells, limits.minEmptyCells, limits.maxEmptyCells) : 1;
+        return limits ? creditsFor(emptyCells, limits.minEmptyCells, limits.maxEmptyCells) : MIN_CREDITS;
     }
 
     // Plages, XP et crédits pour chaque taille (affichés avant de générer)

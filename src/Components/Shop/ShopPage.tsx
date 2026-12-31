@@ -50,6 +50,7 @@ import {useMyVictoryEffect} from "../../Services/victoryEffects.ts";
 import {useMyStyles} from "../../Services/gameStyles.ts";
 import {useNarrowScreen} from "../../Services/useSmallScreen.ts";
 import Loader from "../Loader/Loader.tsx";
+import {formatPrice} from "../../Services/format.ts";
 import {buildCategories, type Category, equip, isWide, type Item, type Kind, type SectionKey, STYLE_OF} from "./shopItems.tsx";
 
 type ShopTab = "cosmetiques" | "ameliorations";
@@ -398,7 +399,7 @@ function Featured({bestSellers, categories, loading, isOwned}: {
                                 </span>
                                 {isOwned(item)
                                     ? <span className="shop-tile-tag owned"><FaCheck aria-hidden/> À toi</span>
-                                    : <span className="shop-tile-tag price"><FaCoins aria-hidden/> {item.price}</span>}
+                                    : <span className="shop-tile-tag price"><FaCoins aria-hidden/> {formatPrice(item.price)}</span>}
                             </span>
                         </Link>
                     ))}
@@ -486,7 +487,7 @@ function CategoryView({category, preselect, filter, setFilter, isOwned, isWorn, 
         if (isOwned(item)) return <span className="shop-tile-tag owned">{item.free ? words.free : item.minLevel ? "Débloqué" : words.owned}</span>;
         if (item.minLevel !== undefined) return <span className="shop-tile-tag locked"><FaLock aria-hidden/> Niv. {item.minLevel}</span>;
         if (item.event) return <span className="shop-tile-tag locked event"><FaGift aria-hidden/> {item.event === "season" ? "Saison" : "Avent"}</span>;
-        return <span className="shop-tile-tag price"><FaCoins aria-hidden/> {item.price}</span>;
+        return <span className="shop-tile-tag price"><FaCoins aria-hidden/> {formatPrice(item.price)}</span>;
     };
 
     return (
@@ -561,7 +562,7 @@ function CategoryView({category, preselect, filter, setFilter, isOwned, isWorn, 
                                     : selected.minLevel !== undefined ? `Au niveau ${selected.minLevel}`
                                     : selected.event === "season" ? "Passe de saison Hiver"
                                     : selected.event ? "Calendrier de l'avent"
-                                    : selected.price > 0 ? <><FaCoins aria-hidden/> {selected.price} crédits</> : "Gratuit"}
+                                    : selected.price > 0 ? <><FaCoins aria-hidden/> {formatPrice(selected.price)} crédits</> : "Gratuit"}
                             </dd>
                         </div>
                         {auth.isLoggedIn && !selected.soon && (
@@ -654,7 +655,7 @@ function PatternsView({category, filter, setFilter, isOwned, ownsId, onBought, c
         if (worn?.pattern.id === item.id) return <span className="shop-tile-tag worn"><FaCheck aria-hidden/> Utilisé</span>;
         if (isOwned(item)) return <span className="shop-tile-tag owned">Possédé</span>;
         if (item.event) return <span className="shop-tile-tag locked event"><FaGift aria-hidden/> Saison</span>;
-        return <span className="shop-tile-tag price"><FaCoins aria-hidden/> {item.price}</span>;
+        return <span className="shop-tile-tag price"><FaCoins aria-hidden/> {formatPrice(item.price)}</span>;
     };
 
     return (
@@ -735,7 +736,7 @@ function PatternsView({category, filter, setFilter, isOwned, ownsId, onBought, c
                         <div>
                             <dt>Motif</dt>
                             <dd className={isOwned(selected) ? "green" : "gold"}>
-                                {isOwned(selected) ? "À toi" : selected.event ? "Passe de saison" : <><FaCoins aria-hidden/> {selected.price} crédits</>}
+                                {isOwned(selected) ? "À toi" : selected.event ? "Passe de saison" : <><FaCoins aria-hidden/> {formatPrice(selected.price)} crédits</>}
                             </dd>
                         </div>
                         <div>
@@ -770,7 +771,7 @@ function ColorRow({label, value, onChange, hasColor, price}: {
                     const has = hasColor(c.slug);
                     return (
                         <button key={c.slug} type="button" role="radio" aria-checked={value === c.slug}
-                                title={has ? c.name : c.season ? `${c.name} · passe de saison` : `${c.name} · ${price} crédits`}
+                                title={has ? c.name : c.season ? `${c.name} · passe de saison` : `${c.name} · ${formatPrice(price)} crédits`}
                                 className={`shop-color ${value === c.slug ? "selected" : ""} ${has ? "" : "unowned"}`}
                                 style={{background: c.hex}} onClick={() => onChange(c.slug)}>
                             {!has && <FaLock aria-hidden/>}

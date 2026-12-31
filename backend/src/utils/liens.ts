@@ -1,5 +1,5 @@
 import {clampXp} from "./xpBounds.js";
-import {creditsFor} from "./credits.js";
+import {creditsFor, MIN_CREDITS} from "./credits.js";
 
 /*
  * Liens : relier chaque paire de lettres par une ligne continue, sans croisement, en remplissant toute la grille.
@@ -140,5 +140,5 @@ export function liensXp(baseXp: number, size: number, count: number): number {
 
 export function liensCredits(size: number, count: number): number {
     const limits = LIENS_SIZES.find(s => s.size === size);
-    return limits ? creditsFor(count, limits.min, limits.max) : 1;
+    return limits ? creditsFor(count, limits.min, limits.max) : MIN_CREDITS;
 }

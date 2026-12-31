@@ -1,6 +1,6 @@
 import {clampXp} from "../utils/xpBounds.js";
 import {generateQueens, isQueensSolution, type QueensPuzzle} from "../utils/queens.js";
-import {creditsFor} from "../utils/credits.js";
+import {creditsFor, MIN_CREDITS} from "../utils/credits.js";
 
 /*
  * Grilles proposées (N×N, N zones, N dames) et nombre de dames données en aide pour chacune.
@@ -42,7 +42,7 @@ export class QueensService {
     // Crédits gagnés (1 à 3) : moins il y a d'aide, plus on en gagne
     computeCredits(size: number, hints: number): number {
         const limits = queensLimits(size);
-        return limits ? creditsFor(limits.maxHints - hints, 0, limits.maxHints) : 1;
+        return limits ? creditsFor(limits.maxHints - hints, 0, limits.maxHints) : MIN_CREDITS;
     }
 
     // Plages, XP et crédits pour chaque taille (affichés avant de générer)

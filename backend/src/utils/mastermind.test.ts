@@ -56,8 +56,8 @@ describe("Mastermind", () => {
         expect(mastermindXp(50, 4, 6)).toBe(50);
         for (const {size, min, max} of MASTERMIND_SIZES) {
             expect(mastermindXp(50, size, max)).toBeGreaterThan(mastermindXp(50, size, min));
-            expect(mastermindCredits(size, min)).toBe(1);
-            expect(mastermindCredits(size, max)).toBe(3);
+            expect(mastermindCredits(size, min)).toBe(3);
+            expect(mastermindCredits(size, max)).toBe(9);
         }
         expect(mastermindXp(50, 6, 6)).toBeGreaterThan(mastermindXp(50, 5, 6));
     });

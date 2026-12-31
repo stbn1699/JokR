@@ -1,5 +1,5 @@
 import {clampXp} from "./xpBounds.js";
-import {creditsFor} from "./credits.js";
+import {creditsFor, MIN_CREDITS} from "./credits.js";
 import {BOUCHON_BANK} from "./bouchonBankData.js";
 
 /*
@@ -171,5 +171,5 @@ export function bouchonXp(baseXp: number, size: number, moves: number): number {
 
 export function bouchonCredits(size: number, moves: number): number {
     const limits = BOUCHON_SIZES.find(s => s.size === size);
-    return limits ? creditsFor(moves, limits.min, limits.max) : 1;
+    return limits ? creditsFor(moves, limits.min, limits.max) : MIN_CREDITS;
 }

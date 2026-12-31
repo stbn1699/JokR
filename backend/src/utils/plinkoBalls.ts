@@ -15,17 +15,20 @@ export const DEFAULT_BALL = "ball:rainbow/3_default";
 
 // Nom et prix de chaque série (une série inconnue prend son nom de dossier et le prix par défaut)
 const SETS: Record<string, { name: string; price: number; order: number }> = {
-    rainbow: {name: "Arc-en-ciel", price: 10, order: 1},
-    rainbow_pastel: {name: "Pastel", price: 10, order: 2},
+    rainbow: {name: "Arc-en-ciel", price: 500, order: 1},
+    rainbow_pastel: {name: "Pastel", price: 1000, order: 2},
     LGBT: {name: "des fiertés", price: 1, order: 3},
+    fruits: {name: "fruits", price: 2500, order: 4},
+    sports: {name: "de sport", price: 2500, order: 5},
+    metaux: {name: "de métal", price: 5000, order: 6},
+    verre: {name: "de verre", price: 5000, order: 7},
+    planetes: {name: "planètes", price: 10_000, order: 8},
+    gemmes: {name: "gemmes", price: 10_000, order: 9},
+    effets: {name: "à effets", price: 25_000, order: 10},
     // passe de saison (voir seasons.ts)
     hiver: {name: "d'hiver", price: 0, order: 50},
 };
-const DEFAULT_PRICE = 10;
-// Nom écrit des autres séries (au prix par défaut)
-const SET_NAMES: Record<string, string> = {
-    effets: "à effets", metaux: "de métal", planetes: "planètes", sports: "de sport", verre: "de verre",
-};
+const DEFAULT_PRICE = 5000;
 
 // Noms des couleurs (d'après le nom du fichier, sans son numéro)
 const COLORS: Record<string, string> = {
@@ -75,7 +78,7 @@ export function plinkoBallSets(): PlinkoBallSet[] {
         sets = readdirSync(dir)
             .filter(set => statSync(join(dir, set)).isDirectory())
             .map(set => {
-                const info = SETS[set] ?? {name: SET_NAMES[set] ?? set.replace(/_/g, " "), price: DEFAULT_PRICE, order: 99};
+                const info = SETS[set] ?? {name: set.replace(/_/g, " "), price: DEFAULT_PRICE, order: 99};
                 const balls = readdirSync(join(dir, set))
                     .filter(f => f.endsWith(".svg") || f.endsWith(".png"))
                     // dans l'ordre des numéros (1_red, 2_orange… 10_purple)

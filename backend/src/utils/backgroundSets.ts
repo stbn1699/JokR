@@ -12,8 +12,12 @@ import {colorName} from "./plinkoBalls.js";
 // Nom et prix de chaque série (une série inconnue prend son nom de dossier et le prix par défaut)
 const SETS: Record<string, { name: string; price: number; order: number }> = {
     lgbt: {name: "Drapeaux des fiertés", price: 1, order: 1},
+    saisons: {name: "Saisons", price: 10_000, order: 2},
+    paysages: {name: "Paysages", price: 10_000, order: 3},
+    casino: {name: "Casino", price: 20_000, order: 4},
+    espace: {name: "Espace", price: 30_000, order: 5},
 };
-const DEFAULT_PRICE = 15;
+const DEFAULT_PRICE = 10_000;
 
 export type ImageBackground = { id: string; set: string; name: string; price: number; file: string };
 export type ImageBackgroundSet = { set: string; name: string; price: number; backgrounds: ImageBackground[] };

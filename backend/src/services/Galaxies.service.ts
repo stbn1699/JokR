@@ -1,6 +1,6 @@
 import {clampXp} from "../utils/xpBounds.js";
 import {type GalaxiesPuzzle, generateGalaxies, isGalaxiesSolution} from "../utils/galaxies.js";
-import {creditsFor} from "../utils/credits.js";
+import {creditsFor, MIN_CREDITS} from "../utils/credits.js";
 
 /*
  * Grilles proposées (carrées, `size` = côté) et nombre de murs donnés en aide pour chacune.
@@ -41,7 +41,7 @@ export class GalaxiesService {
     // Crédits gagnés (1 à 3) : moins il y a d'aide, plus on en gagne
     computeCredits(size: number, hints: number): number {
         const limits = galaxiesLimits(size);
-        return limits ? creditsFor(limits.maxHints - hints, 0, limits.maxHints) : 1;
+        return limits ? creditsFor(limits.maxHints - hints, 0, limits.maxHints) : MIN_CREDITS;
     }
 
     // Plages, XP et crédits pour chaque taille (affichés avant de générer)

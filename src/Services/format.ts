@@ -20,3 +20,6 @@ export function formatClock(ms: number): string {
     const pad = (n: number) => String(n).padStart(2, "0");
     return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`;
 }
+
+// Prix en entier, avec les espaces des milliers : 75 000
+export const formatPrice = (n: number) => n.toLocaleString("fr-FR");
