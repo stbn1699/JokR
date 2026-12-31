@@ -9,9 +9,11 @@ import Avatar from "../Avatar/Avatar.tsx";
 import IdentityForm from "./IdentityForm.tsx";
 import {useRoom} from "./useRoom.ts";
 import DuelPlay from "./GameBoard.tsx";
+import Sheet from "../Sheet/Sheet.tsx";
 import Lobby from "./Lobby.tsx";
 import Results from "./Results.tsx";
 import {multiGameName, OWN_HUD, WAITS_END} from "./multiGames.ts";
+import {useActivity} from "../../Services/useActivity.ts";
 import {useGameFocus} from "../../Services/gameFocus.ts";
 import {useInvite} from "./useInvite.ts";
 import RulesDialog from "./rules/RulesDialog.tsx";
@@ -39,7 +41,7 @@ function useSalonScreen() {
 export default function RoomPage() {
     const code = (useParams().code ?? "").toUpperCase();
     const navigate = useNavigate();
-    const {isLoggedIn, username} = useAuth();
+    const {isLoggedIn, username, refresh: refreshCredits} = useAuth();
     const {room, closed, offline, refresh} = useRoom<{ turn: number }>(code);
     const [joinError, setJoinError] = useState<string | null>(null);
     const joining = useRef(false);
@@ -52,6 +54,22 @@ export default function RoomPage() {
     if (room && room.phase === "playing" && playedRound !== room.round) setPlayedRound(room.round);
     // Le salon est un écran à part : le header du site est caché, « Quitter » est dans la barre du salon
     useSalonScreen();
+
+    const result = room?.result ?? null;
+    const finishing = room?.phase === "lobby" && result !== null && !result.forfeit && WAITS_END.includes(result.game) && playedRound !== null && playedRound + 1 === result.id && settledRound !== result.id;
+    // mise à jour du site : on attend la fin de la partie (et de l'animation du dernier coup), spectateurs compris
+    useActivity({page: "multi", busy: !closed && !!room && room.you !== null && (room.phase === "playing" || finishing)});
+
+    // mise en crédits : solde relu quand elle est retirée, puis quand la partie est réglée (le serveur l'écrit juste après)
+    const betting = !!room && room.bet !== null && room.seats.includes(room.you ?? "");
+    useEffect(() => {
+        if (!betting) return;
+        void refreshCredits();
+        return () => void window.setTimeout(() => void refreshCredits(), 1200);
+        // seulement au début et à la fin
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [betting]);
+    const [leaving, setLeaving] = useState(false);
 
     // Joueur connecté pas encore dans le salon : on l'y fait entrer avec son compte
     const autoJoin = isLoggedIn && username !== null && room !== null && room.you === null;
@@ -97,17 +115,24 @@ export default function RoomPage() {
         void multiService.leave(code).catch(() => undefined).finally(() => navigate("/multijoueur"));
     };
 
-    const result = room.result;
-    const finishing = room.phase === "lobby" && result !== null && WAITS_END.includes(result.game) && playedRound !== null && playedRound + 1 === result.id && settledRound !== result.id;
     // la partie qui vient de finir reste affichée (mêmes éléments : la table n'est pas recréée), avec les places et le
     // plateau final du résultat
     const shown: RoomView<{ turn: number }> = finishing ? {
-        ...room, game: result.game, seats: [...result.players].sort((x, y) => x.seat - y.seat).map(p => p.id), state: result.state as { turn: number },
+        ...room, game: result.game, bet: result.bet, seats: [...result.players].sort((x, y) => x.seat - y.seat).map(p => p.id), state: result.state as { turn: number },
     } : room;
 
     return (
         <main className={`multi-room salon phase-${finishing ? "playing" : room.phase} game-${shown.game}`}>
-            <RoomBar room={room} offline={offline} onLeave={leave}/>
+            <RoomBar room={room} offline={offline} onLeave={() => betting ? setLeaving(true) : leave()}/>
+            {leaving && betting && (
+                <Sheet label="Quitter la partie" title="Quitter la partie ?" onClose={() => setLeaving(false)}>
+                    <div className="salon-forfeit">
+                        <p>Des crédits sont en jeu : si tu quittes maintenant, tu perds ta mise de <strong>{room.bet} crédits</strong>.</p>
+                        <button type="button" className="salon-btn primary" onClick={() => setLeaving(false)}>Continuer la partie</button>
+                        <button type="button" className="salon-btn" onClick={leave}>Quitter et perdre ma mise</button>
+                    </div>
+                </Sheet>
+            )}
             {!finishing && room.phase === "lobby" && room.result && room.result.audience.includes(room.you) && seenResult !== room.result.id ? (
                 <Results result={room.result} you={room.you} onBack={() => setSeenResult(room.result!.id)}/>
             ) : !finishing && room.phase === "lobby" ? <Lobby room={room}/> : (
@@ -140,8 +165,8 @@ function RoomBar({room, offline, onLeave}: { room: RoomView; offline: boolean; o
                         <FaBook aria-hidden/> <span>Règles</span>
                     </button>
                 )}
-                {playing && room.you === room.hostId && (
-                    <button type="button" className="salon-bar-btn" title="Revenir au salon d'attente (changer de jeu)"
+                {playing && room.you === room.hostId && room.bet === null && (
+                    <button type="button" className="salon-bar-btn" title={room.game === "poker" ? "Arrêter la table à la fin de la main" : "Revenir au salon d'attente (changer de jeu)"}
                             onClick={() => void multiService.toLobby(room.code).catch(() => undefined)}>
                         <FaDoorOpen aria-hidden/> <span>Salon</span>
                     </button>
@@ -175,11 +200,11 @@ export function Players({room}: { room: RoomView }) {
                                 {m.account ? <Link to={`/joueur/${encodeURIComponent(m.name)}`}>{m.name}</Link> : m.name}
                                 {m.id === room.you && <small> (toi)</small>}
                                 {m.bot ? <small className="multi-guest">robot</small> : !m.account && <small className="multi-guest">invité</small>}
-                                {!m.online && <small className="multi-away">hors ligne</small>}
+                                {!m.online && <small className="multi-away">{m.replaced ? "un robot joue" : "hors ligne"}</small>}
                             </span>
                             <strong className="multi-score" title="Manches gagnées">{room.scores[m.id] ?? 0}</strong>
                         </>
-                    ) : <span className="multi-player-name">En attente d'un joueur…</span>}
+                    ) : <span className="multi-player-name">{room.gone.find(g => g.id === room.seats[seat])?.name ?? "En attente d'un joueur…"}</span>}
                 </div>
             ))}
             {room.draws > 0 && <p className="multi-draws">{room.draws} match{room.draws > 1 ? "s" : ""} nul{room.draws > 1 ? "s" : ""}</p>}

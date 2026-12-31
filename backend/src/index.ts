@@ -72,6 +72,7 @@ import maintenanceRoutes from "./routes/Maintenance.routes.js";
 import {blockNewGames} from "./middleware/maintenance.js";
 import puzzlesRoutes, {restorePuzzle} from "./routes/Puzzles.routes.js";
 import {startPuzzleSavesCleanup} from "./services/puzzleSaves.js";
+import {createPokerBank} from "./services/pokerBank.js";
 import {loadAdminModes} from "./services/adminMode.js";
 import {createMovedHandlers, TEST_BADGE} from "./middleware/moved.js";
 
@@ -239,6 +240,10 @@ if (config.migrationsDir) {
 
 // Joueurs en mode admin (gardés en mémoire, voir services/adminMode.ts)
 await loadAdminModes(createDb(pool));
+
+// Parties pour des crédits coupées par l'arrêt du serveur : chacun récupère ses crédits
+const pokerRefunds = await createPokerBank(createDb(pool)).refundAll();
+if (pokerRefunds > 0) console.log(`Multijoueur : ${pokerRefunds} mise(s) rendue(s) après l'arrêt du serveur`);
 
 const server = app.listen(config.port, () => {
 	console.log(`🚀 Server running on http://localhost:${config.port}`);

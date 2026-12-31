@@ -1,0 +1,23 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip_pokertable)">
+<rect width="512" height="512" fill="#8B4A24"/>
+<ellipse cx="256" cy="256" rx="296" ry="236" fill="#1F8A5B" stroke="black" stroke-width="10"/>
+<ellipse cx="256" cy="256" rx="262" ry="204" stroke="#6FCB9A" stroke-width="6"/>
+<rect x="120" y="70" width="170" height="242" rx="20" transform="rotate(-12 205 191)" fill="white" stroke="black" stroke-width="10"/>
+<path d="M190 136C194 154 236 172 236 204C236 222 222 232 208 230C202 229 198 225 195 220C195 234 200 242 206 250H176C182 242 187 234 187 220C184 225 180 229 174 230C160 232 146 222 146 204C146 172 186 154 190 136Z" transform="rotate(-12 191 193) translate(12 0)" fill="#3B3F4A" stroke="black" stroke-width="8" stroke-linejoin="round"/>
+<rect x="222" y="70" width="170" height="242" rx="20" transform="rotate(12 307 191)" fill="white" stroke="black" stroke-width="10"/>
+<path d="M307 250C279 226 254 205 254 179C254 160 268 147 285 147C295 147 302 153 307 160C312 153 319 147 329 147C346 147 360 160 360 179C360 205 335 226 307 250Z" transform="rotate(12 307 191)" fill="#F8A4A4" stroke="black" stroke-width="10" stroke-linejoin="round"/>
+<g stroke="black" stroke-width="10">
+<path d="M166 418V444C166 463 206 478 256 478C306 478 346 463 346 444V418" fill="#88C9FF"/>
+<path d="M166 384V414C166 433 206 448 256 448C306 448 346 433 346 414V384" fill="#FFDF88"/>
+<path d="M166 350V380C166 399 206 414 256 414C306 414 346 399 346 380V350" fill="#F8A4A4"/>
+<ellipse cx="256" cy="350" rx="90" ry="34" fill="#F8A4A4"/>
+<ellipse cx="256" cy="350" rx="50" ry="17" fill="white"/>
+</g>
+</g>
+<defs>
+<clipPath id="clip_pokertable">
+<rect width="512" height="512" rx="50" fill="white"/>
+</clipPath>
+</defs>
+</svg>

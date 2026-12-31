@@ -1,5 +1,6 @@
 import {FaTrophy} from "react-icons/fa";
 import type {RoomResult} from "../../Services/multi.service.ts";
+import type {PokerTableState} from "../../../backend/src/utils/pokerTable.ts";
 import Avatar from "../Avatar/Avatar.tsx";
 import {GameBoard} from "./GameBoard.tsx";
 
@@ -15,7 +16,7 @@ type ResultsProps = { result: RoomResult; you: string | null; onBack: () => void
 
 const placeLabel = (rank: number) => rank === 1 ? "1er" : `${rank}e`;
 // points des jeux à score (Yams)
-const amount = (points: number, wins: boolean) => wins ? `${points} victoire${points > 1 ? "s" : ""}` : `${points} pts`;
+const amount = (points: number, wins: boolean, chips: string | null) => chips ? `${points > 0 ? "+" : ""}${points.toLocaleString("fr-FR")} ${chips}` : wins ? `${points} victoire${points > 1 ? "s" : ""}` : `${points} pts`;
 
 export default function Results({result, you, onBack}: ResultsProps) {
     const {players} = result;
@@ -23,26 +24,35 @@ export default function Results({result, you, onBack}: ResultsProps) {
     const winners = players.filter(p => p.rank === 1);
     // match en plusieurs victoires : on compte les parties gagnées, pas des points
     const wins = result.series?.unit === "wins";
+    // poker : gagné ou perdu, en crédits ou en jetons
+    const chips = result.game === "poker" ? (result.state as PokerTableState).real ? "crédits" : "jetons" : null;
+    // mise en crédits : ce que chacun a gagné ou perdu
+    const money = (p: RoomResult["players"][number]) => p.credits === null ? null
+        : <b className={`multi-results-credits ${p.credits > 0 ? "plus" : p.credits < 0 ? "minus" : ""}`}>{p.credits > 0 ? "+" : ""}{p.credits.toLocaleString("fr-FR")} crédits</b>;
+    const forfeit = result.forfeit && <p className="multi-results-points">{result.forfeit} a quitté la partie</p>;
     const iWon = winners.some(p => p.id === you) && !allFirst;
 
     const seated = [...players].sort((a, b) => a.seat - b.seat);
-    const board = <div className={`multi-results-board game-${result.game}`}><GameBoard game={result.game} state={result.state} small marks={seated.map(p => p.marks)} discs={seated.map(p => p.discs)}
+    // partie arrêtée par un départ : pas de plateau final
+    const board = !result.forfeit && <div className={`multi-results-board game-${result.game}`}><GameBoard game={result.game} state={result.state} small marks={seated.map(p => p.marks)} discs={seated.map(p => p.discs)}
                                                                                       players={seated.map(p => p.name)}/></div>;
 
     if (players.length <= 2) {
         const winner = winners[0];
         return (
             <section className="multi-results duel" aria-live="polite">
-                {allFirst || !winner ? <h2>Match nul</h2> : (
+                {allFirst || !winner ? <><h2>Match nul</h2>{result.bet !== null && <p className="multi-results-points">Chacun reprend sa mise</p>}</> : (
                     <>
                         <FaTrophy className="multi-results-trophy" aria-hidden/>
                         <Avatar seed={winner.avatar} fallback={winner.name} size={5}/>
                         <h2>{iWon ? "Tu as gagné !" : `${winner.name} a gagné !`}</h2>
                         {winner.points !== null && (
                             <p className="multi-results-points">
-                                {players.map(p => `${p.name} : ${amount(p.points ?? 0, wins)}`).join(" · ")}
+                                {players.map(p => `${p.name} : ${amount(p.points ?? 0, wins, chips)}`).join(" · ")}
                             </p>
                         )}
+                        {forfeit}
+                        {result.bet !== null && <p className="multi-results-points">{players.map(p => <span key={p.id}>{p.name} {money(p)}</span>)}</p>}
                     </>
                 )}
                 {board}
@@ -59,6 +69,7 @@ export default function Results({result, you, onBack}: ResultsProps) {
     return (
         <section className="multi-results" aria-live="polite">
             <h2>{iWon ? "Tu as gagné !" : allFirst ? "Égalité parfaite" : `${winners.map(w => w.name).join(" et ")} ${winners.length > 1 ? "gagnent" : "gagne"} !`}</h2>
+            {forfeit}
             <div className="multi-podium">
                 {podium.map(({rank, players: onStep}) => (
                     <div key={rank} className={`multi-podium-step rank-${rank}`}>
@@ -67,7 +78,8 @@ export default function Results({result, you, onBack}: ResultsProps) {
                                 <span key={p.id} className={p.id === you ? "me" : ""}>
                                     <Avatar seed={p.avatar} fallback={p.name} size={rank === 1 ? 3.6 : 2.8}/>
                                     <span>{p.name}</span>
-                                    {p.points !== null && <small>{amount(p.points, wins)}</small>}
+                                    {p.points !== null && <small>{amount(p.points, wins, chips)}</small>}
+                                    {money(p)}
                                 </span>
                             ))}
                         </div>
@@ -77,7 +89,7 @@ export default function Results({result, you, onBack}: ResultsProps) {
             </div>
             {others.length > 0 && (
                 <ol className="multi-results-others">
-                    {others.map(p => <li key={p.id} className={p.id === you ? "me" : ""}>{placeLabel(p.rank)} · {p.name}{p.points !== null && ` · ${amount(p.points, wins)}`}</li>)}
+                    {others.map(p => <li key={p.id} className={p.id === you ? "me" : ""}>{placeLabel(p.rank)} · {p.name}{p.points !== null && ` · ${amount(p.points, wins, chips)}`} {money(p)}</li>)}
                 </ol>
             )}
             {board}

@@ -24,8 +24,8 @@ const POLL_MS = 2000;
 // durée d'affichage d'une notification de départ
 const TOAST_MS = 8000;
 
-const PAGE_NAMES: Record<PresencePage, string> = {puzzle: "Puzzles", roulette: "Roulette", plinko: "Plinko", slots: "Machines à sous", blackjack: "Blackjack", keno: "Keno", poker: "Poker", site: "Reste du site"};
-const PAGE_ORDER: PresencePage[] = ["puzzle", "roulette", "plinko", "slots", "blackjack", "keno", "poker", "site"];
+const PAGE_NAMES: Record<PresencePage, string> = {puzzle: "Puzzles", roulette: "Roulette", plinko: "Plinko", slots: "Machines à sous", blackjack: "Blackjack", keno: "Keno", poker: "Poker", multi: "Multijoueur", site: "Reste du site"};
+const PAGE_ORDER: PresencePage[] = ["puzzle", "roulette", "plinko", "slots", "blackjack", "keno", "poker", "multi", "site"];
 
 const clock = (ms: number) => new Date(ms).toLocaleTimeString("fr-FR", {hour: "2-digit", minute: "2-digit", second: "2-digit"});
 const ago = (ms: number) => (ms < 60_000 ? `il y a ${Math.max(0, Math.round(ms / 1000))} s` : `il y a ${duration(ms)}`);
@@ -106,7 +106,7 @@ function LiveContent() {
 
     if (!live) return error ? <p className="stats-status stats-error" role="alert">{error}</p> : <Loader label="Chargement…"/>;
 
-    const {maintenance: m, pages, events, puzzles, roulette, plinko, now} = live;
+    const {maintenance: m, pages, events, puzzles, roulette, plinko, multi, now} = live;
     const waiting = [
         pages.puzzle.here > 0 && `${players(pages.puzzle.here)} sur un puzzle`,
         pages.roulette.here > 0 && `${players(pages.roulette.here)} sur la roulette`,
@@ -115,6 +115,7 @@ function LiveContent() {
         pages.blackjack.here > 0 && `${players(pages.blackjack.here)} au blackjack`,
         pages.keno.here > 0 && `${players(pages.keno.here)} au keno`,
         pages.poker.here > 0 && `${players(pages.poker.here)} au poker`,
+        pages.multi.here > 0 && `${players(pages.multi.here)} au multijoueur`,
         roulette.busy && (roulette.lastRoundEndsAt !== null && now < roulette.lastRoundEndsAt
             ? `dernier tour de roulette (fin à ${clock(roulette.lastRoundEndsAt)})` : "gains de la roulette"),
         plinko.inFlight > 0 && `${fmt(plinko.inFlight)} bille${plinko.inFlight > 1 ? "s" : ""} en l'air`,
@@ -169,6 +170,7 @@ function LiveContent() {
                 ))}
                 <Tile label="Tour de roulette" value={roulette.players > 0 ? players(roulette.players) : "Personne"}
                       detail={`${fmt(roulette.total)} crédits misés · ${roulette.open ? `mises jusqu'à ${clock(roulette.closesAt)}` : "la roue tourne"}`}/>
+                <Tile label="Parties multijoueur" value={fmt(multi.playing)} detail="en cours (tous les salons)"/>
                 <Tile label="Billes de Plinko" value={fmt(plinko.inFlight)} detail="en l'air (8 dernières secondes)"/>
             </div>
 

@@ -1,19 +1,20 @@
 import {api} from "../api/api.ts";
 import {APP_VERSION} from "./version.ts";
 
-// État de la mise à jour (now : heure du serveur ; puzzleGraceMs : temps laissé pour finir un puzzle)
+// État de la mise à jour (now : heure du serveur ; puzzleGraceMs, multiGraceMs : temps laissé pour finir un puzzle ou une partie multijoueur)
 export interface MaintenanceState {
     on: boolean;
     since: number | null;
     lastRound: number | null;
     now: number;
     puzzleGraceMs: number;
+    multiGraceMs: number;
 }
 
 // Réponse à la présence d'un onglet ; reload : il n'a pas la version du site servie par le serveur
 export type PresenceReply = MaintenanceState & { reload: boolean };
 
-export type PresencePage = "site" | "puzzle" | "roulette" | "plinko" | "slots" | "blackjack" | "keno" | "poker";
+export type PresencePage = "site" | "puzzle" | "roulette" | "plinko" | "slots" | "blackjack" | "keno" | "poker" | "multi";
 
 // Où est un onglet (envoyé toutes les 15 s, 5 s pendant une mise à jour)
 export interface PresenceBody {
@@ -36,6 +37,8 @@ export interface MaintenanceLive {
     puzzles: { key: string; gameCode: string | null; challenge: boolean; startedAt: number | null; lastSeen: number; username: string | null }[];
     roulette: { round: number; open: boolean; closesAt: number; endsAt: number; players: number; total: number; busy: boolean; lastRoundEndsAt: number | null };
     plinko: { inFlight: number };
+    // parties multijoueur en cours
+    multi: { playing: number };
     // plus personne en jeu : la mise à jour peut se faire
     ready: boolean;
 }

@@ -2,6 +2,7 @@ import type {ReactNode} from "react";
 import {BOT_LEVELS} from "../../../../backend/src/utils/bots/levels.ts";
 import {changedSettings, settingDefs} from "../../../../backend/src/utils/gameSettings.ts";
 import {YAMS_BONUS, YAMS_BONUS_AT, YAMS_ROLLS} from "../../../../backend/src/utils/yams.ts";
+import {POKER_ACCOUNT_DAYS, POKER_MAX_DISCARDS, POKER_MAX_PLAYERS, POKER_MIN_PLAYERS, POKER_TURN_MS} from "../../../../backend/src/utils/pokerTable.ts";
 import {CHROMO_HAND, CHROMO_MAX_PLAYERS, CHROMO_MIN_PLAYERS} from "../../../../backend/src/utils/chromo.ts";
 import {chromoCardName, chromoCardUrl, DEFAULT_CHROMO_SKIN} from "../../../Services/chromoSkins.ts";
 import type {RoomGameCode} from "../../../Services/multi.service.ts";
@@ -65,7 +66,7 @@ function AllSettings({game}: { game: RoomGameCode }) {
             <p>Le chef les choisit au salon d'attente, avec le bouton « Réglages ». Par défaut, ce sont les règles classiques.</p>
             <table className="mrules-table">
                 <tbody>
-                {settingDefs(game).map(def => (
+                {settingDefs(game).filter(def => def.key !== "bet").map(def => (
                     <tr key={def.key}>
                         <td>{def.label}</td>
                         <td>{def.options.map(o => <div key={o.value}><strong>{o.label}</strong>{o.hint && ` : ${o.hint}`}</div>)}</td>
@@ -87,8 +88,10 @@ export default function GameRules({game, settings}: { game: RoomGameCode; settin
             {game === "yams" && <YamsRules/>}
             {game === "chromo" && <ChromoRules/>}
             {game === "billard" && <BillardRules/>}
+            {game === "poker" && <PokerRules/>}
             <AllSettings game={game}/>
-            <RoomRules duel={game !== "yams" && game !== "chromo"}/>
+            <RoomRules duel={game !== "yams" && game !== "chromo" && game !== "poker"} table={game === "poker"}/>
+            {game !== "poker" && <BetRules/>}
         </>
     );
 }
@@ -504,7 +507,86 @@ function BillardRules() {
     );
 }
 
-function RoomRules({duel}: { duel: boolean }) {
+function PokerRules() {
+    return (
+        <>
+            <Part title="En bref">
+                <p>Gagne les jetons des autres, avec la meilleure main ou en les faisant se coucher. La table s'arrête quand un seul joueur a encore des
+                    jetons, ou quand le chef l'arrête.</p>
+                <ul className="mrules-facts">
+                    <li><b>{POKER_MIN_PLAYERS} à {POKER_MAX_PLAYERS}</b> joueurs</li>
+                    <li><b>52</b> cartes</li>
+                    <li><b>{POKER_TURN_MS / 1000} s</b> pour parler</li>
+                </ul>
+            </Part>
+            <Part title="Crédits et cave">
+                <ul>
+                    <li>Pour des <strong>crédits</strong> : chacun accepte la cave, la même pour tous. Elle est retirée de ton compte au lancement et devient tes jetons.</li>
+                    <li>Tu ne peux pas perdre plus que ta cave. Tu repars avec les jetons qu'il te reste, quand tu veux (« Quitter la table ») ou à la fin.</li>
+                    <li>Ce que tu as déjà misé dans la main en cours reste au pot si tu pars.</li>
+                    <li>Il faut un compte d'au moins {POKER_ACCOUNT_DAYS} jours, et les robots ne jouent jamais pour des crédits.</li>
+                    <li><strong>Avec de faux jetons</strong> : personne ne dépense ni ne gagne de crédits, entre amis, avec des robots et des invités si tu veux.</li>
+                </ul>
+            </Part>
+            <Part title="Fermé, à l'ancienne">
+                <ol>
+                    <li>Chacun met l'<strong>ante</strong> (1 % de la cave) et reçoit 5 cartes cachées.</li>
+                    <li>Premier tour de mises.</li>
+                    <li>Chacun change jusqu'à {POKER_MAX_DISCARDS} cartes, une seule fois.</li>
+                    <li>Dernier tour de mises, puis on montre.</li>
+                </ol>
+            </Part>
+            <Part title="Texas Hold'em">
+                <ol>
+                    <li>Les deux joueurs après le donneur mettent la <strong>petite</strong> et la <strong>grande blind</strong> (1 % et 2 % de la cave). À deux, le donneur met la petite.</li>
+                    <li>Chacun reçoit 2 cartes cachées, et on mise.</li>
+                    <li>3 cartes communes arrivent, puis une quatrième, puis une cinquième, avec un tour de mises à chaque fois.</li>
+                    <li>Ta main : les 5 meilleures cartes parmi tes 2 et les 5 communes.</li>
+                </ol>
+            </Part>
+            <Part title="Miser">
+                <ul>
+                    <li><strong>Parole</strong> : tu ne mises rien, si personne n'a misé. <strong>Suivre</strong> : tu mets autant que la mise en cours.</li>
+                    <li><strong>Relancer</strong> : au moins autant que la dernière relance, jusqu'à tous tes jetons (<strong>tapis</strong>).</li>
+                    <li>Avec un tapis plus petit que la mise, tu ne joues que ta part : le reste forme un autre pot, entre les autres. Ce que personne ne suit est rendu.</li>
+                    <li>Sans réponse à temps, tu passes si c'est gratuit, sinon tu te couches. Tu n'es plus servi jusqu'à « Je suis là ».</li>
+                </ul>
+            </Part>
+            <Part title="Les mains, de la meilleure à la moins bonne">
+                <ol>
+                    <li><strong>Quinte flush</strong> : cinq cartes qui se suivent, de la même couleur</li>
+                    <li><strong>Carré</strong> : quatre cartes de même valeur</li>
+                    <li><strong>Full</strong> : un brelan et une paire</li>
+                    <li><strong>Couleur</strong> : cinq cartes de la même couleur</li>
+                    <li><strong>Quinte</strong> : cinq cartes qui se suivent ; l'as va aussi avant le 2</li>
+                    <li><strong>Brelan</strong> : trois cartes de même valeur</li>
+                    <li><strong>Double paire</strong></li>
+                    <li><strong>Paire</strong></li>
+                    <li><strong>Carte haute</strong></li>
+                </ol>
+                <p>À main égale, les cartes les plus fortes départagent. Si tout est pareil, le pot est partagé.</p>
+            </Part>
+        </>
+    );
+}
+
+// Mise en crédits, dans tous les jeux sauf le poker (qui a sa cave)
+function BetRules() {
+    return (
+        <Part title="Miser des crédits">
+            <ul>
+                <li>Le chef peut fixer une <strong>mise</strong>, la même pour tous. Chacun doit l'accepter ; les autres regardent.</li>
+                <li>Le gagnant prend <strong>tout le pot</strong>. En cas d'égalité pour la première place, les premiers se le partagent. Match nul : chacun reprend sa mise.</li>
+                <li>Dans un match en plusieurs victoires, la mise se joue à la fin du match.</li>
+                <li>Quitter en pleine partie, c'est <strong>perdre sa mise</strong>. À deux, l'autre gagne ; à plusieurs, un robot finit la partie à ta place, sans pouvoir gagner le pot.</li>
+                <li>Un coup se joue en 90 secondes, sinon un robot le joue pour toi. Le chef ne peut pas annuler la partie.</li>
+                <li>Il faut un compte d'au moins {POKER_ACCOUNT_DAYS} jours, et aucun robot dans les places.</li>
+            </ul>
+        </Part>
+    );
+}
+
+function RoomRules({duel, table}: { duel: boolean; table: boolean }) {
     return (
         <Part title="Dans le salon">
             <ul>
@@ -515,9 +597,9 @@ function RoomRules({duel}: { duel: boolean }) {
                     ({BOT_LEVELS.join(", ")}).</li>
                 <li>{duel ? "Le chiffre à côté de chaque joueur compte les parties gagnées dans ce salon ; les matchs nuls sont comptés à part."
                     : "Le chiffre à côté de chaque joueur compte les parties gagnées dans ce salon."} Changer de jeu remet ces compteurs à zéro.</li>
-                <li>Celui qui commence change à chaque partie (ou selon le réglage « Qui commence »).</li>
-                <li>Si un joueur quitte le salon en pleine partie, la partie s'arrête sans gagnant et tout le monde revient au salon. Le chef peut aussi
-                    arrêter la partie (bouton « Salon »), par exemple pour changer de jeu.</li>
+                {!table && <li>Celui qui commence change à chaque partie (ou selon le réglage « Qui commence »).</li>}
+                {table ? <li>Le chef peut arrêter la table (bouton « Salon ») : la main en cours se finit d'abord.</li> : <li>Sans mise, si un joueur quitte le salon en pleine partie, la partie s'arrête sans gagnant et tout le monde revient au salon. Le chef peut aussi
+                    arrêter la partie (bouton « Salon »), par exemple pour changer de jeu.</li>}
                 <li>Un salon où plus personne n'est connecté se ferme au bout d'un quart d'heure.</li>
             </ul>
         </Part>

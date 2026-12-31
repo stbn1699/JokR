@@ -8,14 +8,15 @@ import {createDb} from "../db/kysely.js";
 import {asyncHandler} from "../AsyncRouteHandlerMiddleware.js";
 import {peekUserId, requireAuth, type AuthLocals} from "../middleware/auth.js";
 import {requireAdmin} from "../middleware/admin.js";
-import {maintenance, PUZZLE_GRACE_MS} from "../services/maintenance.js";
+import {maintenance, MULTI_GRACE_MS, PUZZLE_GRACE_MS} from "../services/maintenance.js";
+import {rooms} from "./Multi.routes.js";
 import {isPage, PAGES, type Page, presence} from "../services/presence.js";
 import {rouletteBettingOpen, rouletteClosesAt, rouletteEndsAt, rouletteRoundAt} from "../utils/roulette.js";
 import {checkFrontVersion, FRONT_VERSION_HEADER, readFrontVersion} from "../utils/frontVersion.js";
 
 /*
  * Mise à jour du site (voir services/maintenance.ts et services/presence.ts) :
- * - GET /maintenance : état pour tout le monde → { on, since, lastRound, now, puzzleGraceMs }
+ * - GET /maintenance : état pour tout le monde → { on, since, lastRound, now, puzzleGraceMs, multiGraceMs }
  * - POST /maintenance/presence { key, page, gameCode?, challenge?, elapsedMs?, closed } : un onglet dit où il est
  *   (toutes les 15 s, 5 s pendant une mise à jour, invités compris) → même réponse que GET /maintenance, plus
  *   reload : l'onglet n'a pas la version servie et doit se recharger (voir utils/frontVersion.ts) ;
@@ -35,7 +36,7 @@ const PLINKO_FALL_MS = 8000;
 
 const stateOf = () => {
     const m = maintenance.get();
-    return {on: m !== null, since: m?.since ?? null, lastRound: m?.lastRound ?? null, now: Date.now(), puzzleGraceMs: PUZZLE_GRACE_MS};
+    return {on: m !== null, since: m?.since ?? null, lastRound: m?.lastRound ?? null, now: Date.now(), puzzleGraceMs: PUZZLE_GRACE_MS, multiGraceMs: MULTI_GRACE_MS};
 };
 
 router.get("/", (_req: Request, res: Response) => {
@@ -111,7 +112,7 @@ router.get("/live", requireAuth, requireAdmin(db), asyncHandler(async (_req: Req
     // joueurs page par page : encore sur la page, ou déjà sur l'écran de mise à jour
     const pages = Object.fromEntries(PAGES.map(p => [p, {here: 0, sent: 0}])) as Record<Page, { here: number; sent: number }>;
     for (const t of tabs) pages[t.page][t.closed ? "sent" : "here"] += 1;
-    // encore en jeu : un onglet de puzzle, de roulette ou de Plinko pas encore passé sur l'écran
+    // encore en jeu : un onglet de jeu (puzzle, Hasard, salon multijoueur) pas encore passé sur l'écran
     const playing = tabs.filter(t => !t.closed && t.page !== "site").length;
 
     res.status(200).json({
@@ -131,6 +132,7 @@ router.get("/live", requireAuth, requireAdmin(db), asyncHandler(async (_req: Req
                 lastRoundEndsAt: state.lastRound !== null ? rouletteEndsAt(state.lastRound) : null,
             },
             plinko: {inFlight: plinkoInFlight},
+            multi: {playing: rooms.playing()},
             ready: state.on && playing === 0 && !rouletteBusy && plinkoInFlight === 0,
         },
     });

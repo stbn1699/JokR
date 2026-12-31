@@ -5,15 +5,27 @@ date, passer les deux `package.json` à `8.0.0` et supprimer ce fichier.
 
 ## 8.0.0 — (date de sortie)
 
-Nouvel onglet : le Multijoueur ! Six jeux à jouer en direct avec tes ami·e·s, d'un simple lien et sans compte.
+Nouvel onglet : le Multijoueur ! Sept jeux à jouer en direct avec tes ami·e·s, d'un simple lien et sans compte.
 
 ### Multijoueur
-- Six jeux : Morpion, Morpion ultime, Quatre en ligne et Billard à 2, Yams jusqu'à 6 et Chromo, un jeu de cartes, jusqu'à 8
+- Sept jeux : Morpion, Morpion ultime, Quatre en ligne et Billard à 2, Yams et Poker jusqu'à 6, et Chromo, un jeu de cartes, jusqu'à 8
 - Crée un salon, envoie le lien ou le code, choisis le jeu et lance la partie
 - Pas besoin de compte pour jouer : un pseudo suffit
 - Il manque du monde ? Ajoute des robots, du Débutant à l'Expert
 - Trop de monde ? Les autres regardent la partie, et le chef du salon peut les faire jouer ensuite
 - Les règles de chaque jeu sont expliquées sur place, même en pleine partie
+
+### Poker
+- Deux façons de jouer : fermé à 5 cartes, à l'ancienne, ou Texas Hold'em
+- Mise tes crédits : chacun pose la même cave, de 100 à 1000 crédits, et repart avec les jetons qu'il lui reste
+- Tu ne peux pas perdre plus que ta cave, et tu quittes la table quand tu veux
+- Pour miser des crédits, il faut un compte d'au moins 7 jours
+- Ou joue avec de faux jetons : personne ne dépense ni ne gagne rien, et les robots et les amis sans compte peuvent jouer
+
+### Miser des crédits
+- Dans les six autres jeux aussi, le chef du salon peut fixer une mise, de 50 à 1000 crédits, la même pour tous
+- Le gagnant prend tout le pot, et les ex æquo se le partagent
+- Quitter en pleine partie, c'est perdre sa mise
 
 ### Variantes et réglages
 - Morpion : Éphémère (tes plus anciens signes s'effacent), À l'envers, et des grilles jusqu'à 9 × 9

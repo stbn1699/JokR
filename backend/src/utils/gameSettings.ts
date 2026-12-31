@@ -30,6 +30,16 @@ const MATCH = {
     ],
 } as const;
 
+// Mise en crédits, la même pour tous : le premier prend tout (voir services/rooms.ts). Le poker a sa propre cave.
+const BET = {
+    key: "bet", label: "Mise", options: [
+        {value: "0", label: "Rien"},
+        ...(["50", "100", "200", "500", "1000"] as const).map(value => ({
+            value, label: `${value} crédits`, hint: "Chacun met la même somme, le gagnant prend tout. Ex æquo : on partage. Sans robots ni invités",
+        })),
+    ],
+} as const;
+
 export const GAME_SETTINGS = {
     morpion: [
         {key: "variant", label: "Variante", options: [
@@ -43,7 +53,7 @@ export const GAME_SETTINGS = {
             {value: "5", label: "5 × 5", hint: "4 signes à aligner"},
             {value: "9", label: "9 × 9", hint: "5 signes à aligner"},
         ]},
-        MATCH, FIRST,
+        MATCH, FIRST, BET,
     ],
     ultime: [
         {key: "variant", label: "Variante", options: [
@@ -54,7 +64,7 @@ export const GAME_SETTINGS = {
             {value: "nul", label: "Match nul"},
             {value: "grilles", label: "Aux grilles", hint: "Le plus de petites grilles gagnées l'emporte"},
         ]},
-        MATCH, FIRST,
+        MATCH, FIRST, BET,
     ],
     quatre: [
         {key: "variant", label: "Variante", options: [
@@ -67,7 +77,7 @@ export const GAME_SETTINGS = {
             {value: "7x6", label: "7 × 6"}, {value: "8x7", label: "8 × 7"}, {value: "9x7", label: "9 × 7"},
         ]},
         {key: "align", label: "Jetons à aligner", options: [{value: "4", label: "4"}, {value: "5", label: "5"}]},
-        MATCH, FIRST,
+        MATCH, FIRST, BET,
     ],
     yams: [
         {key: "variant", label: "Variante", options: [
@@ -86,7 +96,7 @@ export const GAME_SETTINGS = {
             {value: "0", label: "Rien de plus"},
             {value: "100", label: "+100 chacun", hint: "Une fois ton Yams inscrit à 50, chaque nouveau Yams rapporte 100 points de plus"},
         ]},
-        FIRST,
+        FIRST, BET,
     ],
     chromo: [
         {key: "variant", label: "Variante", options: [
@@ -109,7 +119,7 @@ export const GAME_SETTINGS = {
             {value: "une", label: "Une carte"},
             {value: "jusqua", label: "Jusqu'à pouvoir jouer", hint: "On pioche jusqu'à trouver une carte qui se pose"},
         ]},
-        FIRST,
+        FIRST, BET,
     ],
     billard: [
         {key: "variant", label: "Variante", options: [
@@ -148,7 +158,20 @@ export const GAME_SETTINGS = {
             {value: "aucune", label: "Aucune"},
         ]},
         {key: "spin", label: "Effets", options: [{value: "oui", label: "Permis"}, {value: "non", label: "Interdits"}]},
-        MATCH, FIRST,
+        MATCH, FIRST, BET,
+    ],
+    poker: [
+        {key: "variant", label: "Variante", options: [
+            {value: "ferme", label: "Fermé, à l'ancienne", hint: "5 cartes cachées, on en change jusqu'à 3, et deux tours de mises"},
+            {value: "holdem", label: "Texas Hold'em", hint: "2 cartes cachées et 5 cartes communes, quatre tours de mises"},
+        ]},
+        {key: "stakes", label: "On joue", options: [
+            {value: "credits", label: "Vrais crédits", hint: "De vrais crédits JokR, entre comptes : ni invités, ni robots à la table"},
+            {value: "jetons", label: "Faux jetons", hint: "Personne ne dépense ni ne gagne de crédits : invités et robots bienvenus"},
+        ]},
+        {key: "cave", label: "Cave", default: "200", options: [
+            {value: "100", label: "100"}, {value: "200", label: "200"}, {value: "500", label: "500"}, {value: "1000", label: "1000"},
+        ]},
     ],
 } as const satisfies Record<string, readonly SettingDef[]>;
 
@@ -165,6 +188,12 @@ const defaultOf = (def: SettingDef) => def.default ?? def.options[0]!.value;
 
 export const defaultSettings = <G extends SettingsGame>(game: G) =>
     Object.fromEntries(settingDefs(game).map(d => [d.key, defaultOf(d)])) as SettingsOf<G>;
+
+// Crédits que chaque joueur met pour la prochaine partie (null : rien en jeu)
+export function stakeOf(game: SettingsGame, settings: Settings): number | null {
+    if (game === "poker") return settings.stakes === "credits" ? Number(settings.cave) : null;
+    return Number(settings.bet) || null;
+}
 
 // Le réglage a un sens avec les autres choix
 export const settingShown = (def: SettingDef, settings: Settings) =>
@@ -193,7 +222,7 @@ export function changedSettings(game: SettingsGame, settings: Settings): { key: 
 
 /*
  * Préréglages : plusieurs réglages choisis d'un coup, montrés en haut de l'écran des réglages. Seulement ce qui change
- * par rapport aux règles classiques. Le match et qui commence n'en font pas partie : ils restent comme le chef les a mis.
+ * par rapport aux règles classiques. Le match, qui commence et la mise n'en font pas partie : ils restent comme le chef les a mis.
  */
 export type SettingPreset = { key: string; label: string; hint: string; settings: Settings };
 
@@ -217,7 +246,7 @@ const PRESETS: Partial<Record<SettingsGame, readonly SettingPreset[]>> = {
 
 export const settingPresets = (game: SettingsGame): readonly SettingPreset[] => PRESETS[game] ?? [];
 
-const KEPT_BY_PRESETS = ["match", "first"];
+const KEPT_BY_PRESETS = ["match", "first", "bet"];
 
 // Réglages complets après le choix d'un préréglage
 export function applyPreset(game: SettingsGame, preset: SettingPreset, current: Settings): Settings {

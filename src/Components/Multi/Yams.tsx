@@ -121,7 +121,7 @@ export default function YamsBoard({state, onPlay, small = false, players, you, r
     const noRoll = rules.order === 0 ? "Plus de lancer : choisis une case de ta colonne." : "Plus de lancer : inscris tes dés dans la case qui vient.";
 
     const column = (seat: number) => !small && !state.over && seat === state.turn ? "turn" : "";
-    const seated = (seat: number) => room?.members.find(m => m.id === room.seats[seat]);
+    const seated = (seat: number) => room?.members.find(m => m.id === room.seats[seat]) ?? room?.gone.find(m => m.id === room.seats[seat]);
 
     const cell = (seat: number, c: YamsCategory) => {
         const value = state.sheets[seat]![c];

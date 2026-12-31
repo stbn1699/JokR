@@ -205,7 +205,7 @@ export default function ChromoBoard({state, onPlay, small = false, players, you,
                             <span className="chromo-seat-name">
                                 <strong>{name(seat)}</strong>
                                 {m?.bot && <small>robot</small>}
-                                {m && !m.online && <small className="away">hors ligne</small>}
+                                {m && !m.online && <small className="away">{m.replaced ? "un robot joue" : "hors ligne"}</small>}
                             </span>
                             <span className="chromo-seat-cards" aria-label={`${count} carte${count > 1 ? "s" : ""}`}>
                                 <span className="chromo-mini-backs" aria-hidden>

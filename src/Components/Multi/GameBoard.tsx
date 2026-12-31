@@ -1,4 +1,5 @@
 import {sound} from "../../Services/sound.ts";
+import {FaCoins} from "react-icons/fa";
 import {type ReactNode, useEffect, useRef, useState} from "react";
 import type {MorpionState} from "../../../backend/src/utils/morpion.ts";
 import type {UltimeState} from "../../../backend/src/utils/morpionUltime.ts";
@@ -6,6 +7,7 @@ import type {QuatreState} from "../../../backend/src/utils/quatreEnLigne.ts";
 import type {YamsState} from "../../../backend/src/utils/yams.ts";
 import type {BillardMove, BillardState} from "../../../backend/src/utils/billard.ts";
 import type {ChromoView} from "../../../backend/src/utils/chromo.ts";
+import type {PokerTableState} from "../../../backend/src/utils/pokerTable.ts";
 import {multiService, type RoomGameCode, type RoomView} from "../../Services/multi.service.ts";
 import {MorpionBoard} from "./Morpion.tsx";
 import UltimeBoard from "./Ultime.tsx";
@@ -13,6 +15,7 @@ import QuatreBoard from "./Quatre.tsx";
 import YamsBoard from "./Yams.tsx";
 import BillardBoard from "./Billard.tsx";
 import ChromoBoard from "./Chromo.tsx";
+import PokerTable from "./PokerTable.tsx";
 import {OWN_HUD} from "./multiGames.ts";
 
 /**
@@ -45,6 +48,9 @@ export function GameBoard({game, state, onPlay, small, players, you = -1, room, 
         case "billard":
             return <BillardBoard state={state as BillardState} onPlay={onPlay as ((move: BillardMove) => void) | undefined} small={small}
                                  players={players} you={you} room={room} onSettled={onSettled}/>;
+        case "poker":
+            // écran de résultat : la dernière main a déjà été montrée à la table
+            return small ? null : <PokerTable state={state as PokerTableState} onPlay={onPlay} players={players} you={you} room={room} onSettled={onSettled}/>;
     }
 }
 
@@ -68,6 +74,19 @@ function SeriesBar({room, series}: { room: RoomView; series: NonNullable<RoomVie
     );
 }
 
+// Partie avec une mise : le pot, et le temps qu'il reste pour jouer (après, un robot joue le coup)
+function BetBar({room, myTurn}: { room: RoomView; myTurn: boolean }) {
+    const {bet, clock} = room;
+    if (bet === null) return null;
+    return (
+        <p className={`bet-bar ${myTurn ? "mine" : ""}`} title="Le gagnant prend tout. Quitter la partie, c'est perdre sa mise.">
+            <span><FaCoins aria-hidden/> Pot <strong>{(bet * room.seats.length).toLocaleString("fr-FR")}</strong></span>
+            {room.gone.length > 0 && <small>{room.gone.map(m => m.name).join(", ")} : parti, un robot finit</small>}
+            {clock && <i key={room.version} aria-hidden style={{animationDuration: `${clock.ms}ms`, animationDelay: `${clock.left - clock.ms}ms`}}/>}
+        </p>
+    );
+}
+
 export default function DuelPlay({room, onSettled}: { room: RoomView<{ turn: number }>; onSettled?: () => void }) {
     const [sending, setSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -78,7 +97,7 @@ export default function DuelPlay({room, onSettled}: { room: RoomView<{ turn: num
     // partie finie, encore affichée le temps de voir le dernier coup
     const end = state as { winner?: number | null; draw?: boolean; over?: boolean } | null;
     const over = !!end && ((end.winner ?? null) !== null || end.draw === true || end.over === true);
-    const myTurn = !!state && mySeat === state.turn && !between;
+    const myTurn = !!state && mySeat >= 0 && mySeat === state.turn && !between;
 
     // Son « à toi » quand vient mon tour. Les coups eux-mêmes sonnent dans chaque plateau (crayon, jetons, billes, dés).
     const turn = state?.turn;
@@ -90,13 +109,13 @@ export default function DuelPlay({room, onSettled}: { room: RoomView<{ turn: num
             return;
         }
         // le temps que le signe se trace ou que le jeton tombe
-        if (myTurn && !over) window.setTimeout(() => sound.game("turn"), ["morpion", "ultime", "quatre", "yams", "chromo"].includes(room.game) ? 750 : 350);
+        if (myTurn && !over) window.setTimeout(() => sound.game("turn"), ["morpion", "ultime", "quatre", "yams", "chromo", "poker"].includes(room.game) ? 750 : 350);
         // seulement quand le tour change
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [turn]);
 
     if (!state) return null;
-    const name = room.members.find(m => m.id === room.seats[state.turn])?.name ?? "?";
+    const name = (room.members.find(m => m.id === room.seats[state.turn]) ?? room.gone.find(m => m.id === room.seats[state.turn]))?.name ?? "?";
     const ownHud = OWN_HUD.includes(room.game);
     const winner = end?.winner ?? null;
     const endText = end?.over ? "Partie terminée" : winner === null ? "Match nul" : winner === mySeat ? "Tu as gagné !" : `${room.members.find(m => m.id === room.seats[winner])?.name ?? "?"} gagne !`;
@@ -110,7 +129,8 @@ export default function DuelPlay({room, onSettled}: { room: RoomView<{ turn: num
     };
 
     return (
-        <section className={`duel-play game-${room.game} ${series ? "with-series" : ""}`}>
+        <section className={`duel-play game-${room.game} ${series ? "with-series" : ""} ${room.bet !== null ? "with-bet" : ""}`}>
+            <BetBar room={room} myTurn={myTurn && !over}/>
             {series && <SeriesBar room={room} series={series}/>}
             {!ownHud && mySeat < 0 && <p className="morpion-watching">Tu regardes la partie</p>}
             {!ownHud && !between && (
@@ -118,10 +138,10 @@ export default function DuelPlay({room, onSettled}: { room: RoomView<{ turn: num
                     {over ? endText : myTurn ? "À toi de jouer" : `Au tour de ${name}`}
                 </p>
             )}
-            <GameBoard game={room.game} state={state} onPlay={myTurn && !sending && room.phase === "playing" ? play : undefined} you={mySeat}
+            <GameBoard game={room.game} state={state} onPlay={(myTurn || room.game === "poker" && mySeat >= 0) && !sending && room.phase === "playing" ? play : undefined} you={mySeat}
                        room={room} onSettled={onSettled} marks={room.seats.map(id => room.members.find(m => m.id === id)?.marks ?? null)}
                        discs={room.seats.map(id => room.members.find(m => m.id === id)?.discs ?? null)}
-                       players={room.seats.map(id => room.members.find(m => m.id === id)?.name ?? "?")}/>
+                       players={room.seats.map(id => (room.members.find(m => m.id === id) ?? room.gone.find(m => m.id === id))?.name ?? "?")}/>
             {error && <p className="multi-error" role="alert">{error}</p>}
         </section>
     );

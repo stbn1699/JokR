@@ -64,4 +64,14 @@
 	animation     : maintenance-in 0.3s ease;
 
 	b { color : #fbbf24; }
+
+	// salon multijoueur : une ligne au bas de sa barre, qui peut rester 10 minutes sans gêner le jeu
+	&.small {
+		top            : 0.35rem;
+		width          : max-content;
+		max-width      : calc(100vw - 1rem);
+		padding        : 0.3rem 0.8rem;
+		font-size      : 1rem;
+		pointer-events : none;
+	}
 }

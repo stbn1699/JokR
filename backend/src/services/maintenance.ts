@@ -7,6 +7,7 @@ import {rouletteRoundAt} from "../utils/roulette.js";
  * PUZZLE_GRACE_MS pour un puzzle), et le serveur refuse toute nouvelle partie :
  * - puzzles, défis du jour et défis entre amis : plus de nouvelle grille ; une partie déjà commencée se valide
  * - Plinko : plus de nouvelle bille (celles déjà lâchées finissent de tomber chez le joueur)
+ * - multijoueur : plus de nouveau salon ni de nouvelle partie ; celle en cours se finit, dans la limite de MULTI_GRACE_MS
  * - roulette : le tour en cours au moment de la coupure se joue jusqu'au bout (dernier tour), puis plus de mise
  * Gardé en mémoire : un redémarrage du serveur (la mise à jour) rouvre tout.
  */
@@ -15,6 +16,9 @@ export const MAINTENANCE_MESSAGE = "Mise à jour en cours, nous revenons dans qu
 
 // Temps laissé aux joueurs en plein puzzle pour finir leur grille, une fois la mise à jour activée
 export const PUZZLE_GRACE_MS = 2 * 60 * 1000;
+
+// Temps laissé pour finir une partie multijoueur (un Yams à plusieurs est long)
+export const MULTI_GRACE_MS = 10 * 60 * 1000;
 
 export type MaintenanceState = {
     // moment de la coupure (ms, temps Unix)

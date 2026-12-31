@@ -983,6 +983,11 @@ $red    : #f8676b;
 // la série prend une ligne : la table de billard lui laisse la place
 .duel-play.with-series { --series : 2.6rem; }
 
+// la barre du pot aussi (partie avec une mise)
+.duel-play.with-bet { --series : 3rem; }
+
+.duel-play.with-series.with-bet { --series : 5.6rem; }
+
 // série : premier à tant de victoires ou de points
 .series-bar {
 	display         : flex;

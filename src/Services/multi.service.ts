@@ -6,12 +6,14 @@ import {api} from "../api/api.ts";
  * Le pseudo d'invité est aussi retenu pour la prochaine fois.
  */
 
-export type RoomGameCode = "morpion" | "ultime" | "quatre" | "yams" | "chromo" | "billard";
+export type RoomGameCode = "morpion" | "ultime" | "quatre" | "yams" | "chromo" | "billard" | "poker";
 
 // bot : niveau du robot (1 à 5), null pour un humain
+// staked : a accepté la cave ou la mise de la prochaine partie
+// replaced : absent, un robot joue à sa place en attendant son retour
 // dice, marks, discs : dés (Yams), signes (morpion) et jetons (quatre en ligne) choisis, null : les classiques
 export type RoomMember = {
-    id: string; name: string; avatar: string | null; account: boolean; online: boolean; seat: number | null; bot: number | null; dice: string | null; marks: string | null; discs: string | null;
+    id: string; name: string; avatar: string | null; account: boolean; online: boolean; replaced: boolean; staked: boolean; seat: number | null; bot: number | null; dice: string | null; marks: string | null; discs: string | null;
 };
 
 // Dernière partie finie : classement (du premier au dernier, ex æquo possibles), membres présents à la fin, plateau final
@@ -19,8 +21,11 @@ export type RoomResult<S = unknown> = {
     id: number;
     game: RoomGameCode;
     // seat : place pendant la partie ; points : total dans les jeux à score (Yams), null sinon
-    players: { id: string; name: string; avatar: string | null; seat: number; rank: number; points: number | null; marks: string | null; discs: string | null }[];
+    players: { id: string; name: string; avatar: string | null; seat: number; rank: number; points: number | null; credits: number | null; marks: string | null; discs: string | null }[];
     audience: string[];
+    // mise en crédits de chacun (null : rien en jeu ; `credits` : gagnés ou perdus), et joueur parti qui a mis fin à la partie
+    bet: number | null;
+    forfeit: string | null;
     // match en plusieurs victoires ou course aux points : `points` en est le total (null : une seule partie)
     series: { unit: "wins" | "points"; target: number } | null;
     state: S;
@@ -49,6 +54,11 @@ export type RoomView<S = unknown> = {
     settings: Record<string, string>;
     // série en cours : total de chaque place ; between : la partie suivante va commencer ; won : places gagnantes de la dernière
     series: { unit: "wins" | "points"; target: number; tally: number[]; games: number; between: boolean; won: number[] } | null;
+    // poker et parties avec une mise : joueurs partis dont la place reste, et minuterie (temps restant à l'envoi, durée totale, en ms)
+    gone: { id: string; name: string; avatar: string | null }[];
+    clock: { left: number; ms: number } | null;
+    // mise de chacun dans la partie en cours, hors poker (null : rien en jeu)
+    bet: number | null;
 };
 
 // Salon vu par l'administrateur (liste : sans la partie). lastSeen : dernières nouvelles du membre (ms) ;
@@ -152,6 +162,8 @@ export const multiService = {
     choose: (code: string, game: RoomGameCode) => post(code, "game", {game}),
     configure: (code: string, settings: Record<string, string>) => post(code, "settings", {settings}),
     start: (code: string) => post(code, "start"),
+    // partie pour des crédits : accepter la cave ou la mise affichée (null : changer d'avis)
+    stake: (code: string, cave: number | null) => post(code, "stake", {cave}),
     toLobby: (code: string) => post(code, "lobby"),
     swap: (code: string, player: string, spectator: string) => post(code, "swap", {player, spectator}),
     addBot: (code: string, level: number) => post(code, "bots", {level}),

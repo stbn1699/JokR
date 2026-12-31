@@ -10,6 +10,13 @@ describe("isNewGameRequest", () => {
         expect(isNewGameRequest("POST", "/challenges/abc/start")).toBe(true);
     });
 
+    it("repère un nouveau salon multijoueur et une partie lancée, pas les coups", () => {
+        expect(isNewGameRequest("POST", "/multi/rooms")).toBe(true);
+        expect(isNewGameRequest("POST", "/multi/rooms/ABC23/start")).toBe(true);
+        expect(isNewGameRequest("POST", "/multi/rooms/ABC23/play")).toBe(false);
+        expect(isNewGameRequest("POST", "/multi/rooms/ABC23/leave")).toBe(false);
+    });
+
     it("laisse passer la suite d'une partie et le reste du site", () => {
         expect(isNewGameRequest("POST", "/sudoku/validateSudoku")).toBe(false);
         expect(isNewGameRequest("POST", "/queens/validate")).toBe(false);

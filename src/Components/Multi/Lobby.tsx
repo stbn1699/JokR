@@ -9,6 +9,10 @@ import Sheet from "../Sheet/Sheet.tsx";
 import {MULTI_GAMES} from "./multiGames.ts";
 import {InviteCard} from "./SalonInvite.tsx";
 import {RoomSettingsSheet, RoomSettingsSummary} from "./RoomSettings.tsx";
+import {stakeOf} from "../../../backend/src/utils/gameSettings.ts";
+import {POKER_ACCOUNT_DAYS} from "../../../backend/src/utils/pokerTable.ts";
+import {useAuth} from "../../Context/authContext.ts";
+import "./PokerTable.scss";
 import RulesDialog from "./rules/RulesDialog.tsx";
 
 /**
@@ -20,6 +24,8 @@ import RulesDialog from "./rules/RulesDialog.tsx";
  *   laisse sa place ;
  * - l'invitation (code et lien) et le bouton « Lancer la partie » (fixé en bas de l'écran sur téléphone) ;
  * - « Réglages » (RoomSettings) : variante et règles du jeu, choisies par le chef ; tout le monde voit ce qui change ;
+ * - mise en crédits (cave du poker, mise des autres jeux) : le chef la choisit dans les réglages, chacun l'accepte ici ; seuls ceux-là jouent, sans
+ *   robots ni invités ;
  * - « Règles » ouvre les règles complètes du jeu choisi (rules/RulesDialog).
  */
 
@@ -49,6 +55,17 @@ export default function Lobby({room}: { room: RoomView }) {
     // spectateur parti entre-temps : plus d'échange en cours
     const pending = incoming && spectators.some(m => m.id === incoming) ? incoming : null;
     const game = MULTI_GAMES.find(g => g.code === room.game) ?? MULTI_GAMES[0];
+
+    // crédits à mettre par joueur : cave du poker ou mise des autres jeux (null : rien en jeu)
+    const {isLoggedIn, account, adminMode} = useAuth();
+    const poker = room.game === "poker";
+    const cave = stakeOf(room.game, room.settings);
+    const word = poker ? "cave" : "mise";
+    const robots = players.some(m => m.bot !== null);
+    const staked = players.filter(m => m.staked).length;
+    const iAmSeated = players.some(m => m.id === room.you);
+    const iStaked = players.some(m => m.id === room.you && m.staked);
+    const waitingStakes = cave !== null && staked < room.minPlayers;
 
     const act = (action: Promise<void>) => {
         setBusy(true);
@@ -95,15 +112,40 @@ export default function Lobby({room}: { room: RoomView }) {
         </div>
     );
 
+    // la somme se choisit dans les réglages ; ici, chacun l'accepte
+    const stake = cave !== null && iAmSeated && (
+        <div className="salon-stake">
+            {!isLoggedIn ? <p>Il faut un compte pour jouer des crédits. <Link to="/login">Connecte-toi</Link></p>
+                : adminMode ? <p>Quitte le mode admin pour jouer des crédits</p>
+                    : iStaked ? (
+                        <>
+                            <p>Tu as accepté la {word} de <strong>{cave} crédits</strong></p>
+                            <button type="button" className="salon-btn small" disabled={busy} onClick={() => act(multiService.stake(room.code, null))}>Changer d'avis</button>
+                        </>
+                    ) : (
+                        <>
+                            <button type="button" className="salon-btn primary" disabled={busy || account.credits < cave}
+                                    onClick={() => act(multiService.stake(room.code, cave))}>Jouer avec {cave} crédits</button>
+                            <small>{account.credits < cave ? `Tu as ${account.credits.toLocaleString("fr-FR")} crédits, il en faut ${cave}`
+                                : `${poker ? "Retirés au lancement. Tu repars avec les jetons qu'il te reste, et tu ne peux pas perdre plus." : "Retirés au lancement. Le gagnant prend tout, les ex æquo partagent. Partir en pleine partie, c'est perdre sa mise."} Compte d'au moins ${POKER_ACCOUNT_DAYS} jours.`}</small>
+                        </>
+                    )}
+        </div>
+    );
+
     const launch = (
         <div className="salon-launch">
             {isHost ? (
                 <>
-                    <button type="button" className="salon-go" disabled={busy || missing > 0}
+                    <button type="button" className="salon-go" disabled={busy || missing > 0 || waitingStakes || (cave !== null && robots)}
                             onClick={() => act(multiService.start(room.code))}>
                         <FaPlay aria-hidden/> Lancer la partie
                     </button>
-                    <p>{missing > 0 ? `Encore ${missing} joueur${missing > 1 ? "s" : ""} pour lancer` : "Tout le monde est prêt ?"}</p>
+                    <p>{missing > 0 ? `Encore ${missing} joueur${missing > 1 ? "s" : ""} pour lancer`
+                        : cave !== null && robots ? "Pas de robots quand on joue des crédits : retire-les"
+                        : waitingStakes ? `Il faut au moins ${room.minPlayers} joueurs qui acceptent la ${word}`
+                            : cave !== null && staked < players.length ? `${staked} joueurs sur ${players.length} ont accepté la ${word}, les autres regarderont`
+                                : "Tout le monde est prêt ?"}</p>
                 </>
             ) : (
                 <p className="salon-waiting">
@@ -159,7 +201,7 @@ export default function Lobby({room}: { room: RoomView }) {
                             <Avatar seed={m.avatar} fallback={m.name} size={2.6}/>
                             <span className="salon-seat-name">
                                 <strong>{m.account ? <Link to={`/joueur/${encodeURIComponent(m.name)}`}>{m.name}</Link> : m.name}</strong>
-                                <small>{m.id === room.you ? "Toi" : role(m)}{!m.online && <em> · hors ligne</em>}</small>
+                                <small>{m.id === room.you ? "Toi" : role(m)}{cave !== null && m.staked && <em> · {word} acceptée</em>}{!m.online && <em> · hors ligne</em>}</small>
                             </span>
                             {m.id === room.hostId && <FaCrown className="salon-crown" title="Chef du salon"/>}
                             {isHost && pending && (
@@ -196,7 +238,7 @@ export default function Lobby({room}: { room: RoomView }) {
                                         <strong>{grouped ? `${free} places libres` : "Place libre"}</strong>
                                         <small>{grouped ? "À inviter" : "En attente d'un joueur"}</small>
                                     </span>
-                                    {isHost && (
+                                    {isHost && cave === null && (
                                         <button type="button" className="salon-btn small" disabled={busy} onClick={() => setBotSlot(i)}>
                                             <FaRobot aria-hidden/> Robot
                                         </button>
@@ -230,6 +272,7 @@ export default function Lobby({room}: { room: RoomView }) {
                     </div>
                 )}
 
+                {stake}
                 <InviteCard code={room.code}/>
                 {launch}
             </section>

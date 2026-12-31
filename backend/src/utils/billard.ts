@@ -56,7 +56,7 @@ export type BillardShot = {
     steps: number;
 };
 
-export type BillardRules = Omit<SettingsOf<"billard">, "match" | "first">;
+export type BillardRules = Omit<SettingsOf<"billard">, "match" | "first" | "bet">;
 
 export type BillardState = {
     rules: BillardRules;

@@ -516,6 +516,16 @@ export type PokerHandsTable = {
     updated_at: ColumnType<Date, Date | undefined, Date>;
 };
 
+// Crédits posés sur une table de poker du multijoueur (voir services/pokerBank.ts)
+export type PokerStakesTable = {
+    table_id: string;
+    user_id: string;
+    cave: number;
+    stack: number;
+    created_at: Generated<Date>;
+    updated_at: ColumnType<Date, Date | undefined, Date>;
+};
+
 // Mode Niveaux des puzzles : niveaux réussis par chaque joueur
 export type PuzzleLevelProgressTable = {
     user_id: string;
@@ -591,6 +601,7 @@ export type DB = {
     lottery_bonus_tickets: LotteryBonusTicketsTable;
     blackjack_hands: BlackjackHandsTable;
     poker_hands: PokerHandsTable;
+    poker_stakes: PokerStakesTable;
     puzzle_level_progress: PuzzleLevelProgressTable;
     user_achievements: UserAchievementsTable;
     user_achievement_stats: UserAchievementStatsTable;

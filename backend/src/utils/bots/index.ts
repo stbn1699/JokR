@@ -8,6 +8,8 @@ import {morpionBot, quatreBot, ultimeBot} from "./duels.js";
 import {yamsBot} from "./yams.js";
 import {billardBot} from "./billard.js";
 import {chromoBot} from "./chromo.js";
+import {pokerBot} from "./poker.js";
+import type {PokerTableState} from "../pokerTable.js";
 import type {Random} from "./levels.js";
 
 // Coup d'un robot de niveau `level` (1 à 5) dans la partie `state` (c'est son tour) ; le serveur le joue comme un autre
@@ -18,4 +20,5 @@ export const BOTS = {
     yams: (s: YamsState, level: number, random: Random) => yamsBot(s, level, random),
     chromo: (s: ChromoState, level: number, random: Random) => chromoBot(s, level, random),
     billard: (s: BillardState, level: number, random: Random) => billardBot(s, level, random),
+    poker: (s: PokerTableState, level: number, random: Random) => pokerBot(s, level, random),
 };

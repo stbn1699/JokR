@@ -8,6 +8,9 @@ import {requireAdmin} from "../middleware/admin.js";
 import {routeParam} from "../utils/validation.js";
 import {UsersRepository} from "../repository/Users.repository.js";
 import {isBotLevel} from "../utils/bots/levels.js";
+import {isGhost} from "../services/adminMode.js";
+import {maintenance} from "../services/maintenance.js";
+import {createPokerBank} from "../services/pokerBank.js";
 import {cleanCode, cleanName, createRooms, type Identity, isRoomGame, NAME_MAX, NAME_MIN, RoomError} from "../services/rooms.js";
 
 /*
@@ -20,6 +23,7 @@ import {cleanCode, cleanName, createRooms, type Identity, isRoomGame, NAME_MAX, 
  * - Chef du salon : POST /multi/rooms/:code/game { game } : choisir le jeu ; POST /multi/rooms/:code/start : lancer
  *   la partie ; POST /multi/rooms/:code/lobby : revenir au salon d'attente ;
  *   POST /multi/rooms/:code/swap { player, spectator } : le spectateur prend la place du joueur (salon d'attente)
+ * - POST /multi/rooms/:code/stake { cave } : accepter la cave de la prochaine table de poker (null : changer d'avis)
  * - Chef : POST /multi/rooms/:code/settings { settings } : régler le jeu choisi (utils/gameSettings.ts)
  * - Chef : POST /multi/rooms/:code/bots { level } : ajouter un robot (niveau 1 à 5) ;
  *   POST /multi/rooms/:code/bots/:id/remove : le retirer
@@ -33,7 +37,8 @@ import {cleanCode, cleanName, createRooms, type Identity, isRoomGame, NAME_MAX, 
 const router = Router();
 const db = createDb(pool);
 const users = new UsersRepository(db);
-export const rooms = createRooms();
+const pokerBank = createPokerBank(db);
+export const rooms = createRooms(undefined, undefined, {bank: pokerBank, closing: () => maintenance.get() !== null});
 setInterval(() => rooms.sweep(), 5_000).unref();
 
 const createLimiter = rateLimit({windowMs: 60 * 60 * 1000, limit: 40, standardHeaders: "draft-7", legacyHeaders: false,
@@ -140,14 +145,31 @@ router.post("/rooms/:code/settings", (req, res) => {
     }
 });
 
-router.post("/rooms/:code/start", (req, res) => {
+router.post("/rooms/:code/stake", asyncHandler(async (req, res) => {
     try {
-        rooms.start(codeParam(req), roomToken(req));
+        const cave = (req.body as { cave?: unknown } | undefined)?.cave ?? null;
+        // le compte du membre du salon, celui qui paiera, et non celui de la requête
+        const userId = rooms.accountOf(codeParam(req), roomToken(req));
+        if (cave !== null && userId) {
+            if (isGhost(userId)) throw new RoomError("Quitte le mode admin pour jouer des crédits");
+            const days = await pokerBank.daysLeft(userId);
+            if (days > 0) throw new RoomError(`Ton compte est trop récent pour miser des crédits, reviens dans ${days} jour${days > 1 ? "s" : ""}`, 403);
+        }
+        rooms.stake(codeParam(req), roomToken(req), cave);
         res.status(204).end();
     } catch (err) {
         fail(res, err);
     }
-});
+}));
+
+router.post("/rooms/:code/start", asyncHandler(async (req, res) => {
+    try {
+        await rooms.launch(codeParam(req), roomToken(req));
+        res.status(204).end();
+    } catch (err) {
+        fail(res, err);
+    }
+}));
 
 router.post("/rooms/:code/swap", (req, res) => {
     try {

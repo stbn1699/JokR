@@ -242,7 +242,7 @@ function BallIcon({ball, numbered = false}: { ball: number; numbered?: boolean }
     return <canvas ref={ref} className="billard-ball-icon" aria-hidden/>;
 }
 
-type Seat = { name: string; avatar: string | null; score: number | null; bot: boolean; away: boolean };
+type Seat = { name: string; avatar: string | null; score: number | null; bot: boolean; away: boolean; replaced: boolean };
 
 function PlayerCard({seat, info, state, onTable, active, you}: {
     seat: number; info: Seat; state: BillardState; onTable: (b: number) => boolean; active: boolean; you: boolean;
@@ -266,7 +266,7 @@ function PlayerCard({seat, info, state, onTable, active, you}: {
                     <strong>{info.name}</strong>
                     {you && <small>toi</small>}
                     {info.bot && <small>robot</small>}
-                    {info.away && <small className="away">hors ligne</small>}
+                    {info.away && <small className="away">{info.replaced ? "un robot joue" : "hors ligne"}</small>}
                     {info.score !== null && <span className="billard-card-score" title="Manches gagnées">{info.score}</span>}
                 </div>
                 <div className="billard-sockets" aria-label={label}>
@@ -737,7 +737,7 @@ export default function BillardBoard({state, onPlay, small = false, players, you
         const member = room?.members.find(m => m.id === room.seats[seat]);
         return {
             name: member?.name ?? players[seat] ?? "?", avatar: member?.avatar ?? null,
-            score: member && room ? room.scores[member.id] ?? 0 : null, bot: member?.bot != null, away: !!member && !member.online,
+            score: member && room ? room.scores[member.id] ?? 0 : null, bot: member?.bot != null, away: !!member && !member.online, replaced: !!member?.replaced,
         };
     };
     const onTable = (b: number) => display.balls[b] !== null && !fallen.includes(b);

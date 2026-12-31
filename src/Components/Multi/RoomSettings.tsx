@@ -14,7 +14,11 @@ import {multiGameName} from "./multiGames.ts";
  */
 
 export function RoomSettingsSummary({room}: { room: RoomView }) {
-    const changes = changedSettings(room.game, room.settings);
+    // poker : la mise et la cave se voient toujours, même sans rien changer
+    const changes = room.game === "poker" ? settingDefs("poker").map(d => {
+        const option = d.options.find(o => o.value === room.settings[d.key]);
+        return {key: d.key, label: d.label, value: option?.label ?? "", hint: option?.hint ?? null};
+    }) : changedSettings(room.game, room.settings);
     const preset = activePreset(room.game, room.settings);
     return (
         <ul className="salon-changes" aria-label="Réglages">

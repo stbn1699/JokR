@@ -107,7 +107,7 @@ const STATIC_PAGES: Record<string, PageMeta> = {
     },
     "/multijoueur": {
         title: "Jeux multijoueur gratuits entre amis – JokR",
-        description: "Billard, Yams, Quatre en ligne, morpion, Chromo : crée un salon, envoie le lien et joue en direct avec tes amis, sans compte.",
+        description: "Billard, Yams, Quatre en ligne, morpion, Chromo, poker : crée un salon, envoie le lien et joue en direct avec tes amis, sans compte.",
         index: true,
     },
     "/login": {title: "Connexion – JokR", description: HOME.description, index: false},

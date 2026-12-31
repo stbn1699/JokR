@@ -15,10 +15,11 @@ import {maintenanceService, type PresenceBody} from "./maintenance.service.ts";
  * - blackjack : main en cours (busy)
  * - keno : numéros en train de sortir (busy)
  * - poker : main donnée, pas encore tirée (busy)
+ * - multi : partie en cours dans un salon multijoueur, spectateurs compris (busy)
  *
  * Mise à jour activée : l'onglet passe sur l'écran « Mise à jour en cours » (App.tsx) dès qu'il n'a plus rien
  * en cours — tout de suite hors des pages de jeu, à la dernière bille, à la fin du dernier tour de roulette,
- * à la grille validée (ou au bout du temps laissé pour finir un puzzle). Il y reste ensuite.
+ * à la grille validée ou à la fin de la partie multijoueur (ou au bout du temps laissé pour les finir). Il y reste ensuite.
  * Serveur coupé (redémarrage) : même écran. À la fin (serveur revenu, ou mise à jour désactivée), retour à
  * l'accueil, rechargé pour avoir la nouvelle version du site.
  *
@@ -29,7 +30,7 @@ import {maintenanceService, type PresenceBody} from "./maintenance.service.ts";
 
 export type Activity =
     | { page: "puzzle"; gameCode: string; challenge: boolean; startedAt: number | null }
-    | { page: "roulette" | "plinko" | "slots" | "blackjack" | "keno" | "poker"; busy: boolean };
+    | { page: "roulette" | "plinko" | "slots" | "blackjack" | "keno" | "poker" | "multi"; busy: boolean };
 
 export type SiteMaintenance = {
     on: boolean;
@@ -38,7 +39,7 @@ export type SiteMaintenance = {
     lastRound: number | null;
     // serveur injoignable
     down: boolean;
-    // fin du temps laissé pour finir un puzzle (heure du navigateur), et temps écoulé
+    // fin du temps laissé pour finir un puzzle ou une partie multijoueur (heure du navigateur), et temps écoulé
     deadline: number | null;
     expired: boolean;
     activity: Activity | null;
@@ -74,7 +75,7 @@ function update(patch: Partial<SiteMaintenance>) {
     listeners.forEach(l => l());
 }
 
-// Fin du temps laissé pour finir un puzzle : l'onglet est prévenu à l'heure dite
+// Fin du temps laissé pour finir la partie : l'onglet est prévenu à l'heure dite
 function scheduleDeadline(deadline: number | null) {
     if (deadlineTimer !== null) window.clearTimeout(deadlineTimer);
     deadlineTimer = null;
@@ -125,8 +126,9 @@ async function poll() {
         failures = 0;
         if (!s.reload) outdatedSince = null;
         else if (!s.on && reloadIfFree()) return;
-        // temps pour finir un puzzle, compté depuis l'activation (heure du serveur ramenée à celle du navigateur)
-        const deadline = s.on && s.since !== null ? (state.deadline ?? Date.now() + s.since + s.puzzleGraceMs - s.now) : null;
+        // temps pour finir la partie, compté depuis l'activation (heure du serveur ramenée à celle du navigateur)
+        const graceMs = state.activity?.page === "multi" ? s.multiGraceMs : s.puzzleGraceMs;
+        const deadline = s.on && s.since !== null ? (state.deadline ?? Date.now() + s.since + graceMs - s.now) : null;
         if (deadline !== state.deadline) scheduleDeadline(deadline);
         update({on: s.on, since: s.since, lastRound: s.lastRound, down: false, deadline});
     } catch (err) {
@@ -172,6 +174,7 @@ export function showsUpdateScreen(s: SiteMaintenance, adminOnStats: boolean): bo
     const a = s.activity;
     if (!a) return true;
     if (a.page === "puzzle") return a.startedAt === null || s.expired;
+    if (a.page === "multi") return !a.busy || s.expired;
     return !a.busy;
 }
 

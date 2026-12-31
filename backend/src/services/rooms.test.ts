@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {cleanCode, cleanName, createRooms, EMPTY_MS, IDLE_MS, ONLINE_MS} from "./rooms.js";
+import {cleanCode, cleanName, ABSENT_MS, createRooms, EMPTY_MS, IDLE_MS, ONLINE_MS} from "./rooms.js";
 import {morpionPlay, morpionStart, type MorpionState} from "../utils/morpion.js";
 
 const guest = (name: string) => ({userId: null, name});
@@ -183,6 +183,92 @@ describe("salons", () => {
         // Alice a changé de dés dans la boutique : pris quand elle revient
         rooms.join(code, {userId: "u1", name: "Alice", avatar: null, dice: "dice-jade"}, a);
         expect(rooms.view(code, a).members[0]!.dice).toBe("dice-jade");
+    });
+
+    // salon avec une horloge et des coups de robot déclenchés à la main
+    function clocked() {
+        const queue: (() => void)[] = [];
+        const clock = {t: 0};
+        const rooms = createRooms(() => clock.t, fn => void queue.push(fn));
+        return {clock, rooms, queue, runBots: () => { for (const fn of queue.splice(0)) fn(); }};
+    }
+
+    it("fait jouer un robot à la place d'un joueur absent, jusqu'à son retour", () => {
+        const {clock, rooms, queue, runBots} = clocked();
+        const {code, token: a} = rooms.create("morpion", guest("Alice"));
+        const {token: b} = rooms.join(code, guest("Bob"), null);
+        rooms.start(code, a);
+        const signs = () => (rooms.view(code, a).state as MorpionState).board.filter(c => c !== null).length;
+        rooms.play(code, a, 0);
+        // Bob hors ligne, mais pas encore absent : on l'attend
+        clock.t = ABSENT_MS - 1;
+        rooms.view(code, a);
+        rooms.sweep();
+        expect(rooms.view(code, a).members[1]).toMatchObject({online: false, replaced: false});
+        expect(queue).toHaveLength(0);
+        clock.t = ABSENT_MS;
+        rooms.sweep();
+        expect(rooms.view(code, a).members[1]!.replaced).toBe(true);
+        runBots();
+        expect(signs()).toBe(2);
+        expect((rooms.view(code, a).state as MorpionState).turn).toBe(0);
+
+        // il revient pendant que son robot réfléchit : c'est lui qui joue
+        const free = () => (rooms.view(code, a).state as MorpionState).board.findIndex(c => c === null);
+        rooms.play(code, a, free());
+        expect(queue).toHaveLength(1);
+        expect(rooms.view(code, b).members[1]).toMatchObject({online: true, replaced: false});
+        runBots();
+        expect(signs()).toBe(3);
+        rooms.play(code, b, free());
+        expect(signs()).toBe(4);
+    });
+
+    it("ne remplace personne quand tous les humains sont partis", () => {
+        const {clock, rooms, queue} = clocked();
+        const {code, token: a} = rooms.create("morpion", guest("Alice"));
+        rooms.join(code, guest("Bob"), null);
+        rooms.start(code, a);
+        clock.t = ABSENT_MS * 2;
+        rooms.sweep();
+        expect(rooms.adminView(code).members.map(m => m.replaced)).toEqual([false, false]);
+        expect(queue).toHaveLength(0);
+    });
+
+    it("réveille le robot suivant quand l'absent est revenu jouer avant son robot", () => {
+        const {clock, rooms, queue, runBots} = clocked();
+        const {code, token: a} = rooms.create("yams", guest("Alice"));
+        rooms.join(code, guest("Bob"), null);
+        rooms.addBot(code, a, 1);
+        const {token: c} = rooms.join(code, guest("Chloé"), null);
+        rooms.start(code, a);
+        clock.t = ABSENT_MS;
+        rooms.view(code, c);
+        rooms.sweep();
+        // tour d'Alice, absente : son robot est prévu ; elle revient et finit son tour, puis c'est à Bob, toujours absent
+        expect(queue).toHaveLength(1);
+        rooms.play(code, a, {roll: true});
+        rooms.play(code, a, {score: "chance"});
+        expect((rooms.view(code, a).state as { turn: number }).turn).toBe(1);
+        runBots();
+        expect(queue).toHaveLength(1);
+    });
+
+    it("donne le rôle de chef à un présent, et le rend au retour du chef", () => {
+        const {clock, rooms} = clocked();
+        const {code, token: a} = rooms.create("chromo", guest("Alice"));
+        rooms.join(code, guest("Bob"), null);
+        const {token: c} = rooms.join(code, guest("Chloé"), null);
+        rooms.start(code, a);
+        const [alice, , chloe] = rooms.view(code, a).members.map(m => m.id);
+        clock.t = ABSENT_MS;
+        rooms.view(code, c);
+        rooms.sweep();
+        expect(rooms.view(code, c).hostId).toBe(chloe);
+        rooms.lobby(code, c);
+        expect(rooms.view(code, c).phase).toBe("lobby");
+        expect(rooms.view(code, a).hostId).toBe(alice);
+        expect(() => rooms.start(code, c)).toThrow(/chef/);
     });
 
     it("ferme un salon où plus aucun humain n'est connecté depuis 15 minutes", () => {
