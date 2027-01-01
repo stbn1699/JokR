@@ -10,6 +10,7 @@ import {peekUserId, requireAuth, type AuthLocals} from "../middleware/auth.js";
 import {requireAdmin} from "../middleware/admin.js";
 import {maintenance, MULTI_GRACE_MS, PUZZLE_GRACE_MS} from "../services/maintenance.js";
 import {rooms} from "./Multi.routes.js";
+import {quizzRooms} from "./QuizzRooms.routes.js";
 import {isPage, PAGES, type Page, presence} from "../services/presence.js";
 import {rouletteBettingOpen, rouletteClosesAt, rouletteEndsAt, rouletteRoundAt} from "../utils/roulette.js";
 import {checkFrontVersion, FRONT_VERSION_HEADER, readFrontVersion} from "../utils/frontVersion.js";
@@ -132,7 +133,7 @@ router.get("/live", requireAuth, requireAdmin(db), asyncHandler(async (_req: Req
                 lastRoundEndsAt: state.lastRound !== null ? rouletteEndsAt(state.lastRound) : null,
             },
             plinko: {inFlight: plinkoInFlight},
-            multi: {playing: rooms.playing()},
+            multi: {playing: rooms.playing() + quizzRooms.playing()},
             ready: state.on && playing === 0 && !rouletteBusy && plinkoInFlight === 0,
         },
     });

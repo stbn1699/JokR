@@ -17,6 +17,25 @@ export type PokerBank = {
     pay(table: string, userId: string, stack: number): Promise<void>;
 };
 
+const SETTLE_TRIES = 5;
+
+// Partie finie : chacun touche `stack`, puis sa ligne disparaît. D'abord écrits ensemble : si le serveur s'arrête au
+// milieu des paiements, le reste est payé au démarrage. Base en panne : réessayé, puis rendu au prochain démarrage.
+export async function settleStakes(bank: PokerBank, table: string, stacks: { userId: string; stack: number }[], tries = SETTLE_TRIES): Promise<void> {
+    const retry = async (write: () => Promise<void>) => {
+        for (let i = 1; ; i++) {
+            try {
+                return await write();
+            } catch (err) {
+                if (i >= tries) throw err;
+                await new Promise(r => setTimeout(r, 1000 * i));
+            }
+        }
+    };
+    await retry(() => bank.save(table, stacks));
+    for (const {userId, stack} of stacks) await retry(() => bank.pay(table, userId, stack));
+}
+
 export function createPokerBank(db: Kysely<DB>): PokerBank & { refundAll(): Promise<number>; daysLeft(userId: string): Promise<number> } {
     const pay = (table: string, userId: string, stack: number | null) => db.transaction().execute(async trx => {
         // le compte d'abord, comme partout ailleurs (jamais deux verrous dans l'ordre inverse)

@@ -27,6 +27,11 @@ Nouvel onglet : le Multijoueur ! Sept jeux à jouer en direct avec tes ami·e·s
 - Le gagnant prend tout le pot, et les ex æquo se le partagent
 - Quitter en pleine partie, c'est perdre sa mise
 
+### Quizz
+- Salons : joue un match en 2, 3 ou 5 victoires, les parties s'enchaînent toutes seules
+- L'admin du salon peut fixer une mise, de 50 à 200 crédits : le gagnant prend tout, les ex æquo partagent
+- Pour miser, il faut un compte d'au moins 7 jours, et quitter le salon en pleine partie fait perdre sa mise
+
 ### Variantes et réglages
 - Morpion : Éphémère (tes plus anciens signes s'effacent), À l'envers, et des grilles jusqu'à 9 × 9
 - Morpion ultime : Conquête, où le plus de petites grilles gagnées l'emporte

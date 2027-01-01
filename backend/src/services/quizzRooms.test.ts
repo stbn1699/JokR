@@ -1,15 +1,40 @@
 import {describe, expect, it, vi} from "vitest";
-import {ANSWER_GRACE_MS, createQuizzRooms, INTRO_MS, ONLINE_MS, type RoomQuestion, ROOM_REVEAL_MS} from "./quizzRooms.js";
+import {ANSWER_GRACE_MS, BREAK_MS, createQuizzRooms, INTRO_MS, ONLINE_MS, type RoomQuestion, ROOM_REVEAL_MS} from "./quizzRooms.js";
 import {QUESTION_MS, READ_MS} from "../utils/quizzDuel.js";
 
 const question = (i: number): RoomQuestion => ({question: `Q${i}`, answers: ["a", "b", "c", "d"], correct: 1, topic: "marvel", key: `q:${i}`, category: "cinema"});
 const who = (n: string) => ({userId: `u-${n}`, name: n, avatar: null, level: 1});
 
-function setup() {
+// banque en mémoire : comptes et mises posées, comme pokerBank
+function fakeBank(credits: Record<string, number>) {
+    const rows = new Map<string, number>();
+    return {
+        credits,
+        open: async (table: string, users: string[], cave: number) => {
+            const broke = users.filter(u => (credits[u] ?? 0) < cave);
+            if (broke.length > 0) return {ok: false as const, broke};
+            for (const u of users) {
+                credits[u]! -= cave;
+                rows.set(`${table}/${u}`, cave);
+            }
+            return {ok: true as const};
+        },
+        save: async () => undefined,
+        pay: async (table: string, u: string, stack: number) => {
+            if (rows.delete(`${table}/${u}`)) credits[u]! += stack;
+        },
+    };
+}
+const flush = async () => {
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+};
+
+function setup(options: { bank?: ReturnType<typeof fakeBank>; closing?: () => boolean } = {}) {
     let t = 1_000_000;
     let timers: { at: number; fn: () => void }[] = [];
     const save = vi.fn(async () => undefined);
     const rooms = createQuizzRooms({
+        ...options,
         draw: async (_themes, count) => Array.from({length: count}, (_, i) => question(i)),
         save, key: themes => themes.join(","),
         now: () => t,
@@ -144,5 +169,142 @@ describe("salons multi du quizz", () => {
         rooms.join(code, who("max"));
         expect(rooms.mine("u-max").invites).toEqual([]);
         expect(rooms.mine("u-max").rooms.map(r => r.code)).toEqual([code]);
+    });
+
+    // une partie entière : `right` répond juste, `wrong` faux ; s'arrête à la fin de la dernière révélation
+    function playGame({rooms, advance}: ReturnType<typeof setup>, code: string, right: string[], wrong: string[]) {
+        advance(INTRO_MS);
+        for (let r = 0; r < 5; r++) {
+            advance(READ_MS);
+            for (const u of right) rooms.answer(code, u, r, 1, 0);
+            for (const u of wrong) rooms.answer(code, u, r, 0, 0);
+            advance(QUESTION_MS + ANSWER_GRACE_MS + ROOM_REVEAL_MS - (right.length + wrong.length > 0 ? QUESTION_MS + ANSWER_GRACE_MS : 0));
+        }
+    }
+
+    async function betting(target = 1, options: { closing?: () => boolean } = {}) {
+        const bank = fakeBank({"u-lea": 500, "u-max": 500, "u-zoe": 500});
+        const s = setup({bank, ...options});
+        const {code} = s.rooms.create(who("lea"), ["marvel"]);
+        for (const n of ["max", "zoe"]) s.rooms.join(code, who(n));
+        s.rooms.setRounds(code, "u-lea", 5);
+        s.rooms.setTarget(code, "u-lea", target);
+        s.rooms.setBet(code, "u-lea", 100);
+        const accept = (...names: string[]) => names.forEach(n => s.rooms.stake(code, `u-${n}`, 100));
+        return {...s, s, code, bank, accept};
+    }
+
+    it("mise : il faut l'accepter, les autres regardent, le gagnant prend tout", async () => {
+        const {s, rooms, code, bank, accept} = await betting();
+        accept("lea");
+        await expect(rooms.start(code, "u-lea")).rejects.toThrow(/2 joueurs/);
+        expect(() => rooms.stake(code, "u-max", 50)).toThrow(/changer/);
+        accept("max");
+        await rooms.start(code, "u-lea");
+        expect(bank.credits).toEqual({"u-lea": 400, "u-max": 400, "u-zoe": 500});
+        expect(rooms.view(code, "u-zoe").game).toMatchObject({mine: undefined, pot: 200});
+        playGame(s, code, ["u-max"], ["u-lea"]);
+        await flush();
+        expect(bank.credits).toEqual({"u-lea": 400, "u-max": 600, "u-zoe": 500});
+        const v = rooms.view(code, "u-lea");
+        expect(v.lastResult?.ranking.map(r => [r.name, r.credits])).toEqual([["max", 100], ["lea", -100]]);
+        // à accepter de nouveau pour la partie suivante
+        expect(v.members.some(m => m.staked)).toBe(false);
+    });
+
+    it("mise : égalité partagée, et personne ne perd si personne ne marque", async () => {
+        const {s, rooms, code, bank, accept} = await betting();
+        accept("lea", "max", "zoe");
+        await rooms.start(code, "u-lea");
+        playGame(s, code, ["u-max", "u-lea"], ["u-zoe"]);
+        await flush();
+        expect(bank.credits).toEqual({"u-lea": 550, "u-max": 550, "u-zoe": 400});
+        accept("lea", "max");
+        await rooms.start(code, "u-lea");
+        playGame(s, code, [], ["u-max", "u-lea"]);
+        await flush();
+        expect(bank.credits).toEqual({"u-lea": 550, "u-max": 550, "u-zoe": 400});
+        expect(rooms.view(code, "u-lea").lastResult?.winners).toEqual([]);
+    });
+
+    it("mise : changer un réglage ou un thème la fait accepter de nouveau", async () => {
+        const {rooms, code, accept} = await betting();
+        const none = () => expect(rooms.view(code, "u-lea").members.some(m => m.staked)).toBe(false);
+        for (const change of [() => rooms.setThemes(code, "u-lea", ["disney"]), () => rooms.setRounds(code, "u-lea", 7),
+            () => rooms.setTarget(code, "u-lea", 2), () => rooms.setBet(code, "u-lea", 100)]) {
+            accept("lea", "max");
+            change();
+            none();
+        }
+        expect(() => rooms.setBet(code, "u-lea", 1000)).toThrow(/invalide/);
+        expect(() => rooms.setTarget(code, "u-max", 2)).toThrow(/admin/);
+    });
+
+    it("mise : pas assez de crédits, ou départ pendant le lancement, rien n'est perdu", async () => {
+        const {rooms, code, bank, accept} = await betting();
+        bank.credits["u-max"] = 20;
+        accept("lea", "max");
+        await expect(rooms.start(code, "u-lea")).rejects.toThrow(/Pas assez de crédits pour jouer : max/);
+        expect(bank.credits["u-lea"]).toBe(500);
+        expect(rooms.view(code, "u-lea").phase).toBe("hub");
+        accept("zoe");
+        const open = bank.open;
+        bank.open = async (...args) => {
+            const r = await open(...args);
+            rooms.leave(code, "u-zoe");
+            return r;
+        };
+        await expect(rooms.start(code, "u-lea")).rejects.toThrow(/relance/);
+        await flush();
+        expect(bank.credits).toEqual({"u-lea": 500, "u-max": 20, "u-zoe": 500});
+    });
+
+    it("mise : partir fait perdre, le dernier gagne, et on n'exclut pas un joueur qui a misé", async () => {
+        const {rooms, code, bank, accept} = await betting(3);
+        accept("lea", "max", "zoe");
+        await rooms.start(code, "u-lea");
+        const max = rooms.view(code, "u-max").me;
+        expect(() => rooms.kick(code, "u-lea", max)).toThrow(/misé/);
+        rooms.leave(code, "u-lea");
+        expect(rooms.view(code, "u-max").phase).toBe("playing");
+        rooms.leave(code, "u-zoe");
+        await flush();
+        expect(bank.credits).toEqual({"u-lea": 400, "u-max": 700, "u-zoe": 400});
+        expect(rooms.view(code, "u-max").lastResult).toMatchObject({forfeit: true, winners: [max]});
+    });
+
+    it("match : les parties s'enchaînent jusqu'au nombre de victoires, le pot est payé à la fin", async () => {
+        const {s, rooms, advance, code, bank, accept, save} = await betting(2);
+        accept("lea", "max");
+        await rooms.start(code, "u-lea");
+        for (const winner of ["lea", "max", "lea"]) {
+            const loser = winner === "lea" ? "max" : "lea";
+            playGame(s, code, [`u-${winner}`], [`u-${loser}`]);
+            if (rooms.view(code, "u-lea").phase === "hub") break;
+            expect(rooms.view(code, "u-lea").game).toMatchObject({stage: "break", question: null});
+            expect(bank.credits["u-lea"]).toBe(400);
+            advance(BREAK_MS);
+            await flush();
+        }
+        await flush();
+        const v = rooms.view(code, "u-lea");
+        expect(v.phase).toBe("hub");
+        expect(v.gameNo).toBe(1);
+        expect(v.lastResult?.ranking.map(r => [r.name, r.wins, r.credits])).toEqual([["lea", 2, 100], ["max", 1, -100]]);
+        expect(v.members.find(m => m.name === "lea")?.wins).toBe(1);
+        expect(bank.credits).toEqual({"u-lea": 600, "u-max": 400, "u-zoe": 500});
+        expect(save).toHaveBeenCalledTimes(3);
+    });
+
+    it("mise à jour du site : le match s'arrête après la partie, mises rendues", async () => {
+        let closing = false;
+        const {s, rooms, code, bank, accept} = await betting(3, {closing: () => closing});
+        accept("lea", "max");
+        await rooms.start(code, "u-lea");
+        closing = true;
+        playGame(s, code, ["u-lea"], ["u-max"]);
+        await flush();
+        expect(rooms.view(code, "u-lea")).toMatchObject({phase: "hub", lastResult: {refunded: true, winners: []}});
+        expect(bank.credits).toEqual({"u-lea": 500, "u-max": 500, "u-zoe": 500});
     });
 });

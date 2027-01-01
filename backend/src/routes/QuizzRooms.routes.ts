@@ -12,6 +12,9 @@ import {QuizzThemesRepository} from "../repository/QuizzThemes.repository.js";
 import {QuizzGamesRepository} from "../repository/QuizzGames.repository.js";
 import {playableCategories, resolveTopics} from "../services/quizzSelection.js";
 import {cleanCode, createQuizzRooms, type Identity, RoomError} from "../services/quizzRooms.js";
+import {createPokerBank} from "../services/pokerBank.js";
+import {maintenance} from "../services/maintenance.js";
+import {isGhost} from "../services/adminMode.js";
 import {attackKey, dealQuestion} from "../utils/quizzAttack.js";
 
 /*
@@ -25,7 +28,8 @@ import {attackKey, dealQuestion} from "../utils/quizzAttack.js";
  * - POST /quizz/rooms/:code/propose { action: "add" | "remove", topicId } : proposer un thème
  * - Admin : POST /quizz/rooms/:code/themes { themes } ; POST /quizz/rooms/:code/rounds { rounds } ;
  *   POST /quizz/rooms/:code/proposals/:id { accept } ; POST /quizz/rooms/:code/kick { member } ;
- *   POST /quizz/rooms/:code/start
+ *   POST /quizz/rooms/:code/target { target } ; POST /quizz/rooms/:code/bet { bet } ; POST /quizz/rooms/:code/start
+ * - POST /quizz/rooms/:code/stake { bet } : accepter la mise de la prochaine partie (null : changer d'avis)
  * - POST /quizz/rooms/:code/answer { round, index, ms } : réponse à la question en cours
  */
 const router = Router();
@@ -36,6 +40,8 @@ const quizz = new QuizzRepository(db);
 const themesRepo = new QuizzThemesRepository(db);
 const games = new QuizzGamesRepository(db);
 
+const bank = createPokerBank(db);
+
 export const quizzRooms = createQuizzRooms({
     draw: async (topicIds, count) => {
         const categories = await playableCategories(themesRepo);
@@ -44,6 +50,8 @@ export const quizzRooms = createQuizzRooms({
     },
     save: (key, questions, players) => games.saveRoomGame(key, questions, players),
     key: themes => attackKey(themes),
+    bank,
+    closing: () => maintenance.get() !== null,
 });
 setInterval(() => quizzRooms.sweep(), 5_000).unref();
 
@@ -148,6 +156,20 @@ router.post("/:code/themes", handle(async (req, _res, userId) => {
 }));
 
 router.post("/:code/rounds", handle((req, _res, userId) => quizzRooms.setRounds(codeParam(req), userId, body(req).rounds)));
+
+router.post("/:code/target", handle((req, _res, userId) => quizzRooms.setTarget(codeParam(req), userId, body(req).target)));
+
+router.post("/:code/bet", handle((req, _res, userId) => quizzRooms.setBet(codeParam(req), userId, body(req).bet)));
+
+router.post("/:code/stake", handle(async (req, _res, userId) => {
+    const bet = body(req).bet ?? null;
+    if (bet !== null) {
+        if (isGhost(userId)) throw new RoomError("Quitte le mode admin pour jouer des crédits");
+        const days = await bank.daysLeft(userId);
+        if (days > 0) throw new RoomError(`Ton compte est trop récent pour miser des crédits, reviens dans ${days} jour${days > 1 ? "s" : ""}`, 403);
+    }
+    quizzRooms.stake(codeParam(req), userId, bet);
+}));
 
 router.post("/:code/proposals/:id", handle((req, _res, userId) =>
     quizzRooms.decide(codeParam(req), userId, String(req.params.id), body(req).accept === true)));

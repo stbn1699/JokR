@@ -638,8 +638,9 @@ $ko     : #f87171;
 	gap         : 0.4rem;
 	margin-top  : 0.9rem;
 	color       : $muted;
+	flex-wrap   : wrap;
 
-	span { margin-right : 0.3rem; }
+	span { min-width : 4.2rem; margin-right : 0.3rem; }
 }
 
 .qz-proposals {
@@ -748,6 +749,7 @@ body.quizz-playing {
 	justify-content : center;
 	gap            : 0.8rem;
 	min-height     : 70vh;
+	text-align     : center;
 
 	> b {
 		font-size   : 7rem;
@@ -1075,6 +1077,78 @@ body.quizz-playing {
 		counter-increment : rest;
 
 		span::before { content : counter(rest) ". "; color : $muted; }
+	}
+}
+
+// ---------- Match et mises
+
+.qz-settings-now { margin : 0.6rem 0 0; }
+
+.qz-stake {
+	display        : flex;
+	flex-direction : column;
+	align-items    : center;
+	gap            : 0.5rem;
+	margin-top     : 1rem;
+	padding        : 0.9rem 1rem;
+	border         : 1px solid rgba(251, 191, 36, 0.45);
+	border-radius  : 1rem;
+	background     : rgba(251, 191, 36, 0.08);
+	text-align     : center;
+
+	p { margin : 0; }
+	small { color : $muted; font-size : 0.95rem; }
+}
+
+.qz-pot {
+	margin      : 0.4rem 0 0;
+	color       : #fde68a;
+	font-weight : 700;
+}
+
+.qz-credits {
+	color      : $muted;
+	font-size  : 0.95rem;
+	font-style : normal;
+
+	&.plus { color : $ok; }
+	&.minus { color : $ko; }
+}
+
+.qz-rest .qz-credits { margin : 0 0.8rem 0 auto; }
+
+.qz-break { width : min(26rem, 100%); }
+
+.qz-break-list {
+	width      : 100%;
+	max-height : 60vh;
+	margin     : 1rem 0;
+	padding    : 0;
+	overflow-y : auto;
+	list-style : none;
+
+	li {
+		display       : flex;
+		align-items   : center;
+		gap           : 0.6rem;
+		padding       : 0.45rem 0.6rem;
+		border-bottom : 1px solid $line;
+		text-align    : left;
+
+		&.me span { font-weight : 700; }
+
+		// l'avatar est aussi un span : seulement le nom
+		> span:not([class]) {
+			flex          : 1;
+			min-width     : 0;
+			overflow      : hidden;
+			text-overflow : ellipsis;
+			white-space   : nowrap;
+		}
+
+		small { color : $muted; font-size : 0.95rem; }
+
+		b { font-size : 1.1rem; }
 	}
 }
 

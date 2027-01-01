@@ -2,7 +2,7 @@ import {sound, useCountdownTicks} from "../../Services/sound.ts";
 import "./QuizzHub.scss";
 import {type CSSProperties, type ReactNode, useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {Link, useNavigate, useParams} from "react-router-dom";
-import {FaArrowLeft, FaCheck, FaCrown, FaLink, FaPlay, FaPlus, FaSignOutAlt, FaTimes, FaUserPlus} from "react-icons/fa";
+import {FaArrowLeft, FaCheck, FaCog, FaCrown, FaLink, FaPlay, FaPlus, FaSignOutAlt, FaTimes, FaUserPlus} from "react-icons/fa";
 import {useAuth} from "../../Context/authContext.ts";
 import {ApiError} from "../../api/api.ts";
 import {quizzService, type RoomView} from "../../Services/quizz.service.ts";
@@ -14,7 +14,9 @@ import QuizzIcon from "./QuizzIcon.tsx";
 import QuizzTopicPicker from "./QuizzTopicPicker.tsx";
 import {useQuizzTopics} from "./useQuizzTopics.ts";
 import type {QuizzTopic} from "./topics/index.ts";
-import {ROOM_ROUNDS} from "../../../backend/src/utils/quizzRoom.ts";
+import {useActivity} from "../../Services/useActivity.ts";
+import {type RankingEntry, ROOM_BETS, ROOM_ROUNDS, ROOM_TARGETS} from "../../../backend/src/utils/quizzRoom.ts";
+import {POKER_ACCOUNT_DAYS} from "../../../backend/src/utils/pokerTable.ts";
 import {QUESTION_MS} from "../../../backend/src/utils/quizzDuel.ts";
 
 /**
@@ -22,12 +24,20 @@ import {QUESTION_MS} from "../../../backend/src/utils/quizzDuel.ts";
  * On y entre en ouvrant le lien (joueur connecté), puis le salon est suivi en direct (attente longue, useLiveRoom).
  * - Hub : thèmes (l'admin les change, les autres proposent ; l'admin accepte ou refuse), nombre de questions,
  *   joueurs (victoires dans le salon), invitations d'amis, dernier classement, « Lancer la partie » (admin).
+ *   Réglages : victoires pour gagner le match et mise en crédits, que chaque joueur accepte avant le lancement.
  * - Partie : le serveur donne le rythme (intro, lecture, réponses, révélation) ; l'heure de chaque étape est
  *   recalée sur celle du serveur (serverNow). Le header du site est caché.
  * - Fin : podium quelques secondes, puis retour au hub.
  */
 
 const PODIUM_MS = 9_000;
+
+const targetText = (n: number) => n === 1 ? "Une partie" : `Match en ${n} victoires`;
+
+function Credits({value}: { value: number | null }) {
+    if (value === null) return null;
+    return <em className={`qz-credits ${value > 0 ? "plus" : value < 0 ? "minus" : ""}`}>{value > 0 ? "+" : ""}{value.toLocaleString("fr-FR")} crédits</em>;
+}
 
 export default function QuizzRoom() {
     const code = (useParams().code ?? "").toUpperCase();
@@ -91,6 +101,18 @@ function LiveRoom({code}: { code: string }) {
         return () => document.body.classList.remove("quizz-playing");
     }, [inGame, podium]);
 
+    // mise à jour du site : la partie en cours se finit d'abord
+    useActivity({page: "multi", busy: !closed && inGame});
+
+    // Crédits du header : la mise vient d'être retirée ; à la fin, le gain est écrit juste après
+    const {refresh} = useAuth();
+    const betting = inGame && (room?.game?.pot ?? 0) > 0;
+    useEffect(() => {
+        if (!betting) return;
+        void refresh();
+        return () => void window.setTimeout(() => void refresh(), 1200);
+    }, [betting, refresh]);
+
     if (closed) return <Closed title="Salon fermé" text={closed}/>;
     if (!room) return <Loader/>;
     if (!room.members.some(m => m.id === room.me)) return <Closed title="Tu n'es plus dans ce salon" text="L'admin t'a retiré du salon."/>;
@@ -129,6 +151,7 @@ function Hub({room, offline}: { room: RoomView; offline: boolean }) {
     const [busy, setBusy] = useState(false);
     const [copied, setCopied] = useState(false);
     const [showAll, setShowAll] = useState(false);
+    const [settings, setSettings] = useState(false);
     const nameOf = (id: string) => room.members.find(m => m.id === id)?.name ?? "?";
 
     const act = async (action: string, body?: unknown) => {
@@ -197,6 +220,9 @@ function Hub({room, offline}: { room: RoomView; offline: boolean }) {
     const notHere = friends.filter(f => !room.members.some(m => m.name === f.username));
     const result = room.lastResult;
     const starting = room.phase === "starting";
+    const staked = room.members.filter(m => m.staked).length;
+    const iStaked = room.members.some(m => m.id === room.me && m.staked);
+    const waitingStakes = room.bet > 0 && staked < 2;
 
     return (
         <main className="qz-page">
@@ -231,6 +257,29 @@ function Hub({room, offline}: { room: RoomView; offline: boolean }) {
                                             disabled={!isAdmin || busy} onClick={() => void act("rounds", {rounds: n})}>{n}</button>
                                 ))}
                             </div>
+                            {!settings && (room.target > 1 || room.bet > 0) && <p className="qz-sub qz-settings-now">
+                                {targetText(room.target)}{room.bet > 0 && ` · mise de ${room.bet} crédits`}</p>}
+                            {isAdmin && <button type="button" className="qz-link-btn" aria-expanded={settings} onClick={() => setSettings(o => !o)}>
+                                <FaCog aria-hidden/> Réglages</button>}
+                            {isAdmin && settings && <>
+                                <div className="qz-rounds" role="group" aria-label="Victoires pour gagner">
+                                    <span>Victoires</span>
+                                    {ROOM_TARGETS.map(n => (
+                                        <button key={n} type="button" className={`qz-filter ${room.target === n ? "on" : ""}`} aria-pressed={room.target === n}
+                                                disabled={busy} onClick={() => void act("target", {target: n})}>{n}</button>
+                                    ))}
+                                </div>
+                                <div className="qz-rounds" role="group" aria-label="Mise en crédits">
+                                    <span>Mise</span>
+                                    {ROOM_BETS.map(n => (
+                                        <button key={n} type="button" className={`qz-filter ${room.bet === n ? "on" : ""}`} aria-pressed={room.bet === n}
+                                                disabled={busy} onClick={() => void act("bet", {bet: n})}>{n}</button>
+                                    ))}
+                                </div>
+                                <p className="qz-sub qz-settings-now">
+                                    {room.target === 1 ? "Une seule partie." : `Les parties s'enchaînent, le premier à ${room.target} victoires gagne le match.`}
+                                    {room.bet > 0 && " Chacun met la même somme, le gagnant prend tout et les ex æquo partagent."}</p>
+                            </>}
                         </section>
 
                         {room.proposals.length > 0 && (
@@ -262,7 +311,7 @@ function Hub({room, offline}: { room: RoomView; offline: boolean }) {
                                         <Avatar seed={m.avatar} fallback={m.name} size={2.2} level={m.level}/>
                                         <span className="qz-list-main"><strong>{m.name}{m.id === room.me ? " (toi)" : ""}
                                             {m.id === room.adminId && <FaCrown className="qz-crown" title="Admin du salon"/>}</strong>
-                                            {!m.online && <small>hors ligne</small>}</span>
+                                            {(room.bet > 0 && m.staked || !m.online) && <small>{[room.bet > 0 && m.staked && "mise acceptée", !m.online && "hors ligne"].filter(Boolean).join(" · ")}</small>}</span>
                                         {m.wins > 0 && <span className="qz-wins" title="Victoires dans ce salon">{m.wins} 🏆</span>}
                                         {isAdmin && m.id !== room.me && <button type="button" className="qz-kick" aria-label={`Retirer ${m.name}`} title="Retirer du salon"
                                                                                onClick={() => void act("kick", {member: m.id})}><FaTimes aria-hidden/></button>}
@@ -286,13 +335,27 @@ function Hub({room, offline}: { room: RoomView; offline: boolean }) {
                                 </ul>)}
                         </section>
 
-                        {result && <p className="qz-last">Dernière partie : {result.ranking.slice(0, 4).map(r => `${r.name} ${r.score}`).join(" · ")}</p>}
+                        {result && <p className="qz-last">Dernière partie : {result.ranking.slice(0, 4).map(r => `${r.name} ${result.target > 1 ? `${r.wins} 🏆` : r.score}`).join(" · ")}</p>}
                     </div>
                 </div>
 
+                {room.bet > 0 && <div className="qz-stake">
+                    {auth.adminMode ? <p>Quitte le mode admin pour jouer des crédits</p> : iStaked ? <>
+                        <p>Tu as accepté la mise de <strong>{room.bet} crédits</strong></p>
+                        <button type="button" className="qz-btn ghost small" disabled={busy || starting} onClick={() => void act("stake", {bet: null})}>Changer d'avis</button>
+                    </> : <>
+                        <button type="button" className="qz-btn primary" disabled={busy || starting || auth.account.credits < room.bet}
+                                onClick={() => void act("stake", {bet: room.bet})}>Jouer avec {room.bet} crédits</button>
+                        <small>{auth.account.credits < room.bet ? `Tu as ${auth.account.credits.toLocaleString("fr-FR")} crédits, il en faut ${room.bet}`
+                            : `Retirés au lancement. Le gagnant prend tout, les ex æquo partagent. Compte d'au moins ${POKER_ACCOUNT_DAYS} jours. Sans accepter, tu regardes.`}</small>
+                    </>}
+                    {waitingStakes ? <small>Il faut au moins 2 joueurs qui acceptent la mise</small>
+                        : staked < room.members.length && <small>{staked} joueurs sur {room.members.length} ont accepté la mise, les autres regarderont</small>}
+                </div>}
+
                 <div className="qz-launch">
                     {isAdmin ? (
-                        <button type="button" className="qz-btn primary wide" disabled={busy || starting || room.themes.length === 0}
+                        <button type="button" className="qz-btn primary wide" disabled={busy || starting || waitingStakes || room.themes.length === 0}
                                 onClick={() => void act("start")}><FaPlay aria-hidden/> {starting ? "Lancement…" : "Lancer la partie"}</button>
                     ) : <p className="qz-sub">{starting ? "La partie va commencer…" : `${nameOf(room.adminId)} lancera la partie.`}</p>}
                 </div>
@@ -343,15 +406,41 @@ function Game({room, serverNow, offline}: { room: RoomView; serverNow: () => num
 
     const quit = <Link to="/quizz/multi" className="qz-quit" aria-label="Quitter la partie (tu restes dans le salon)"><FaTimes aria-hidden/></Link>;
 
+    // Match : victoires de chacun
+    const inMatch = game.target > 1;
+    if (game.stage === "break") {
+        const byWins = [...players].sort((a, b) => (game.wins[b.id] ?? 0) - (game.wins[a.id] ?? 0));
+        return (
+            <main className="qz-play">
+                {quit}
+                <div className="qz-countdown qz-break">
+                    <span className="qz-eyebrow">Partie {game.gameInMatch} finie · premier à {game.target} victoires</span>
+                    <ol className="qz-break-list">
+                        {byWins.map(m => (
+                            <li key={m.id} className={m.id === room.me ? "me" : ""}>
+                                <Avatar seed={m.avatar} fallback={m.name} size={2} level={m.level}/>
+                                <span>{m.name}</span>
+                                <small>{game.scores[m.id] ?? 0} points</small>
+                                <b>{game.wins[m.id] ?? 0} 🏆</b>
+                            </li>
+                        ))}
+                    </ol>
+                    <p className="qz-sub">Partie suivante dans {Math.max(0, Math.ceil((game.stageEnd - t) / 1000))} s</p>
+                </div>
+            </main>
+        );
+    }
+
     if (game.stage === "intro") {
         return (
             <main className="qz-play">
                 {quit}
                 <div className="qz-countdown">
-                    <span className="qz-eyebrow">Salon {room.code} · {game.rounds} questions</span>
+                    <span className="qz-eyebrow">{inMatch ? `Partie ${game.gameInMatch} · premier à ${game.target} victoires` : `Salon ${room.code}`} · {game.rounds} questions</span>
                     <b key={Math.ceil((game.stageEnd - t) / 1000)}>{Math.max(1, Math.ceil((game.stageEnd - t) / 1000))}</b>
                     <div className="qz-faces">{players.map(m => <Avatar key={m.id} seed={m.avatar} fallback={m.name} size={2.4} level={m.level}/>)}</div>
-                    {!playing && <p className="qz-sub">Tu regardes cette partie : tu joueras la suivante.</p>}
+                    {game.pot > 0 && <p className="qz-pot">{game.pot.toLocaleString("fr-FR")} crédits en jeu</p>}
+                    {!playing && <p className="qz-sub">Tu regardes cette partie{game.pot > 0 ? "." : " : tu joueras la suivante."}</p>}
                 </div>
             </main>
         );
@@ -392,14 +481,14 @@ function Game({room, serverNow, offline}: { room: RoomView; serverNow: () => num
                 <p className="qz-status" role="status">
                     {error ?? (offline ? "Connexion perdue, nouvelle tentative…"
                         : revealed ? (myPick ? (myPick.points > 0 ? `+${myPick.points} points` : mine === null ? "Temps écoulé" : "Raté !") : "")
-                            : !playing ? "Tu regardes : tu joueras la partie suivante."
+                            : !playing ? (game.pot > 0 ? "Tu regardes cette partie." : "Tu regardes : tu joueras la partie suivante.")
                                 : mine !== null ? "Réponse envoyée, on attend les autres…" : "")}
                 </p>
                 <ol className="qz-live">
                     {players.map(m => (
                         <li key={m.id} className={`${game.answered.includes(m.id) ? "done" : ""} ${m.id === room.me ? "me" : ""}`}>
                             <Avatar seed={m.avatar} fallback={m.name} size={1.6}/>
-                            <span>{m.name}</span>
+                            <span>{m.name}{inMatch && (game.wins[m.id] ?? 0) > 0 && <small> {game.wins[m.id]} 🏆</small>}</span>
                             <b>{game.scores[m.id] ?? 0}</b>
                             {revealed && (game.picks?.[m.id]?.points ?? 0) > 0 && <em>+{game.picks![m.id]!.points}</em>}
                         </li>
@@ -415,25 +504,31 @@ function Game({room, serverNow, offline}: { room: RoomView; serverNow: () => num
 function Podium({room, onClose}: { room: RoomView; onClose: () => void }) {
     const result = room.lastResult!;
     const [first, second, third, ...rest] = result.ranking;
-    const top = first?.score ?? 0;
-    const winners = result.ranking.filter(r => r.score === top && top > 0);
+    const winners = result.ranking.filter(r => result.winners.includes(r.id));
+    const mine = result.ranking.find(r => r.id === room.me);
+    // match : les victoires, sinon les points
+    const points = (r: RankingEntry) => result.target > 1 ? `${r.wins} 🏆` : r.score;
     const title = winners.length === 0 ? "Partie terminée"
         : winners.some(w => w.id === room.me) ? (winners.length > 1 ? "Égalité en tête !" : "Tu gagnes !")
-            : winners.length > 1 ? "Égalité en tête" : `${first!.name} gagne !`;
+            : winners.length > 1 ? "Égalité en tête" : `${winners[0]!.name} gagne !`;
     const step = (r: typeof first, place: number) => r && (
         <div className={`qz-pod p${place}`}>
             <Avatar seed={r.avatar} fallback={r.name} size={place === 1 ? 3.4 : 2.6}/>
             <span>{r.name}</span>
-            <b>{r.score}</b>
+            <b>{points(r)}</b>
+            <Credits value={r.credits}/>
         </div>
     );
     return (
         <main className="qz-page">
             <div className="qz-end">
-                <span className="qz-eyebrow">Salon {room.code}</span>
+                <span className="qz-eyebrow">Salon {room.code}{result.target > 1 && ` · match en ${result.target} victoires`}</span>
                 <h1 className={winners.some(w => w.id === room.me) ? "win" : ""}>{title}</h1>
+                {result.forfeit && <p className="qz-sub">Les autres joueurs sont partis.</p>}
+                {result.refunded && <p className="qz-sub">Match arrêté avant la fin : les mises sont rendues.</p>}
+                {mine && mine.credits !== null && mine.credits > 0 && <p className="qz-pot">Tu gagnes {mine.credits.toLocaleString("fr-FR")} crédits</p>}
                 <div className="qz-podium">{step(second, 2)}{step(first, 1)}{step(third, 3)}</div>
-                {rest.length > 0 && <ol className="qz-rest" start={4}>{rest.map(r => <li key={r.id}><span>{r.name}</span><b>{r.score}</b></li>)}</ol>}
+                {rest.length > 0 && <ol className="qz-rest" start={4}>{rest.map(r => <li key={r.id}><span>{r.name}</span><Credits value={r.credits}/><b>{points(r)}</b></li>)}</ol>}
                 <button type="button" className="qz-btn primary" onClick={onClose}>Retour au salon</button>
                 <p className="qz-sub">Retour automatique dans quelques secondes…</p>
             </div>

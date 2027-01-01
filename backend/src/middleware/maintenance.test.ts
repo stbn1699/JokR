@@ -13,6 +13,9 @@ describe("isNewGameRequest", () => {
     it("repère un nouveau salon multijoueur et une partie lancée, pas les coups", () => {
         expect(isNewGameRequest("POST", "/multi/rooms")).toBe(true);
         expect(isNewGameRequest("POST", "/multi/rooms/ABC23/start")).toBe(true);
+        expect(isNewGameRequest("POST", "/quizz/rooms")).toBe(true);
+        expect(isNewGameRequest("POST", "/quizz/rooms/ABC23/start")).toBe(true);
+        expect(isNewGameRequest("POST", "/quizz/rooms/ABC23/answer")).toBe(false);
         expect(isNewGameRequest("POST", "/multi/rooms/ABC23/play")).toBe(false);
         expect(isNewGameRequest("POST", "/multi/rooms/ABC23/leave")).toBe(false);
     });
