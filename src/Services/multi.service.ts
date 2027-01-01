@@ -6,7 +6,7 @@ import {api} from "../api/api.ts";
  * Le pseudo d'invité est aussi retenu pour la prochaine fois.
  */
 
-export type RoomGameCode = "morpion" | "ultime" | "quatre" | "yams" | "chromo" | "billard" | "poker";
+export type RoomGameCode = "morpion" | "ultime" | "quatre" | "yams" | "chromo" | "billard" | "foot" | "poker";
 
 // bot : niveau du robot (1 à 5), null pour un humain
 // staked : a accepté la cave ou la mise de la prochaine partie

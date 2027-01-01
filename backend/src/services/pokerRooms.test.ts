@@ -254,7 +254,7 @@ describe("mise dans les autres jeux", () => {
         expect(t.view()).toMatchObject({phase: "lobby", result: {forfeit: "b"}});
     });
 
-    it.each(["morpion", "ultime", "quatre", "yams", "chromo", "billard"] as const)("%s : lancer, regarder et quitter à deux", async game => {
+    it.each(["morpion", "ultime", "quatre", "yams", "chromo", "billard", "foot"] as const)("%s : lancer, regarder et quitter à deux", async game => {
         const t = await launch(["a", "b"], game);
         t.rooms.leave(t.code, t.tokens[0]!);
         const v = t.rooms.view(t.code, t.tokens[1]!);

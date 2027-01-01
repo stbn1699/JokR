@@ -1,0 +1,252 @@
+// Foot de palets (voir Foot.tsx). La barre des joueurs reprend celle du billard (.billard-hud, Multi.scss).
+$gold : #fbbf24;
+
+.foot {
+	// hauteur prise par le reste de la page : le terrain tient dans la hauteur de l'écran
+	--reserve      : 15rem;
+	container-type : inline-size;
+	display        : flex;
+	flex-direction : column;
+	align-items    : center;
+	gap            : 0.8rem;
+	width          : 100%;
+	user-select    : none;
+
+	&.small {
+		container-type : normal;
+		width          : min(46rem, 100%);
+
+		.foot-pitch { width : 100%; }
+
+		.foot-pitch.vertical { width : min(100%, 15rem); }
+	}
+}
+
+.foot-stage { position : relative; }
+
+// proportions : VIEW_LONG et VIEW_SHORT de footDraw.ts
+.foot-pitch {
+	display       : block;
+	width         : min(100cqw, calc((100vh - var(--reserve) - var(--series, 0rem)) * 196 / 114));
+	width         : min(100cqw, calc((100dvh - var(--reserve) - var(--series, 0rem)) * 196 / 114));
+	aspect-ratio  : 196 / 114;
+	border-radius : 3% / 5.2%;
+	box-shadow    : 0 18px 44px rgba(0, 0, 0, 0.5);
+	outline-offset : 3px;
+
+	&.interactive { cursor : grab; touch-action : none; }
+
+	&.interactive:active { cursor : grabbing; }
+
+	&.vertical {
+		width        : min(100cqw, calc((100vh - var(--reserve) - var(--series, 0rem)) * 114 / 196));
+		width        : min(100cqw, calc((100dvh - var(--reserve) - var(--series, 0rem)) * 114 / 196));
+		aspect-ratio : 114 / 196;
+		border-radius : 5.2% / 3%;
+	}
+}
+
+.foot-team {
+	flex          : none;
+	width         : 0.95rem;
+	height        : 0.95rem;
+	border        : 2px solid #fff;
+	border-radius : 50%;
+	background    : var(--team);
+}
+
+.foot-score {
+	display              : flex;
+	justify-content      : center;
+	gap                  : 0.5rem;
+	margin               : 0;
+	font-size            : 2.2rem;
+	font-weight          : 800;
+	line-height          : 1;
+	font-variant-numeric : tabular-nums;
+
+	span { opacity : 0.5; }
+
+	b { animation : foot-pop 0.45s ease-out; }
+}
+
+@keyframes foot-pop {
+	0% { transform : scale(1); }
+	40% { transform : scale(1.5); color : $gold; }
+}
+
+// temps qui reste pour tirer
+.foot-clock {
+	overflow      : hidden;
+	width         : 100%;
+	height        : 0.4rem;
+	border-radius : 99px;
+	background    : rgba(0, 0, 0, 0.3);
+
+	i {
+		display          : block;
+		height           : 100%;
+		border-radius    : inherit;
+		background       : $gold;
+		transform-origin : left;
+		animation        : foot-clock linear both;
+	}
+}
+
+@keyframes foot-clock {
+	to { transform : scaleX(0); }
+}
+
+.foot-pass {
+	position       : absolute;
+	padding        : 0.35rem 1rem;
+	border-radius  : 99px;
+	background     : #fff;
+	color          : #17123d;
+	font-size      : 1.35rem;
+	font-weight    : 700;
+	white-space    : nowrap;
+	pointer-events : none;
+	animation      : foot-pass 1.6s ease both;
+}
+
+@keyframes foot-pass {
+	0% { opacity : 0; transform : translate(-50%, -200%) scale(0.6); }
+	15%, 75% { opacity : 1; transform : translate(-50%, -330%) scale(1); }
+	100% { opacity : 0; transform : translate(-50%, -380%); }
+}
+
+.foot-goal {
+	position        : absolute;
+	inset           : 0;
+	display         : flex;
+	flex-direction  : column;
+	align-items     : center;
+	justify-content : center;
+	text-align      : center;
+	pointer-events  : none;
+
+	strong {
+		font-size          : clamp(4rem, 15cqw, 9rem);
+		font-weight        : 900;
+		font-style         : italic;
+		line-height        : 1;
+		color              : #fff;
+		-webkit-text-stroke : 0.14em var(--team);
+		paint-order        : stroke fill;
+		filter             : drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45));
+		animation          : foot-goal 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+	}
+
+	span {
+		margin-top    : 0.6rem;
+		padding       : 0.3rem 1rem;
+		border-radius : 99px;
+		background    : rgba(10, 14, 28, 0.78);
+		font-size     : 1.5rem;
+		animation     : foot-goal 0.5s 0.15s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+	}
+}
+
+@keyframes foot-goal {
+	from { opacity : 0; transform : scale(0.3) rotate(-8deg); }
+}
+
+// choix des formations, par-dessus le terrain
+.foot-formations, .foot-waiting {
+	position      : absolute;
+	top           : 50%;
+	left          : 50%;
+	transform     : translate(-50%, -50%);
+	border        : 1px solid rgba(249, 250, 251, 0.16);
+	border-radius : 20px;
+	background    : rgba(18, 14, 50, 0.95);
+	box-shadow    : 0 18px 44px rgba(0, 0, 0, 0.5);
+	text-align    : center;
+}
+
+.foot-waiting { width : max-content; max-width : 90%; margin : 0; padding : 0.8rem 1.4rem; }
+
+.foot-formations {
+	display        : flex;
+	flex-direction : column;
+	align-items    : center;
+	gap            : 0.6rem;
+	box-sizing     : border-box;
+	width          : min(50rem, 96%);
+	max-height     : 100%;
+	overflow-y     : auto;
+	padding        : 1rem 1.2rem;
+
+	h2, h3, p { margin : 0; }
+
+	h2 { font-size : 1.8rem; }
+
+	h3 { margin-bottom : 0.35rem; font-size : 1.25rem; font-weight : 600; }
+
+	p { font-size : 1.15rem; opacity : 0.75; }
+
+	> div { width : 100%; }
+}
+
+.foot-formation-list {
+	display               : grid;
+	grid-template-columns : repeat(4, minmax(0, 1fr));
+	gap                   : 0.5rem;
+
+	button {
+		display        : flex;
+		flex-direction : column;
+		gap            : 0.2rem;
+		padding        : 0.35rem;
+		border         : 2px solid transparent;
+		border-radius  : 12px;
+		background     : rgba(255, 255, 255, 0.06);
+		color          : inherit;
+		font           : inherit;
+		font-size      : 1.1rem;
+		font-weight    : 700;
+		cursor         : pointer;
+
+		&.on { border-color : $gold; background : rgba(251, 191, 36, 0.16); }
+
+		&:focus-visible { outline : 2px solid $gold; outline-offset : 2px; }
+	}
+
+	svg { display : block; width : 100%; }
+
+	span { width : 100%; text-align : center; white-space : nowrap; }
+}
+
+@media (max-width : 700px) {
+	.foot { --reserve : 12.5rem; gap : 0.5rem; }
+
+	.foot-score { font-size : 1.7rem; }
+
+	.foot-hud .billard-status { display : grid; grid-template-columns : auto auto; justify-content : center; align-items : center; column-gap : 0.9rem; text-align : left; }
+
+	.foot-hud .foot-score { grid-row : 1 / 3; }
+
+	.foot-formations {
+		gap     : 0.45rem;
+		padding : 0.8rem 0.6rem;
+
+		h2 { font-size : 1.25rem; }
+
+		h3 { font-size : 1rem; }
+
+		p { font-size : 0.9rem; }
+	}
+
+	.foot-formation-list { gap : 0.35rem; }
+
+	.foot-formation-list button { padding : 0.25rem; font-size : 0.82rem; }
+
+	.foot-pass { font-size : 1rem; }
+
+	.foot-goal span { font-size : 1.1rem; }
+}
+
+@media (prefers-reduced-motion : reduce) {
+	.foot-goal strong, .foot-goal span, .foot-score b { animation : none; }
+}

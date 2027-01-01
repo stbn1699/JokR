@@ -44,10 +44,10 @@ html.in-salon {
 	gap        : 1.25rem;
 	color      : $ink;
 
-	// seules les parties de Yams et de billard s'élargissent : le salon d'attente garde la même largeur pour tous les jeux
+	// seules les parties de Yams, de billard et de foot s'élargissent : le salon d'attente garde la même largeur pour tous les jeux
 	&.phase-playing.game-yams { width : min(92rem, 100%); }
 
-	&.phase-playing.game-billard { width : min(114rem, 100%); }
+	&.phase-playing.game-billard, &.phase-playing.game-foot { width : min(114rem, 100%); }
 
 	&.phase-lobby { width : min(76rem, 100%); }
 
@@ -761,8 +761,8 @@ html.in-salon {
 		padding-bottom  : calc(1.5rem + env(safe-area-inset-bottom));
 	}
 
-	// billard : la table aussi large que possible
-	.multi-room.salon.phase-playing.game-billard { padding-inline : 0.4rem; }
+	// billard et foot : la table aussi large que possible
+	.multi-room.salon.phase-playing.game-billard, .multi-room.salon.phase-playing.game-foot { padding-inline : 0.4rem; }
 
 	// la feuille du choix du jeu prend la couleur du salon
 	html.in-salon .sheet { background : #17123d; }

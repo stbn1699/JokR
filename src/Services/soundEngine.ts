@@ -547,6 +547,23 @@ export const FX = {
             noise(b, out, {at, dur: 0.09, gain: 0.35 * vel * body, type: "lowpass", f: 700, to: 200, attack: 0.001});
         }
     },
+    // Sifflet d'arbitre : deux notes proches qui battent entre elles
+    whistle(at: number, dur: number) {
+        const b = current;
+        if (!b) return;
+        const out = output(b, 0, 0.2);
+        for (const f of [2350, 2410]) osc(b, out, {f, to: f * 1.01, at, dur, gain: 0.045, type: "triangle", attack: 0.01});
+        noise(b, out, {at, dur, gain: 0.03, type: "bandpass", f: 2400, q: 4, attack: 0.01});
+    },
+    // Clameur des tribunes : un souffle qui enfle puis retombe
+    crowd(at: number) {
+        const b = current;
+        if (!b) return;
+        const out = output(b, 0, 0.5);
+        for (const [f, gain] of [[620, 0.16], [1100, 0.1], [1900, 0.05]] as const) {
+            noise(b, out, {at: at + rand(0, 0.06), dur: 1.7, gain, type: "bandpass", f, to: f * 1.15, q: 0.9, attack: 0.25});
+        }
+    },
     // Explosion (mine)
     boom(at = 0) {
         const b = current;

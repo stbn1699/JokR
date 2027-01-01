@@ -40,6 +40,7 @@ export type GameEvent =
     | DiscEvent
     | "shake" | "dieFelt" | "dieWood" | "dieClack" | "dieKeep" | "combo" | "score" | "bonus"
     | "cardShuffle" | "cardSlide" | "cardPlace" | "chromoPlus" | "chromoSkip" | "chromoReverse" | "chromoWild" | "chromoLast" | "chromoOut" | "collide" | "rail" | "pocket" | "cue" | "break" | "turn"
+    | "footKick" | "footClash" | "footWall" | "footGoal" | "footWhistle"
     // pages
     | "open" | "buy" | "claim" | "unlock";
 
@@ -453,6 +454,22 @@ const COMMON: Record<GameEvent, (k: KitPlayer, arg?: number) => void> = {
     // casse : le paquet éclate ; arg : force
     break: (k, force = 1) => {
         if (!playSample("break", BILLARD_TAKES.break, {gain: 0.4 + force * 0.6})) k.run("collide", force);
+    },
+    // foot de palets ; arg : force du choc (0 à 1). Le ballon claque, les palets cognent, le mur est sourd
+    footKick: (_k, force = 0.5) => {
+        FX.thump(0.08 + force * 0.3, 0, vary(230, 0.08));
+        FX.plastic(0, 0.15 + force * 0.5, 0.8, 0.4);
+    },
+    footClash: (_k, force = 0.5) => FX.plastic(0, 0.15 + force * 0.75, 1.25, 0.6),
+    footWall: (_k, force = 0.5) => FX.thump(0.03 + force * 0.16, 0, 130),
+    footGoal: () => {
+        FX.thump(0.25, 0, 110);
+        FX.crowd(0.05);
+        FX.whistle(0.15, 0.5);
+    },
+    footWhistle: () => {
+        FX.whistle(0, 0.14);
+        FX.whistle(0.22, 0.4);
     },
     turn: k => k.arp([0, 4], {step: 0.08, vel: 0.5, inst: "celesta"}),
 

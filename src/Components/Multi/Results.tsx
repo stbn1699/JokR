@@ -15,8 +15,8 @@ import {GameBoard} from "./GameBoard.tsx";
 type ResultsProps = { result: RoomResult; you: string | null; onBack: () => void };
 
 const placeLabel = (rank: number) => rank === 1 ? "1er" : `${rank}e`;
-// points des jeux à score (Yams)
-const amount = (points: number, wins: boolean, chips: string | null) => chips ? `${points > 0 ? "+" : ""}${points.toLocaleString("fr-FR")} ${chips}` : wins ? `${points} victoire${points > 1 ? "s" : ""}` : `${points} pts`;
+// points des jeux à score (Yams), buts au foot
+const amount = (points: number, wins: boolean, chips: string | null, goals = false) => chips ? `${points > 0 ? "+" : ""}${points.toLocaleString("fr-FR")} ${chips}` : wins ? `${points} victoire${points > 1 ? "s" : ""}` : goals ? `${points} but${points > 1 ? "s" : ""}` : `${points} pts`;
 
 export default function Results({result, you, onBack}: ResultsProps) {
     const {players} = result;
@@ -48,7 +48,7 @@ export default function Results({result, you, onBack}: ResultsProps) {
                         <h2>{iWon ? "Tu as gagné !" : `${winner.name} a gagné !`}</h2>
                         {winner.points !== null && (
                             <p className="multi-results-points">
-                                {players.map(p => `${p.name} : ${amount(p.points ?? 0, wins, chips)}`).join(" · ")}
+                                {players.map(p => `${p.name} : ${amount(p.points ?? 0, wins, chips, result.game === "foot")}`).join(" · ")}
                             </p>
                         )}
                         {forfeit}

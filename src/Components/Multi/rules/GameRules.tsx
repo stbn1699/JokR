@@ -3,6 +3,7 @@ import {BOT_LEVELS} from "../../../../backend/src/utils/bots/levels.ts";
 import {changedSettings, settingDefs} from "../../../../backend/src/utils/gameSettings.ts";
 import {YAMS_BONUS, YAMS_BONUS_AT, YAMS_ROLLS} from "../../../../backend/src/utils/yams.ts";
 import {POKER_ACCOUNT_DAYS, POKER_MAX_DISCARDS, POKER_MAX_PLAYERS, POKER_MIN_PLAYERS, POKER_TURN_MS} from "../../../../backend/src/utils/pokerTable.ts";
+import {DEFAULT_FORMATIONS, FORMATIONS} from "../../../../backend/src/utils/foot.ts";
 import {CHROMO_HAND, CHROMO_MAX_PLAYERS, CHROMO_MIN_PLAYERS} from "../../../../backend/src/utils/chromo.ts";
 import {chromoCardName, chromoCardUrl, DEFAULT_CHROMO_SKIN} from "../../../Services/chromoSkins.ts";
 import type {RoomGameCode} from "../../../Services/multi.service.ts";
@@ -88,6 +89,7 @@ export default function GameRules({game, settings}: { game: RoomGameCode; settin
             {game === "yams" && <YamsRules/>}
             {game === "chromo" && <ChromoRules/>}
             {game === "billard" && <BillardRules/>}
+            {game === "foot" && <FootRules/>}
             {game === "poker" && <PokerRules/>}
             <AllSettings game={game}/>
             <RoomRules duel={game !== "yams" && game !== "chromo" && game !== "poker"} table={game === "poker"}/>
@@ -401,6 +403,68 @@ function YamsRules() {
                     <li>Garde la Chance pour un mauvais tour : c'est la case la plus sûre.</li>
                     <li>Si tu dois rayer, raye une case difficile (Yams, As) plutôt qu'une case qui rapporte souvent.</li>
                     <li>Avec une paire au premier lancer, garde-la : brelan, full et carré deviennent possibles.</li>
+                </ul>
+            </Part>
+        </>
+    );
+}
+
+function FootRules() {
+    return (
+        <>
+            <Part title="En bref">
+                <p>Chacun lance ses palets pour pousser le ballon dans le but d'en face. Le premier à <strong>3 buts</strong> gagne.</p>
+                <ul className="mrules-facts">
+                    <li><b>2</b> joueurs</li>
+                    <li><b>6</b> palets chacun</li>
+                    <li><b>5 à 10</b> minutes</li>
+                </ul>
+            </Part>
+            <Part title="Les formations">
+                <p>Avant le match, chacun choisit deux formations, sans voir celles de l'autre :</p>
+                <ul>
+                    <li>une pour <strong>quand tu engages</strong>, avec tes palets plus haut sur le terrain ;</li>
+                    <li>une pour <strong>quand l'autre engage</strong>, plus près de ton but.</li>
+                </ul>
+                <p>Il y en a quatre : {FORMATIONS.join(", ")}. Le premier chiffre est le gardien, puis viennent les lignes, de la défense à l'attaque.
+                    Sans choix au bout de 30 secondes, c'est le {DEFAULT_FORMATIONS.attack}.</p>
+            </Part>
+            <Part title="Un tour">
+                <ul>
+                    <li>Lance <strong>un de tes palets</strong>, gardien compris. Il peut pousser le ballon, un autre palet, ou juste aller se placer.</li>
+                    <li>Rien ne sort du terrain : ballon et palets rebondissent sur les murs.</li>
+                    <li>Quand tout s'est arrêté, c'est à l'adversaire, sauf si tu as réussi une passe.</li>
+                    <li>Tu as <strong>25 secondes</strong> pour tirer. Ensuite, ton tour passe.</li>
+                </ul>
+            </Part>
+            <Part title="La passe">
+                <p>Si le ballon touche <strong>deux de tes palets différents</strong> pendant ton tir, la passe est réussie : il <strong>se colle</strong> au
+                    deuxième, qui se replace derrière lui, face au but, et <strong>tu rejoues</strong>. Peu importe s'il touche un mur ou un adversaire entre les deux. Tu as droit à <strong>2 passes d'affilée</strong>, puis un
+                    dernier tir : une passe de plus ne fait plus rejouer.</p>
+            </Part>
+            <Part title="Les buts">
+                <ul>
+                    <li>Le but compte quand <strong>tout le ballon</strong> a passé la ligne.</li>
+                    <li>Tout le monde se replace, et <strong>celui qui a encaissé engage</strong>.</li>
+                    <li>Un but contre son camp compte pour l'adversaire.</li>
+                    <li>Il n'y a pas de match nul : on joue jusqu'au dernier but.</li>
+                </ul>
+            </Part>
+            <Part title="Sur JokR">
+                <ul>
+                    <li><strong>Tirer</strong> : prends un de tes palets, tire-le en arrière comme un lance-pierre, puis lâche. La flèche montre où il part ; plus elle
+                        est longue, plus le tir est fort.</li>
+                    <li><strong>Annuler</strong> : ramène le doigt sur ton point de départ avant de lâcher.</li>
+                    <li><strong>Près d'un bord</strong> : touche le palet pour le choisir, puis tire en arrière depuis n'importe où sur le terrain.</li>
+                    <li>Ton but est toujours à gauche, ou en bas sur téléphone en portrait.</li>
+                    <li>Au clavier : 1 à 6 pour choisir un palet, les flèches pour viser, Entrée pour tirer.</li>
+                </ul>
+            </Part>
+            <Part title="Stratégie">
+                <Tip>Une petite passe avant de tirer te donne un deuxième tir, souvent bien mieux placé que le premier.</Tip>
+                <ul>
+                    <li>Pas de tir possible ? Mets un palet entre le ballon et ton but.</li>
+                    <li>Un tir fort qui rate renvoie souvent le ballon vers ton propre but.</li>
                 </ul>
             </Part>
         </>

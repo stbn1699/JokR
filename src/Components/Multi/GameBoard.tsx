@@ -6,6 +6,7 @@ import type {UltimeState} from "../../../backend/src/utils/morpionUltime.ts";
 import type {QuatreState} from "../../../backend/src/utils/quatreEnLigne.ts";
 import type {YamsState} from "../../../backend/src/utils/yams.ts";
 import type {BillardMove, BillardState} from "../../../backend/src/utils/billard.ts";
+import type {FootState} from "../../../backend/src/utils/foot.ts";
 import type {ChromoView} from "../../../backend/src/utils/chromo.ts";
 import type {PokerTableState} from "../../../backend/src/utils/pokerTable.ts";
 import {multiService, type RoomGameCode, type RoomView} from "../../Services/multi.service.ts";
@@ -14,6 +15,7 @@ import UltimeBoard from "./Ultime.tsx";
 import QuatreBoard from "./Quatre.tsx";
 import YamsBoard from "./Yams.tsx";
 import BillardBoard from "./Billard.tsx";
+import FootBoard from "./Foot.tsx";
 import ChromoBoard from "./Chromo.tsx";
 import PokerTable from "./PokerTable.tsx";
 import {OWN_HUD} from "./multiGames.ts";
@@ -29,7 +31,7 @@ import {OWN_HUD} from "./multiGames.ts";
 // marks, discs : signes (morpion, morpion ultime) et jetons (quatre en ligne) de chaque place (boutique)
 // room : le salon (billard : avatars et manches dans sa barre des joueurs ; Yams : les dés du joueur dont c'est le tour) ; onSettled : partie finie et animée (jeux de WAITS_END)
 type BoardProps = {
-    game: RoomGameCode; state: unknown; onPlay?: (move: unknown) => void; small?: boolean; players: string[]; you?: number;
+    game: RoomGameCode; state: unknown; onPlay?: (move: unknown) => void | Promise<boolean>; small?: boolean; players: string[]; you?: number;
     room?: RoomView; onSettled?: () => void; marks?: (string | null)[]; discs?: (string | null)[];
 };
 
@@ -48,6 +50,8 @@ export function GameBoard({game, state, onPlay, small, players, you = -1, room, 
         case "billard":
             return <BillardBoard state={state as BillardState} onPlay={onPlay as ((move: BillardMove) => void) | undefined} small={small}
                                  players={players} you={you} room={room} onSettled={onSettled}/>;
+        case "foot":
+            return <FootBoard state={state as FootState} onPlay={onPlay} small={small} players={players} you={you} room={room} onSettled={onSettled}/>;
         case "poker":
             // écran de résultat : la dernière main a déjà été montrée à la table
             return small ? null : <PokerTable state={state as PokerTableState} onPlay={onPlay} players={players} you={you} room={room} onSettled={onSettled}/>;
@@ -116,15 +120,21 @@ export default function DuelPlay({room, onSettled}: { room: RoomView<{ turn: num
 
     if (!state) return null;
     const name = (room.members.find(m => m.id === room.seats[state.turn]) ?? room.gone.find(m => m.id === room.seats[state.turn]))?.name ?? "?";
+    // coups permis hors de son tour : la table de poker, et le choix des formations au foot
+    const freeMove = mySeat >= 0 && (room.game === "poker" || room.game === "foot" && (state as unknown as FootState).phase === "formation");
     const ownHud = OWN_HUD.includes(room.game);
     const winner = end?.winner ?? null;
     const endText = end?.over ? "Partie terminée" : winner === null ? "Match nul" : winner === mySeat ? "Tu as gagné !" : `${room.members.find(m => m.id === room.seats[winner])?.name ?? "?"} gagne !`;
 
-    const play = (move: unknown) => {
+    // rend false si le serveur a refusé le coup
+    const play = (move: unknown): Promise<boolean> => {
         setSending(true);
         setError(null);
-        multiService.play(room.code, move)
-            .catch(err => setError(err instanceof Error ? err.message : "Une erreur est survenue."))
+        return multiService.play(room.code, move).then(() => true)
+            .catch(err => {
+                setError(err instanceof Error ? err.message : "Une erreur est survenue.");
+                return false;
+            })
             .finally(() => setSending(false));
     };
 
@@ -138,7 +148,7 @@ export default function DuelPlay({room, onSettled}: { room: RoomView<{ turn: num
                     {over ? endText : myTurn ? "À toi de jouer" : `Au tour de ${name}`}
                 </p>
             )}
-            <GameBoard game={room.game} state={state} onPlay={(myTurn || room.game === "poker" && mySeat >= 0) && !sending && room.phase === "playing" ? play : undefined} you={mySeat}
+            <GameBoard game={room.game} state={state} onPlay={(myTurn || freeMove) && !sending && room.phase === "playing" ? play : undefined} you={mySeat}
                        room={room} onSettled={onSettled} marks={room.seats.map(id => room.members.find(m => m.id === id)?.marks ?? null)}
                        discs={room.seats.map(id => room.members.find(m => m.id === id)?.discs ?? null)}
                        players={room.seats.map(id => (room.members.find(m => m.id === id) ?? room.gone.find(m => m.id === id))?.name ?? "?")}/>

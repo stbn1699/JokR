@@ -1,0 +1,26 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip_foot)">
+<rect width="512" height="512" fill="#2E9E57"/>
+<path d="M-60 200L200 -60H330L-60 330ZM-60 460L460 -60H590L-60 590ZM200 590L590 200V330L330 590Z" fill="#279150"/>
+<circle cx="512" cy="512" r="250" stroke="white" stroke-opacity="0.55" stroke-width="14"/>
+<path d="M-10 -10H300V96H96V300H-10Z" fill="#1B1747" stroke="#0b0f1a" stroke-width="10" stroke-linejoin="round"/>
+<path d="M96 300V96H300" stroke="#F4F4FF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M214 318L300 232" stroke="#0b0f1a" stroke-width="44" stroke-linecap="round"/>
+<path d="M346 186L328 276L256 204Z" fill="#FBBF24" stroke="#0b0f1a" stroke-width="12" stroke-linejoin="round"/>
+<path d="M214 318L300 232" stroke="#FBBF24" stroke-width="24" stroke-linecap="round"/>
+<circle cx="172" cy="374" r="106" fill="black" fill-opacity="0.35"/>
+<g transform="translate(160 356)"><circle r="106" fill="#96101F" stroke="#0b0f1a" stroke-width="10"/><circle r="88" cy="-4" fill="url(#f_red)"/><path d="M0 -58L14.5 -24L51 -20.500L23.500 4L31.500 40L0 21.500L-31.500 40L-23.500 4L-51 -20.500L-14.500 -24Z" fill="white"/><path d="M-66 -34A74 74 0 0 1 -22 -74" stroke="white" stroke-opacity="0.65" stroke-width="11" stroke-linecap="round"/></g>
+<circle cx="412" cy="404" r="66" fill="black" fill-opacity="0.35"/>
+<g transform="translate(402 390)"><circle r="66" fill="#123F8C" stroke="#0b0f1a" stroke-width="10"/><circle r="53" cy="-3" fill="url(#f_blue)"/><path d="M12 -36L-24 7H-3L-12 34L24 -9H3Z" fill="white"/></g>
+<circle cx="398" cy="144" r="78" fill="black" fill-opacity="0.35"/>
+<g transform="translate(388 128)"><circle r="78" fill="url(#f_ball)" stroke="#0b0f1a" stroke-width="10"/><path d="M0 -28L26.600 -8.700L16.500 22.600H-16.500L-26.600 -8.700Z" fill="#171B2C"/><path d="M0 -28V-54M26.600 -8.700L52 -17M16.500 22.600L32 44M-16.500 22.600L-32 44M-26.600 -8.700L-52 -17" stroke="#171B2C" stroke-width="8"/><path d="M-22 -69L0 -52L22 -69ZM72 -3L52 -17L59 -43ZM22 69L32 44L58 42ZM-58 42L-32 44L-22 69ZM-59 -43L-52 -17L-72 -3Z" fill="#171B2C" stroke="#171B2C" stroke-width="5" stroke-linejoin="round"/></g>
+</g>
+<defs>
+<clipPath id="clip_foot">
+<rect width="512" height="512" rx="50" fill="white"/>
+</clipPath>
+<linearGradient id="f_red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF8A8F"/><stop offset="0.45" stop-color="#EF3340"/><stop offset="1" stop-color="#EF3340"/></linearGradient>
+<linearGradient id="f_blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8CC8FF"/><stop offset="0.45" stop-color="#2F80ED"/><stop offset="1" stop-color="#2F80ED"/></linearGradient>
+<radialGradient id="f_ball" cx="0.38" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.6" stop-color="#F6F6FA"/><stop offset="1" stop-color="#C4C7D2"/></radialGradient>
+</defs>
+</svg>

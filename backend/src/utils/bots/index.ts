@@ -8,6 +8,8 @@ import {morpionBot, quatreBot, ultimeBot} from "./duels.js";
 import {yamsBot} from "./yams.js";
 import {billardBot} from "./billard.js";
 import {chromoBot} from "./chromo.js";
+import {footBot} from "./foot.js";
+import type {FootState} from "../foot.js";
 import {pokerBot} from "./poker.js";
 import type {PokerTableState} from "../pokerTable.js";
 import type {Random} from "./levels.js";
@@ -20,5 +22,6 @@ export const BOTS = {
     yams: (s: YamsState, level: number, random: Random) => yamsBot(s, level, random),
     chromo: (s: ChromoState, level: number, random: Random) => chromoBot(s, level, random),
     billard: (s: BillardState, level: number, random: Random) => billardBot(s, level, random),
+    foot: (s: FootState, level: number, random: Random) => footBot(s, level, random),
     poker: (s: PokerTableState, level: number, random: Random) => pokerBot(s, level, random),
 };

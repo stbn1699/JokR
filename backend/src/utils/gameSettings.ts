@@ -160,6 +160,20 @@ export const GAME_SETTINGS = {
         {key: "spin", label: "Effets", options: [{value: "oui", label: "Permis"}, {value: "non", label: "Interdits"}]},
         MATCH, FIRST, BET,
     ],
+    foot: [
+        {key: "goals", label: "Buts pour gagner", default: "3", options: [
+            {value: "1", label: "1", hint: "But en or : le premier but gagne"}, {value: "2", label: "2"}, {value: "3", label: "3"}, {value: "5", label: "5"},
+        ]},
+        {key: "time", label: "Temps par tir", default: "25", options: [
+            {value: "15", label: "15 s"}, {value: "25", label: "25 s"}, {value: "45", label: "45 s"},
+            {value: "0", label: "Sans limite", hint: "Chacun réfléchit aussi longtemps qu'il veut"},
+        ]},
+        {key: "passes", label: "Passes d'affilée", default: "2", options: [
+            {value: "1", label: "1", hint: "Une passe, puis un dernier tir"}, {value: "2", label: "2", hint: "Deux passes, puis un dernier tir"}, {value: "3", label: "3"}, {value: "5", label: "5"},
+            {value: "0", label: "Sans limite", hint: "On rejoue après chaque passe"},
+        ]},
+        MATCH, FIRST, BET,
+    ],
     poker: [
         {key: "variant", label: "Variante", options: [
             {value: "ferme", label: "Fermé, à l'ancienne", hint: "5 cartes cachées, on en change jusqu'à 3, et deux tours de mises"},

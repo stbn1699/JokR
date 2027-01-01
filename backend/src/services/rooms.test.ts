@@ -1,5 +1,6 @@
 import {describe, expect, it} from "vitest";
 import {cleanCode, cleanName, ABSENT_MS, createRooms, EMPTY_MS, IDLE_MS, ONLINE_MS} from "./rooms.js";
+import {footPlay, type FootState} from "../utils/foot.js";
 import {morpionPlay, morpionStart, type MorpionState} from "../utils/morpion.js";
 
 const guest = (name: string) => ({userId: null, name});
@@ -289,6 +290,59 @@ describe("salons", () => {
         rooms.view(other, b);
         rooms.sweep();
         expect(rooms.adminList().map(r => r.code)).toEqual([other]);
+    });
+});
+
+describe("foot de palets en salon", () => {
+    // la minuterie en cours sonne (les anciennes n'ont plus d'effet)
+    function setup() {
+        const timers: (() => void)[] = [];
+        const rooms = createRooms(() => 1_000_000, fn => void timers.push(fn));
+        const {code, token} = rooms.create("foot", guest("Ana"));
+        const tokens = [token, rooms.join(code, guest("Bob"), null).token];
+        rooms.start(code, token);
+        const view = (seat: number) => rooms.view(code, tokens[seat]!);
+        return {
+            rooms, code, tokens, view, state: (seat = 0) => view(seat).state as FootState,
+            ring: () => { for (const fn of timers.splice(0)) fn(); },
+        };
+    }
+    const choice = {attack: "1-2-3", defence: "1-4-1"} as const;
+
+    it("garde secrète la formation de l'autre, puis lance le match quand les deux ont choisi", () => {
+        const t = setup();
+        expect(t.view(0).clock!.ms).toBe(30_000);
+        t.rooms.play(t.code, t.tokens[1]!, choice);
+        expect(t.state(0)).toMatchObject({phase: "formation", ready: [false, true]});
+        expect(t.state(0).formations[1]).not.toEqual(choice);
+        expect(t.state(1).formations[1]).toEqual(choice);
+        t.rooms.play(t.code, t.tokens[0]!, choice);
+        expect(t.state(0)).toMatchObject({phase: "play", score: [0, 0]});
+        // 25 secondes, après le temps de découvrir les formations
+        expect(t.view(0).clock!.ms).toBe(26_200);
+    });
+
+    it("se joue jusqu'au bout contre un robot, même si l'humain laisse passer ses tours", () => {
+        const timers: (() => void)[] = [];
+        const rooms = createRooms(() => 1_000_000, fn => void timers.push(fn));
+        const {code, token} = rooms.create("foot", guest("Ana"));
+        rooms.addBot(code, token, 5);
+        rooms.configure(code, token, {goals: "1"});
+        rooms.start(code, token);
+        for (let i = 0; i < 400 && rooms.view(code, token).phase === "playing"; i++) for (const fn of timers.splice(0)) fn();
+        expect(rooms.view(code, token).result!.players.find(p => p.rank === 1)!.name).not.toBe("Ana");
+    });
+
+    it("passe le tour quand le temps est écoulé, et refuse le tir arrivé trop tard", () => {
+        const t = setup();
+        t.ring();
+        expect(t.state().phase).toBe("play");
+        const {turn} = t.state();
+        const move = {piece: turn === 0 ? 1 : 7, dir: {x: 0, y: 1}, power: 0.3};
+        expect(footPlay(t.state(), turn, move)).not.toBeNull();
+        t.ring();
+        expect(t.state().turn).toBe(1 - turn);
+        expect(() => t.rooms.play(t.code, t.tokens[turn]!, move)).toThrow();
     });
 });
 

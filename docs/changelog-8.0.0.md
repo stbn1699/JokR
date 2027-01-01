@@ -5,15 +5,22 @@ date, passer les deux `package.json` à `8.0.0` et supprimer ce fichier.
 
 ## 8.0.0 — (date de sortie)
 
-Nouvel onglet : le Multijoueur ! Sept jeux à jouer en direct avec tes ami·e·s, d'un simple lien et sans compte.
+Nouvel onglet : le Multijoueur ! Huit jeux à jouer en direct avec tes ami·e·s, d'un simple lien et sans compte.
 
 ### Multijoueur
-- Sept jeux : Morpion, Morpion ultime, Quatre en ligne et Billard à 2, Yams et Poker jusqu'à 6, et Chromo, un jeu de cartes, jusqu'à 8
+- Huit jeux : Morpion, Morpion ultime, Quatre en ligne, Billard et Foot de palets à 2, Yams et Poker jusqu'à 6, et Chromo, un jeu de cartes, jusqu'à 8
 - Crée un salon, envoie le lien ou le code, choisis le jeu et lance la partie
 - Pas besoin de compte pour jouer : un pseudo suffit
 - Il manque du monde ? Ajoute des robots, du Débutant à l'Expert
 - Trop de monde ? Les autres regardent la partie, et le chef du salon peut les faire jouer ensuite
 - Les règles de chaque jeu sont expliquées sur place, même en pleine partie
+
+### Foot de palets
+- Six palets chacun, un ballon, deux buts : tire un palet en arrière, vise avec la flèche et lâche
+- Passe le ballon à un autre de tes palets : il s'y colle, le palet se replace derrière lui, et tu rejoues
+- Deux passes d'affilée au plus, réglable de 1 à 5 ou sans limite
+- Choisis tes formations avant le match, une pour attaquer et une pour défendre, sans que l'autre les voie
+- Matchs en 1, 2, 3 ou 5 buts, avec 15, 25 ou 45 secondes par tir, ou sans limite
 
 ### Poker
 - Deux façons de jouer : fermé à 5 cartes, à l'ancienne, ou Texas Hold'em
@@ -23,7 +30,7 @@ Nouvel onglet : le Multijoueur ! Sept jeux à jouer en direct avec tes ami·e·s
 - Ou joue avec de faux jetons : personne ne dépense ni ne gagne rien, et les robots et les amis sans compte peuvent jouer
 
 ### Miser des crédits
-- Dans les six autres jeux aussi, le chef du salon peut fixer une mise, de 50 à 1000 crédits, la même pour tous
+- Dans les sept autres jeux aussi, le chef du salon peut fixer une mise, de 50 à 1000 crédits, la même pour tous
 - Le gagnant prend tout le pot, et les ex æquo se le partagent
 - Quitter en pleine partie, c'est perdre sa mise
 

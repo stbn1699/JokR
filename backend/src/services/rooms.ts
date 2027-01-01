@@ -4,6 +4,7 @@ import {ultimeOver, ultimePlay, ultimeStart, type UltimeState} from "../utils/mo
 import {quatreOver, quatrePlay, quatreStart, type QuatreState} from "../utils/quatreEnLigne.js";
 import {billardOver, billardPlay, billardStart, type BillardState} from "../utils/billard.js";
 import {shotDuration} from "../utils/billardPhysics.js";
+import {footClock, footOver, footPause, footPlay, footStart, type FootState, footTick, footView} from "../utils/foot.js";
 import {
     CHROMO_MAX_PLAYERS, CHROMO_MIN_PLAYERS, chromoPause, chromoPlay, chromoPoints, chromoRanks, chromoStart, type ChromoState, chromoView,
 } from "../utils/chromo.js";
@@ -53,6 +54,8 @@ const duelRanks = (winner: 0 | 1 | null) => winner === null ? [1, 1] : winner ==
  *   tout, les ex æquo partagent. Partir en pleine partie, c'est perdre sa mise : à deux l'autre gagne, à plusieurs un robot
  *   finit pour lui sans pouvoir gagner. Le chef ne peut pas annuler, et un coup trop long (BET_TURN_MS) est joué par un
  *   robot. Salon fermé ou serveur arrêté : chacun récupère sa mise.
+ * - Temps par coup (`timer`, foot) : écoulé, le jeu dit ce qui se passe (le tour passe). Rien ne court pendant le tour d'un
+ *   robot ni quand plus aucun humain n'est connecté.
  * - Chaque changement augmente `version` : les clients attendent la suivante (GET en attente longue, voir `wait`).
  * - Un salon sans activité depuis IDLE_MS, ou vide, est fermé. Il l'est aussi quand plus aucun humain n'y est
  *   connecté depuis EMPTY_MS (onglets fermés sans « Quitter »), pour ne pas garder des salons abandonnés.
@@ -87,6 +90,9 @@ type SeatGame<S> = {
     view?: (state: S, seat: number) => unknown;
     // temps d'animation du dernier coup (ms) : un robot attend la fin avant de jouer
     pause?: (state: S) => number;
+    // temps limité pour jouer (foot) : ce qu'on attend d'un humain, et ce qui se passe quand le temps est écoulé. Sans
+    // limite (null), une partie avec une mise garde sa propre minuterie (BET_TURN_MS).
+    timer?: { clock: (state: S) => { key: string; ms: number } | null; tick: (state: S) => S };
     // jeu à table (poker) : minuterie en cours et ce qui se passe quand elle sonne, départ d'un joueur sans arrêter la
     // partie, arrêt demandé par le chef. Un absent n'y est pas remplacé par un robot : la minuterie s'en charge.
     table?: {
@@ -168,6 +174,19 @@ export const ROOM_GAMES = {
         play: billardPlay,
         ranks: (s: BillardState) => billardOver(s) ? duelRanks(s.winner) : null,
         pause: (s: BillardState) => s.last ? shotDuration(s.last.steps) : 0,
+    },
+    foot: {
+        name: "Foot de palets",
+        minSeats: 2,
+        maxSeats: 2,
+        start: (round: number, _players: number, settings: SettingsOf<"foot">) => footStart(round, settings),
+        series: matchSeries,
+        play: footPlay,
+        ranks: (s: FootState) => footOver(s) ? duelRanks(s.winner) : null,
+        points: (s: FootState) => s.score,
+        view: footView,
+        pause: footPause,
+        timer: {clock: footClock, tick: footTick},
     },
     poker: {
         name: "Poker",
@@ -433,18 +452,29 @@ export function createRooms(now: () => number = Date.now, schedule: Schedule = d
         return {key: `${room.money.id}-${room.money.moves}`, ms: BET_TURN_MS + pause};
     }
 
+    // Jeu au temps limité, au tour d'un humain : le temps du jeu (sinon celui de la mise)
+    function turnClock(room: Room): { key: string; ms: number; timed: boolean } | null {
+        const {timer} = ROOM_GAMES[room.game] as SeatGame<unknown>;
+        const idle = room.series?.between || onTurn(room) || !room.members.some(m => m.bot === null && m.online);
+        const clock = timer && !idle ? timer.clock(room.state) : null;
+        if (clock) return {...clock, timed: true};
+        const bet = betClock(room);
+        return bet && {...bet, timed: false};
+    }
+
     // Une minuterie par action attendue (`key`), sans effet si l'action est arrivée avant
     function armClock(room: Room) {
         const table = tableOf(room);
         const running = rooms.get(room.code) === room && room.phase === "playing" && room.state !== null;
-        const wanted = !running ? null : table ? table.clock(room.state) : betClock(room);
+        const wanted = !running ? null : table ? table.clock(room.state) : turnClock(room);
         if (wanted?.key === room.clock?.key) return;
-        room.clock = wanted && {...wanted, at: now() + wanted.ms};
+        room.clock = wanted && {key: wanted.key, ms: wanted.ms, at: now() + wanted.ms};
         if (!wanted) return;
         const clock = room.clock;
         schedule(() => {
             if (rooms.get(room.code) !== room || room.clock !== clock || room.state === null) return;
             if (table) advance(room, table.tick(closing?.() ? table.close(room.state) : room.state));
+            else if ("timed" in wanted && wanted.timed) advance(room, (ROOM_GAMES[room.game] as SeatGame<unknown>).timer!.tick(room.state));
             else playFor(room, room.seats[(room.state as { turn: number }).turn]!, STAND_IN_LEVEL);
             touch(room);
         }, wanted.ms);
