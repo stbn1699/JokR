@@ -15,8 +15,8 @@ import type {RoomView} from "../../Services/multi.service.ts";
 import Avatar from "../Avatar/Avatar.tsx";
 import {shotSounds} from "./billardSounds.ts";
 import {facing, IDENTITY, type Orientation, paintBall, roll, settle} from "./billardBalls.ts";
-import {type CueView, drawBall, drawCue, drawShadow, RAIL, tableImage, tableTransform, VIEW_H, VIEW_W} from "./billardDraw.ts";
-import {ballColor, CUE_LOOK} from "./billardLook.ts";
+import {type CueView, drawBall, drawCue, drawGaugeCue, drawShadow, RAIL, tableImage, tableTransform, VIEW_H, VIEW_W} from "./billardDraw.ts";
+import {ballColor} from "./billardLook.ts";
 
 /**
  * Table de billard d'un salon (jeu de la 8, de la 9 ou à la suite), dessinée dans un canvas.
@@ -776,9 +776,9 @@ export default function BillardBoard({state, onPlay, small = false, players, you
                      onPointerCancel={() => {
                          powerDrag.current = null;
                          setPower(0);
-                     }} onKeyDown={onPowerKey}>
-                    <div className="billard-power-fill" style={{height: `${power * 100}%`}}/>
-                    <div className="billard-power-cue" style={{...GAUGE_CUE, transform: `translateY(${power * 80}%)`}}/>
+                     }} onKeyDown={onPowerKey} style={{"--power": power} as CSSProperties}>
+                    <div className="billard-power-fill"/>
+                    <GaugeCue/>
                     <span className="billard-power-value">{power > 0 ? Math.round(power * 100) : ""}</span>
                 </div>
                 <div className="billard-felt">
@@ -834,11 +834,25 @@ export default function BillardBoard({state, onPlay, small = false, players, you
     );
 }
 
-// La queue de la jauge, aux couleurs de celle de la table
-const GAUGE_CUE = {
-    "--tip": CUE_LOOK.tip[1], "--ferrule": CUE_LOOK.ferrule[1], "--shaft": CUE_LOOK.shaft[1], "--joint": CUE_LOOK.joint[1], "--butt": CUE_LOOK.butt[1], "--ring": CUE_LOOK.inlay[1],
-    "--cap": CUE_LOOK.cap[0],
-} as CSSProperties;
+// La queue de la jauge : le même dessin que celle de la table, refait seulement quand sa taille change
+function GaugeCue() {
+    const canvas = useRef<HTMLCanvasElement>(null);
+    useEffect(() => {
+        const el = canvas.current;
+        if (!el) return;
+        const draw = () => {
+            const ratio = window.devicePixelRatio || 1;
+            el.width = Math.round(el.clientWidth * ratio);
+            el.height = Math.round(el.clientHeight * ratio);
+            const ctx = el.getContext("2d");
+            if (ctx && el.height > 0) drawGaugeCue(ctx, el.width, el.height);
+        };
+        const observer = new ResizeObserver(draw);
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, []);
+    return <canvas ref={canvas} className="billard-power-cue" aria-hidden/>;
+}
 
 // Rappel quand on joue la noire
 const EIGHT_HINT: Record<BillardState["rules"]["eight"], string> = {

@@ -704,5 +704,17 @@ export function drawCue(ctx: CanvasRenderingContext2D, cue: CueView) {
     ctx.restore();
 }
 
+// queue de la jauge : épaisseur grossie, pour que ses détails se voient en petit
+const GAUGE_CUE_WIDEN = 1.7;
+
+// La même queue pour la jauge de puissance : debout, la pointe en haut, sur toute la hauteur du canvas
+export function drawGaugeCue(ctx: CanvasRenderingContext2D, width: number, height: number) {
+    const scale = height / (CUE_L * INCH / 2);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    ctx.setTransform(scale * GAUGE_CUE_WIDEN, 0, 0, scale, width / 2, 0);
+    drawCue(ctx, {at: {x: 0, y: 0}, angle: -Math.PI / 2, dist: 0, alpha: 1, side: 0});
+}
+
 // side : décalage de la pointe vers la droite du joueur (unités de table), pour l'effet latéral
 export type CueView = { at: Pos; angle: number; dist: number; alpha: number; side: number };

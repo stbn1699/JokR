@@ -1695,7 +1695,7 @@ $billard-glass-shadow : 0 10px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255,
 .billard-power-fill {
 	position      : absolute;
 	inset         : 3px 3px auto;
-	max-height    : calc(100% - 6px);
+	height        : calc(var(--power) * (100% - 6px));
 	border-radius : 999px;
 	background    : linear-gradient(#34d399, #fbbf24 55%, #f43f5e);
 	box-shadow    : 0 0 18px rgba(251, 191, 36, 0.45);
@@ -1711,16 +1711,14 @@ $billard-glass-shadow : 0 10px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255,
 	pointer-events : none;
 }
 
+// la pointe suit le bord de la jauge : même départ et même course que .billard-power-fill
 .billard-power-cue {
-	position      : absolute;
-	top           : 4%;
-	left          : calc(50% - 0.3rem);
-	width         : 0.6rem;
-	height        : 78%;
-	border-radius : 0.3rem;
-	background    : linear-gradient(90deg, rgba(0, 0, 0, 0.35), rgba(255, 255, 255, 0.4) 34%, transparent 55%, rgba(0, 0, 0, 0.5)),
-	                linear-gradient(var(--tip) 0 2%, var(--ferrule) 2% 5%, var(--shaft) 5% 60%, var(--joint) 60% 62%, var(--butt) 62% 70%, var(--ring) 70% 71.5%, var(--butt) 71.5% 88%, var(--ring) 88% 89.5%, var(--butt) 89.5% 96%, var(--cap) 96%);
-	box-shadow    : 0 2px 6px rgba(0, 0, 0, 0.6);
+	position       : absolute;
+	top            : calc(3px + var(--power) * (100% - 6px));
+	left           : calc(50% - 0.6rem);
+	width          : 1.2rem;
+	height         : 82%;
+	pointer-events : none;
 }
 
 .billard-power-value {
