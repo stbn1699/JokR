@@ -114,23 +114,6 @@
 		}
 	}
 
-	.xp-progress {
-		margin     : 0 0 1.5rem;
-		text-align : left;
-	}
-
-	.xp-progress-header {
-		display         : flex;
-		justify-content : space-between;
-		align-items     : baseline;
-		margin-bottom   : 0.5rem;
-		font-size       : 1.4rem;
-	}
-
-	.xp-progress-level {
-		font-weight : 700;
-	}
-
 	// Gains qui défilent en grossissant (CountUp), puis rebondissent
 	.count-up {
 		display          : inline-block;
@@ -144,89 +127,18 @@
 		}
 	}
 
-	.xp-progress-gain-label {
-		color       : #60a5fa;
-		font-weight : 700;
-	}
-
-	.xp-progress-track {
-		position      : relative;
-		height        : 1.1rem;
-		border-radius : 999px;
-		overflow      : hidden;
-		background    : rgba(255, 255, 255, 0.12);
-	}
-
-	// XP déjà acquise
-	.xp-progress-current {
-		position   : absolute;
-		top        : 0;
-		bottom     : 0;
-		left       : 0;
-		background : #22c55e;
-	}
-
-	// XP gagnée, qui se remplit
-	.xp-progress-gain {
-		position                   : absolute;
-		top                        : 0;
-		bottom                     : 0;
-		background                 : linear-gradient(90deg, #3b82f6, #60a5fa);
-		box-shadow                 : 0 0 0.6rem rgba(96, 165, 250, 0.7);
-		transition-property        : width;
-		transition-timing-function : cubic-bezier(.25, .8, .3, 1);
-	}
-
-	// Bonus du multiplicateur : doré (même orange que le défi du jour), avant d'être recouvert par le bleu
-	.xp-progress-bonus {
-		position                   : absolute;
-		top                        : 0;
-		bottom                     : 0;
-		background                 : linear-gradient(90deg, #f59e0b, #fbbf24);
-		box-shadow                 : 0 0 0.7rem rgba(251, 191, 36, 0.85);
-		transition-property        : width;
-		transition-timing-function : cubic-bezier(.25, .8, .3, 1);
-	}
-
-	// La barre bleue qui recouvre le doré, avec un bord lumineux qui avance
-	.xp-progress-gain {
-		&.sweeping::after {
-			content    : "";
-			position   : absolute;
-			top        : 0;
-			right      : 0;
-			bottom     : 0;
-			width      : 4px;
-			background : rgba(255, 255, 255, 0.85);
-			box-shadow : 0 0 0.6rem 0.2rem rgba(255, 255, 255, 0.6);
-			// s'éteint une fois le doré recouvert
-			animation  : sweep-edge 900ms ease forwards;
-		}
-	}
-
-	@keyframes sweep-edge {
-		0%, 75% {
-			opacity : 1;
-		}
-		100% {
-			opacity : 0;
-		}
-	}
-
-	.xp-progress-numbers {
-		margin-top : 0.4rem;
-		font-size  : 1.1rem;
-		opacity    : 0.75;
-		text-align : right;
-	}
-
-	.level-up {
-		margin      : 0.75rem 0 0;
-		text-align  : center;
-		font-size   : 1.8rem;
-		font-weight : 700;
-		color       : #F59E0B;
-		animation   : level-up-pop 450ms cubic-bezier(.2, .9, .3, 1.3) both;
+	// Gains (XP et crédits), au-dessus des jauges
+	.win-gains {
+		display         : flex;
+		flex-wrap       : wrap;
+		gap             : 0.2rem 1rem;
+		align-items     : center;
+		justify-content : center;
+		margin-bottom   : 0.7rem;
+		color           : #60a5fa;
+		font-size       : 1.6rem;
+		font-weight     : 700;
+		line-height     : 1.2;
 	}
 
 	.xp-guest a {
@@ -417,7 +329,7 @@
 }
 
 // Impact du « ×2 » sur les gains : secousse, flash et onde de choc
-.success-modal .xp-progress-gain-label.impact {
+.success-modal .win-gains.impact {
 	position  : relative;
 	animation : gain-impact 450ms cubic-bezier(.3, 1.6, .5, 1);
 
@@ -482,8 +394,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.success-modal .xp-progress-gain-label.impact,
-	.success-modal .xp-progress-gain-label.impact::after,
+	.success-modal .win-gains.impact,
+	.success-modal .win-gains.impact::after,
 	.reward-multiplier.landed {
 		animation : none;
 	}
@@ -619,209 +531,121 @@ body.game-review .puzzle-layout {
 	}
 }
 
-// ---------- Niveau de saison (pendant une saison) : encadré givré, pastille aux couleurs de la saison, barre de glace
-.success-modal .xp-progress.season-frost {
-	position      : relative;
-	padding       : 0.9rem 1rem 0.8rem;
-	overflow      : hidden;
-	border        : 1px solid rgba(191, 219, 254, 0.55);
-	border-radius : 1rem;
-	background    : radial-gradient(120% 140% at 0% 0%, rgba(224, 242, 254, 0.28), transparent 55%),
-	                linear-gradient(135deg, #0b1638, #1e3a8a 60%, #3b82f6);
-	box-shadow    : inset 0 0 1.4rem rgba(186, 230, 253, 0.35), 0 0.4rem 1.2rem rgba(15, 23, 42, 0.35);
-	color         : #e0f2fe;
+// ---------- Popup de victoire d'une partie (SuccessPopup.tsx)
+.modal.success-modal.win-modal {
+	// plus haute que l'écran (petit téléphone, paysage) : elle défile, les boutons restent accessibles
+	overflow : hidden auto;
 
-	> * {
-		position : relative;
-		z-index  : 1;
-	}
-
-	.xp-progress-header {
-		align-items : center;
-	}
-
-	.xp-progress-level.season {
-		display     : flex;
-		gap         : 0.6rem;
-		align-items : center;
-	}
-
-	.season-level-text {
-		display        : flex;
-		flex-direction : column;
-		line-height    : 1.05;
-		text-shadow    : 0 0 0.6rem rgba(186, 230, 253, 0.8);
-
-		small {
-			display        : flex;
-			gap            : 0.3rem;
-			align-items    : center;
-			color          : #7dd3fc;
-			font-size      : 0.75rem;
-			letter-spacing : 0.08em;
-			text-transform : uppercase;
-		}
-	}
-
-	// pastille du niveau : un cristal givré qui rebondit à chaque niveau gagné
-	.season-level-badge {
-		display       : grid;
-		place-items   : center;
-		min-width     : 2.6rem;
-		height        : 2.6rem;
-		padding       : 0 0.4rem;
-		border        : 2px solid rgba(255, 255, 255, 0.85);
-		border-radius : 0.8rem;
-		font-size     : 1.35rem;
-		font-weight   : 900;
-		box-shadow    : 0 0 0.9rem rgba(186, 230, 253, 0.9), inset 0 0 0.5rem rgba(255, 255, 255, 0.6);
-		transform     : rotate(-4deg);
-		animation     : frost-badge-pop 500ms cubic-bezier(.2, .9, .3, 1.4) both;
-
-		&.top {
-			background      : linear-gradient(120deg, #e0f2fe, #f5d0fe, #bae6fd, #fef9c3, #e0f2fe) !important;
-			background-size : 300% 100% !important;
-			animation       : frost-badge-pop 500ms cubic-bezier(.2, .9, .3, 1.4) both, frost-iridescent 4s linear infinite;
-		}
-	}
-
-	.xp-progress-gain-label {
-		color : #bae6fd;
-	}
-
-	// barre de glace : fond givré, XP acquise en bleu glacier, gain en blanc lumineux
-	.xp-progress-track {
-		height     : 1.2rem;
-		border     : 1px solid rgba(224, 242, 254, 0.5);
-		background : repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.06) 0 6px, rgba(255, 255, 255, 0.12) 6px 12px), rgba(7, 14, 38, 0.6);
-	}
-
-	.xp-progress-current {
-		background : linear-gradient(90deg, #38bdf8, #7dd3fc);
-	}
-
-	.xp-progress-gain {
-		background : linear-gradient(90deg, #bae6fd, #ffffff);
-		box-shadow : 0 0 0.8rem rgba(224, 242, 254, 0.95);
-
-		// reflet qui glisse sur la glace
-		&::before {
-			content    : "";
-			position   : absolute;
-			inset      : 0;
-			background : linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.9) 50%, transparent 70%);
-			background-size : 200% 100%;
-			animation  : frost-shine 1.8s ease-in-out infinite;
-		}
-	}
-
-	.xp-progress-numbers {
-		color   : #bae6fd;
-		opacity : 1;
-	}
-
-	.level-up {
-		color       : #fff;
-		text-shadow : 0 0 0.5rem #7dd3fc, 0 0 1.2rem #38bdf8;
-	}
-
-	&.maxed .xp-progress-current {
-		background      : linear-gradient(90deg, #e0f2fe, #f5d0fe, #bae6fd, #fef9c3, #e0f2fe);
-		background-size : 300% 100%;
-		animation       : frost-iridescent 4s linear infinite;
+	.multiplier-slam-layer {
+		overflow : hidden;
 	}
 }
 
-// givre dans deux coins de l'encadré
-.success-modal .frost-corner {
-	position       : absolute;
-	z-index        : 0;
-	width          : 5rem;
-	height         : 5rem;
-	pointer-events : none;
-	background     : radial-gradient(circle at 0 0, rgba(255, 255, 255, 0.55), rgba(224, 242, 254, 0.2) 35%, transparent 65%);
-	filter         : blur(1px);
+// Téléphone : tout tient à l'écran sans défiler. Textes resserrés, bouton principal sur toute la largeur,
+// les autres deux par deux dessous
+@media (max-width: 600px) {
+	.modal.success-modal.win-modal {
+		width      : min(26rem, calc(100vw - 1.5rem));
+		max-height : calc(100dvh - 1.5rem);
+		padding    : 1.1rem 1rem 1rem;
 
-	&.tl {
-		top  : 0;
-		left : 0;
-	}
+		h2 {
+			margin-bottom : 0.2rem;
+			font-size     : 1.6rem;
+			line-height   : 1.1;
+		}
 
-	&.br {
-		right     : 0;
-		bottom    : 0;
-		transform : rotate(180deg);
-	}
-}
+		.win-sub {
+			margin-bottom : 0.6rem;
+			font-size     : 1.05rem;
+			line-height   : 1.25;
+		}
 
-// flocons qui tombent dans l'encadré
-.success-modal .frost-snow {
-	position       : absolute;
-	inset          : 0;
-	z-index        : 0;
-	pointer-events : none;
+		.success-time {
+			gap       : 0.3rem 0.6rem;
+			margin    : 0 0 0.5rem;
+			font-size : 1.15rem;
 
-	i {
-		position      : absolute;
-		top           : -0.5rem;
-		width         : 0.3rem;
-		height        : 0.3rem;
-		border-radius : 50%;
-		background    : #fff;
-		opacity       : 0.8;
-		animation     : frost-fall 4.5s linear infinite;
+			.personal-best {
+				padding   : 0.1rem 0.6rem;
+				font-size : 0.95rem;
+			}
+		}
 
-		@for $i from 1 through 8 {
-			&:nth-child(#{$i}) {
-				left              : #{$i * 12 - 6}%;
-				animation-delay   : #{($i * 0.55) % 4.5}s;
-				animation-duration: #{3.5 + ($i % 3)}s;
-				transform         : scale(#{0.6 + ($i % 3) * 0.25});
+		.daily-rank {
+			margin    : 0 0 0.5rem;
+			font-size : 1rem;
+		}
+
+		.streak-win {
+			gap       : 0.15rem 0.4rem;
+			margin    : 0 0 0.6rem;
+			font-size : 1rem;
+
+			small {
+				font-size : 0.9rem;
+			}
+		}
+
+		.challenge-outcome {
+			margin  : 0 0 0.7rem;
+			padding : 0.5rem 0.75rem;
+
+			.challenge-outcome-title,
+			.challenge-outcome-times strong {
+				font-size : 1.2rem;
+			}
+		}
+
+		.share-row {
+			gap    : 0.5rem;
+			margin : 0 0 0.7rem;
+
+			.modal-button {
+				flex            : 0 1 auto;
+				justify-content : center;
+				padding         : 0.55rem 0.9rem;
+				font-size       : 1rem;
+			}
+		}
+
+		.win-gains {
+			margin-bottom : 0.5rem;
+			font-size     : 1.35rem;
+		}
+
+		.xp-guest {
+			margin-bottom : 0.9rem;
+			font-size     : 1.05rem;
+		}
+
+		.modal-buttons {
+			gap : 0.5rem;
+
+			.modal-button {
+				flex      : 1 1 calc(50% - 0.5rem);
+				padding   : 0.7rem 0.5rem;
+				font-size : 1.05rem;
+
+				&:first-child {
+					flex-basis : 100%;
+				}
 			}
 		}
 	}
 }
 
-@keyframes frost-fall {
-	to {
-		top : 110%;
-	}
-}
+// Petit écran (iPhone SE) : sans la phrase sous le titre, les boutons restent visibles
+@media (max-width: 600px) and (max-height: 640px) {
+	.modal.success-modal.win-modal {
+		padding : 0.8rem 0.9rem;
 
-@keyframes frost-shine {
-	from {
-		background-position : 150% 0;
-	}
-	to {
-		background-position : -50% 0;
-	}
-}
+		.win-sub.default {
+			display : none;
+		}
 
-@keyframes frost-iridescent {
-	to {
-		background-position : 300% 0;
-	}
-}
-
-@keyframes frost-badge-pop {
-	0% {
-		transform : rotate(-4deg) scale(0.6);
-		opacity   : 0;
-	}
-	100% {
-		transform : rotate(-4deg) scale(1);
-		opacity   : 1;
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.success-modal .frost-snow,
-	.success-modal .xp-progress.season-frost .xp-progress-gain::before,
-	.success-modal .xp-progress.season-frost .season-level-badge {
-		animation : none;
-	}
-
-	.success-modal .frost-snow {
-		display : none;
+		.modal-buttons .modal-button {
+			padding : 0.55rem 0.4rem;
+		}
 	}
 }

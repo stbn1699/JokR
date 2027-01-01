@@ -5,7 +5,7 @@ import {formatDuration} from "../../Services/format.ts";
 import ShareButton from "./ShareButton.tsx";
 import {dailyShare} from "../../Services/share.ts";
 import DefyFriendsButton from "../FriendChallenge/DefyFriendsButton.tsx";
-import {DAILY_HOME} from "../../Services/dailyGames.ts";
+import {DAILY_HOME, dailyRankingPath} from "../../Services/dailyGames.ts";
 
 type DailyDonePopupProps = {
     gameCode: string;
@@ -32,7 +32,7 @@ export default function DailyDonePopup({gameCode, gameName, result}: DailyDonePo
                     <DefyFriendsButton gameCode={gameCode} gameName={gameName} mode="daily" durationMs={result.durationMs}/>
                 </div>
                 <div className="modal-buttons">
-                    <button type="button" className="modal-button" onClick={() => navigate(`/classements?onglet=defi`)}>
+                    <button type="button" className="modal-button" onClick={() => navigate(dailyRankingPath(gameCode))}>
                         Voir le classement
                     </button>
                     <button type="button" className="modal-button secondary" onClick={() => navigate(`/playgame/${gameCode}`)}>

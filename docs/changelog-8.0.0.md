@@ -46,10 +46,14 @@ Nouvel onglet : le Multijoueur ! Sept jeux à jouer en direct avec tes ami·e·s
 - Chacun a ses animations et ses sons, et ton adversaire les voit et les entend aussi
 
 ### Sur téléphone
+- La page de la saison est refaite : une page de récompenses tient presque sur un écran, et tu passes à la suivante en glissant le doigt
+- La fenêtre de victoire est bien plus courte : tous les boutons restent visibles, même sur un petit téléphone
 - Tu peux enfin vider ta grille d'un bouton, merci à @Alex_Nalu d'avoir remarqué son absence. (il était dispo sur pc, mais pas mobile)
 - Invité dans un salon sans avoir l'appli ? La page d'installation t'affiche le code à entrer une fois JokR installé
 
 ### Et aussi
+- Échelle : les lettres pas encore tapées sont bien plus pâles, on les distingue d'un coup d'œil de celles que tu viens d'entrer — merci à @Eau_rayée pour l'idée
+- Fenêtre de victoire : une jauge montre ton niveau global, en plus de ton niveau de saison
 - Nouvelle page « Crédits et sources », en bas du site : les sons, photos, icônes et données faits par d'autres, avec leurs auteurs
 
 ### Corrections

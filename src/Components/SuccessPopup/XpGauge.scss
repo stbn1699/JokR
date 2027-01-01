@@ -1,0 +1,313 @@
+// Jauges d'XP de la popup de victoire (XpGauge.tsx) : niveau de saison (givrée) et niveau global, l'une sous l'autre
+
+.xp-gauges {
+	display        : flex;
+	flex-direction : column;
+	gap            : 0.5rem;
+	margin         : 0 0 1.25rem;
+	text-align     : left;
+}
+
+.xp-gauge {
+	position      : relative;
+	display       : flex;
+	gap           : 0.75rem;
+	align-items   : center;
+	padding       : 0.6rem 0.8rem;
+	overflow      : hidden;
+	border        : 1px solid rgba(255, 255, 255, 0.12);
+	border-radius : 0.9rem;
+	background    : rgba(255, 255, 255, 0.05);
+}
+
+.xp-gauge-main {
+	position  : relative;
+	flex      : 1;
+	min-width : 0;
+}
+
+.xp-gauge-head {
+	display       : flex;
+	gap           : 0.5rem;
+	align-items   : center;
+	margin-bottom : 0.35rem;
+	line-height   : 1.1;
+}
+
+.xp-gauge-name {
+	display     : inline-flex;
+	gap         : 0.35rem;
+	align-items : center;
+	font-size   : 1.1rem;
+	font-weight : 700;
+	white-space : nowrap;
+
+	svg {
+		font-size : 0.8em;
+		color     : #7dd3fc;
+	}
+}
+
+.xp-gauge-numbers {
+	margin-left          : auto;
+	font-size            : 0.95rem;
+	font-variant-numeric : tabular-nums;
+	white-space          : nowrap;
+	opacity              : 0.85;
+}
+
+.xp-gauge-up {
+	padding       : 0.1rem 0.5rem;
+	border-radius : 999px;
+	background    : linear-gradient(135deg, #fde68a, #f59e0b);
+	color         : #3b2600;
+	font-size     : 0.85rem;
+	font-weight   : 800;
+	white-space   : nowrap;
+	animation     : xp-gauge-pop 450ms cubic-bezier(.2, .9, .3, 1.3) both;
+}
+
+// Pastille du niveau
+.xp-gauge-badge {
+	position      : relative;
+	display       : grid;
+	flex          : none;
+	place-items   : center;
+	box-sizing    : border-box;
+	min-width     : 2.6rem;
+	height        : 2.6rem;
+	padding       : 0 0.3rem;
+	border-radius : 0.75rem;
+	font-size     : 1.25rem;
+	font-weight   : 900;
+	line-height   : 1;
+	animation     : xp-gauge-pop 500ms cubic-bezier(.2, .9, .3, 1.4) both;
+
+	// compte : le contour de l'icône de profil, avec le numéro dedans
+	// (tailles et display répétés ici : ceux de .avatar-frame passeraient devant selon l'ordre des feuilles de style)
+	&.avatar-frame {
+		display       : grid;
+		place-items   : stretch;
+		width         : auto;
+		height        : 2.6rem;
+		padding       : 0.25rem;
+		border-radius : 0.75rem;
+		// pas de scintillement : l'animation est celle de l'arrivée
+		animation     : xp-gauge-pop 500ms cubic-bezier(.2, .9, .3, 1.4) both;
+
+		&::after {
+			display : none;
+		}
+
+		b {
+			display       : grid;
+			place-items   : center;
+			box-sizing    : border-box;
+			padding       : 0 0.25rem;
+			border-radius : 0.55rem;
+			background    : #0b1220;
+			color         : #f8fafc;
+		}
+	}
+}
+
+// ---------- Barre
+.xp-gauge-track {
+	position      : relative;
+	height        : 0.8rem;
+	overflow      : hidden;
+	border-radius : 999px;
+	background    : rgba(255, 255, 255, 0.12);
+}
+
+.xp-gauge-current,
+.xp-gauge-gain,
+.xp-gauge-bonus {
+	position : absolute;
+	top      : 0;
+	bottom   : 0;
+}
+
+.xp-gauge-current {
+	left       : 0;
+	background : #22c55e;
+}
+
+.xp-gauge-gain,
+.xp-gauge-bonus {
+	transition-property        : width;
+	transition-timing-function : cubic-bezier(.25, .8, .3, 1);
+}
+
+.xp-gauge-gain {
+	background : linear-gradient(90deg, #3b82f6, #60a5fa);
+	box-shadow : 0 0 0.6rem rgba(96, 165, 250, 0.7);
+
+	// bord lumineux qui avance quand le gain recouvre le doré, puis s'éteint
+	&.sweeping::after {
+		content    : "";
+		position   : absolute;
+		top        : 0;
+		right      : 0;
+		bottom     : 0;
+		width      : 4px;
+		background : rgba(255, 255, 255, 0.85);
+		box-shadow : 0 0 0.6rem 0.2rem rgba(255, 255, 255, 0.6);
+		animation  : xp-gauge-edge 900ms ease forwards;
+	}
+}
+
+// Bonus du multiplicateur : doré (même orange que le défi du jour)
+.xp-gauge-bonus {
+	background : linear-gradient(90deg, #f59e0b, #fbbf24);
+	box-shadow : 0 0 0.7rem rgba(251, 191, 36, 0.85);
+}
+
+// ---------- Saison : encadré givré, barre de glace
+.xp-gauge.season {
+	border-color : rgba(191, 219, 254, 0.55);
+	background   : radial-gradient(7rem 5rem at 0 0, rgba(224, 242, 254, 0.35), transparent),
+	               radial-gradient(7rem 5rem at 100% 100%, rgba(224, 242, 254, 0.3), transparent),
+	               linear-gradient(135deg, #0b1638, #1e3a8a 60%, #2f6fe0);
+	box-shadow   : inset 0 0 1rem rgba(186, 230, 253, 0.3);
+	color        : #e0f2fe;
+
+	.xp-gauge-badge {
+		border     : 2px solid rgba(255, 255, 255, 0.85);
+		box-shadow : 0 0 0.7rem rgba(186, 230, 253, 0.8);
+
+		&.top {
+			background : linear-gradient(120deg, #e0f2fe, #f5d0fe, #bae6fd, #fef9c3) !important;
+		}
+	}
+
+	.xp-gauge-track {
+		background : rgba(7, 14, 38, 0.65);
+		box-shadow : 0 0 0 1px rgba(224, 242, 254, 0.35);
+	}
+
+	.xp-gauge-current {
+		background : linear-gradient(90deg, #38bdf8, #7dd3fc);
+	}
+
+	.xp-gauge-gain {
+		background : linear-gradient(90deg, #bae6fd, #ffffff);
+		box-shadow : 0 0 0.8rem rgba(224, 242, 254, 0.95);
+	}
+
+	&.maxed .xp-gauge-current {
+		background : linear-gradient(90deg, #e0f2fe, #f5d0fe, #bae6fd, #fef9c3, #e0f2fe);
+	}
+}
+
+// Flocons : un calque derrière le texte, sur tout l'encadré. Chaque flocon est une colonne haute comme l'encadré,
+// qui glisse de sa propre hauteur (transform seulement) : la neige tombe du bord du haut à celui du bas.
+.xp-gauge-frost {
+	position       : absolute;
+	inset          : 0;
+	pointer-events : none;
+
+	i {
+		position  : absolute;
+		top       : 0;
+		height    : 100%;
+		animation : xp-gauge-snow 5s linear infinite;
+
+		&::before {
+			content       : "";
+			display       : block;
+			width         : var(--flake, 0.25rem);
+			height        : var(--flake, 0.25rem);
+			border-radius : 50%;
+			background    : #fff;
+			opacity       : 0.65;
+		}
+
+		// départs négatifs : la neige tombe déjà partout quand la popup s'ouvre
+		@for $i from 1 through 10 {
+			&:nth-child(#{$i}) {
+				--flake            : #{0.16 + ($i % 3) * 0.06}rem;
+				left               : #{($i * 37) % 100}#{"%"};
+				animation-duration : #{4 + ($i % 4)}s;
+				animation-delay    : #{$i * -1.3}s;
+			}
+		}
+	}
+}
+
+@keyframes xp-gauge-snow {
+	from {
+		transform : translate(0, -10%);
+	}
+	to {
+		transform : translate(0.8rem, 105%);
+	}
+}
+
+@keyframes xp-gauge-edge {
+	0%, 75% {
+		opacity : 1;
+	}
+	100% {
+		opacity : 0;
+	}
+}
+
+@keyframes xp-gauge-pop {
+	from {
+		opacity   : 0;
+		transform : scale(0.6);
+	}
+}
+
+@media (max-width: 600px) {
+	.xp-gauges {
+		gap    : 0.4rem;
+		margin : 0 0 0.9rem;
+	}
+
+	.xp-gauge {
+		gap     : 0.6rem;
+		padding : 0.5rem 0.6rem;
+	}
+
+	.xp-gauge-head {
+		gap : 0.35rem;
+	}
+
+	.xp-gauge-name {
+		font-size : 1rem;
+	}
+
+	.xp-gauge-numbers {
+		font-size : 0.85rem;
+	}
+
+	.xp-gauge-up {
+		padding   : 0.1rem 0.4rem;
+		font-size : 0.75rem;
+	}
+
+	.xp-gauge-track {
+		height : 0.65rem;
+	}
+}
+
+// très petit téléphone : « +1 » suffit
+@media (max-width: 359px) {
+	.xp-gauge-up span {
+		display : none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.xp-gauge-frost {
+		display : none;
+	}
+
+	.xp-gauge-badge,
+	.xp-gauge-badge.avatar-frame,
+	.xp-gauge-up {
+		animation : none;
+	}
+}

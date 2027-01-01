@@ -179,7 +179,8 @@ export default function SeasonLevelsMap() {
                 <div className="wt-head-title">
                     <small className="wt-kicker"><Link to={SEASON_PATH}>Passe de saison</Link> · Saison {season.name}</small>
                     <h1>Niveaux d'{season.name.toLowerCase()}</h1>
-                    <p>
+                    {/* sur téléphone, seulement tant qu'aucun niveau n'est réussi */}
+                    <p className={done > 0 ? "seen" : ""}>
                         Un niveau de chaque jeu par monde, à faire dans l'ordre : chaque réussite dévoile le suivant. Au bout, le
                         boss rapporte double, plus un coffre de {BOSS_CHEST_CREDITS} crédits, et ouvre le monde suivant.
                     </p>

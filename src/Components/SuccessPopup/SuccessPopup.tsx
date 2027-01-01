@@ -1,4 +1,4 @@
-import {FaCheck, FaCoins, FaSnowflake} from "react-icons/fa";
+import {FaCheck, FaCoins} from "react-icons/fa";
 import {type ReactNode, useEffect, useMemo, useRef, useState} from "react";
 import "./SuccessPopup.scss";
 import StreakFlame from "../Streak/StreakFlame.tsx";
@@ -6,22 +6,19 @@ import type {StreakWin} from "../../Models/gameResult.model.ts";
 import {Link, useNavigate} from "react-router-dom";
 import {playMyVictoryEffect} from "../../Services/victoryEffects.ts";
 import {xpSteps} from "../../Services/leveling.ts";
-import {currentSeason, seasonBadge, seasonXpSteps} from "../../Services/seasons.ts";
-import {SEASON_MAX_LEVEL} from "../../../backend/src/utils/seasons.ts";
+import {currentSeason, seasonXpSteps} from "../../Services/seasons.ts";
 import {formatDuration} from "../../Services/format.ts";
 import {rewardFx} from "../../Services/rewardFx.ts";
 import {sound} from "../../Services/sound.ts";
-import {DAILY_HOME} from "../../Services/dailyGames.ts";
+import {DAILY_HOME, dailyRankingPath} from "../../Services/dailyGames.ts";
 import CountUp from "./CountUp.tsx";
+import {START_DELAY_MS, withBase} from "./gaugeSteps.ts";
+import XpGauge from "./XpGauge.tsx";
 import ShareButton from "../PuzzleUI/ShareButton.tsx";
 import {dailyShare, type Share} from "../../Services/share.ts";
 import DefyFriendsButton from "../FriendChallenge/DefyFriendsButton.tsx";
 import ChallengeOutcome from "../FriendChallenge/ChallengeOutcome.tsx";
 
-// Durées de l'animation de la barre d'XP (ms)
-const START_DELAY_MS = 450;
-const FILL_MS = 900;
-const LEVEL_UP_PAUSE_MS = 900;
 // Défilement des gains (+XP, +crédits)
 const COUNT_MS = 1100;
 // Gains multipliés : arrivée du « ×2 » (après le défilement du gain de base) et durée de son vol
@@ -31,7 +28,7 @@ const SLAM_MS = 1150;
 // base : gain avant multiplication · slam : le « ×2 » arrive · full : gain total
 type GainPhase = "base" | "slam" | "full";
 
-// season : XP de saison avant la victoire (pendant une saison, la barre montre le niveau de saison, plafonné à 100)
+// season : XP de saison avant la victoire (pendant une saison, une deuxième jauge montre le niveau de saison)
 export type Progress = { level: number; xp: number; season?: { xp: number } | null };
 
 type SuccessPopupProps = {
@@ -82,23 +79,13 @@ const BACK = {
     daily: {to: DAILY_HOME, label: "Retour aux défis", short: "Défis"},
 } as const;
 
-// start → base (gain de base en bleu) → awaitBonus (attend le « ×2 ») → bonus (en doré)
-// → sweep (le bleu recouvre le doré) → levelUp (niveau suivant)
-type Phase = "start" | "base" | "awaitBonus" | "bonus" | "sweep" | "levelUp";
-const PHASE_RANK: Record<Phase, number> = {start: 0, base: 1, awaitBonus: 2, bonus: 3, sweep: 4, levelUp: 5};
-// Bonus du multiplicateur sur la barre : remplissage doré, puis le bleu le recouvre
-const BONUS_FILL_MS = 650;
-const SWEEP_MS = 700;
-
 /**
  * Popup de victoire. À afficher seulement quand la partie est gagnée (chaque affichage repart de zéro).
  *
- * Barre d'XP animée : en vert l'XP déjà acquise, en bleu l'XP gagnée qui se remplit. Pendant une saison, c'est le
- * niveau de saison (500 XP par niveau, jusqu'au 100) qui s'affiche, en version givrée aux couleurs de la saison.
- * Si le gain fait monter de niveau, la barre se remplit, "Niveau N atteint !" s'affiche,
- * puis elle repart sur le niveau suivant.
- * Gains multipliés : la barre se remplit d'abord du gain de base ; à l'impact du « ×2 », le bonus
- * arrive en doré, puis le bleu le recouvre de gauche à droite.
+ * Les gains (XP et crédits) défilent, puis les jauges d'XP se remplissent (voir XpGauge.tsx) : le niveau de saison
+ * pendant une saison, et toujours le niveau global du compte. La même XP compte pour les deux.
+ * Gains multipliés : les jauges se remplissent d'abord du gain de base ; à l'impact du « ×2 », le bonus
+ * arrive en doré, puis le gain le recouvre de gauche à droite.
  * « Voir la grille » : la popup se ferme (les gains partent vers le header) et laisse la grille résolue
  * à l'écran, avec une petite barre en bas pour relancer une partie ou revenir à l'accueil.
  */
@@ -121,23 +108,17 @@ export function SuccessPopup(props: SuccessPopupProps) {
         return () => document.body.classList.remove("game-review");
     }, [reviewing]);
 
-    // Niveau de saison (pendant une saison) ou niveau du compte
-    const season = before?.season ? currentSeason() : undefined;
-    // Étapes de la barre (une par niveau traversé), avec la limite entre gain de base et bonus
-    const steps = useMemo(() => {
-        if (!before || xpAwarded === null) return [];
+    // Étapes des jauges (une par niveau traversé), avec la limite entre gain de base et bonus
+    const gauges = useMemo(() => {
+        if (!before || xpAwarded === null) return null;
         const base = rewardMultiplier > 1 ? Math.round(xpAwarded / rewardMultiplier) : xpAwarded;
-        let gainedBefore = 0;
-        const raw = before.season ? seasonXpSteps(before.season.xp, xpAwarded) : xpSteps(before.level, before.xp, xpAwarded);
-        return raw.map(s => {
-            const size = s.to - s.from;
-            const baseEnd = s.from + Math.min(size, Math.max(0, base - gainedBefore));
-            gainedBefore += size;
-            return {...s, baseEnd};
-        });
+        const season = before.season ? currentSeason() : undefined;
+        return {
+            season,
+            seasonSteps: season && before.season ? withBase(seasonXpSteps(before.season.xp, xpAwarded), base) : null,
+            accountSteps: withBase(xpSteps(before.level, before.xp, xpAwarded), base),
+        };
     }, [before, xpAwarded, rewardMultiplier]);
-    const [stepIndex, setStepIndex] = useState(0);
-    const [phase, setPhase] = useState<Phase>("start");
 
     useEffect(() => {
         // l'effet de victoire choisi dans la boutique (les confettis par défaut)
@@ -197,48 +178,6 @@ export function SuccessPopup(props: SuccessPopupProps) {
         action();
     };
 
-    // Enchaînement de l'animation de la barre (voir Phase)
-    useEffect(() => {
-        const step = steps[stepIndex];
-        if (!step) return;
-        const hasBonus = step.baseEnd < step.to;
-
-        let timer: number | undefined;
-        if (phase === "start") {
-            timer = window.setTimeout(() => setPhase("base"), stepIndex === 0 ? START_DELAY_MS : 50);
-        } else if (phase === "base" && (hasBonus || step.levelUp)) {
-            // rien à remplir en bleu sur ce niveau (bonus seulement) : on passe directement
-            const wait = step.baseEnd > step.from ? FILL_MS : 0;
-            timer = window.setTimeout(() => setPhase(hasBonus ? "awaitBonus" : "levelUp"), wait);
-        } else if (phase === "awaitBonus" && gainPhase === "full") {
-            timer = window.setTimeout(() => setPhase("bonus"), 30);
-        } else if (phase === "bonus") {
-            timer = window.setTimeout(() => setPhase("sweep"), BONUS_FILL_MS);
-        } else if (phase === "sweep" && step.levelUp) {
-            timer = window.setTimeout(() => setPhase("levelUp"), SWEEP_MS);
-        } else if (phase === "levelUp") {
-            sound.play("levelUp");
-            timer = window.setTimeout(() => {
-                setStepIndex(i => i + 1);
-                setPhase("start");
-            }, LEVEL_UP_PAUSE_MS);
-        }
-        return () => window.clearTimeout(timer);
-    }, [steps, stepIndex, phase, gainPhase]);
-
-    const step = steps[stepIndex];
-    const pct = (n: number) => (step ? `${(n / step.max) * 100}%` : "0%");
-    const rank = PHASE_RANK[phase];
-    const hasBonus = !!step && step.baseEnd < step.to;
-    const baseShown = rank >= PHASE_RANK.base;
-    const bonusShown = hasBonus && rank >= PHASE_RANK.bonus;
-    const sweepShown = hasBonus && rank >= PHASE_RANK.sweep;
-    const levelsGained = steps.slice(0, stepIndex + (phase === "levelUp" ? 1 : 0)).filter(s => s.levelUp).length;
-    const startLevel = steps[0]?.level ?? before?.level ?? 1;
-    // pastille du niveau de saison affiché (couleur de sa dizaine)
-    const badge = season && step ? seasonBadge(step.level, season) : undefined;
-    const maxed = !!season && !!step && step.level >= SEASON_MAX_LEVEL;
-
     if (reviewing) {
         return (
             <div className="game-review-bar" role="status">
@@ -257,7 +196,7 @@ export function SuccessPopup(props: SuccessPopupProps) {
 
     return (
         <div className="modal-overlay success-overlay" role="dialog" aria-modal="true" data-open-sound="victory" aria-labelledby="success-title">
-            <div ref={modalRef} className="modal success-modal" tabIndex={-1}>
+            <div ref={modalRef} className="modal success-modal win-modal" tabIndex={-1}>
                 {gainPhase === "slam" && (
                     <div className="multiplier-slam-layer" aria-hidden>
                         <div ref={slamRef} className="multiplier-slam">
@@ -268,7 +207,7 @@ export function SuccessPopup(props: SuccessPopupProps) {
                     </div>
                 )}
                 <h2 id="success-title">{props.title ?? `${gameName} terminé !`}</h2>
-                <p>{props.subtitle ?? "Bravo, tu as résolu la grille."}</p>
+                <p className={`win-sub ${props.subtitle ? "" : "default"}`}>{props.subtitle ?? "Bravo, tu as résolu la grille."}</p>
                 {props.banner}
 
                 <div className="success-time">
@@ -281,7 +220,7 @@ export function SuccessPopup(props: SuccessPopupProps) {
                         {daily.counted
                             ? <>Défi du jour : <strong>{daily.rank}<sup>{daily.rank === 1 ? "er" : "e"}</sup></strong> sur {daily.total}</>
                             : <>Défi déjà réussi aujourd'hui : cette partie ne compte pas.</>}
-                        {" · "}<Link to="/classements?onglet=defi">Voir le classement</Link>
+                        {" · "}<Link to={dailyRankingPath(gameCode)}>Voir le classement</Link>
                     </p>
                 )}
 
@@ -310,92 +249,36 @@ export function SuccessPopup(props: SuccessPopupProps) {
                     </div>
                 )}
 
-                {step && xpAwarded !== null ? (
-                    <div className={`xp-progress ${season ? "season-frost" : ""} ${maxed ? "maxed" : ""}`}>
-                        {season && (
-                            <>
-                                {/* givre aux coins et flocons qui tombent sur l'encadré */}
-                                <span className="frost-corner tl" aria-hidden/>
-                                <span className="frost-corner br" aria-hidden/>
-                                <span className="frost-snow" aria-hidden>{Array.from({length: 8}, (_, i) => <i key={i}/>)}</span>
-                            </>
-                        )}
-                        <div className="xp-progress-header">
-                            {season && badge ? (
-                                <span className="xp-progress-level season">
-                                    <span className={`season-level-badge ${badge.top ? "top" : ""}`}
-                                          style={{background: badge.bg, color: badge.ink}} key={step.level}>{step.level}</span>
-                                    <span className="season-level-text">
-                                        <small><FaSnowflake aria-hidden/> Saison {season.name}</small>
-                                        Niveau {step.level}
-                                    </span>
-                                </span>
-                            ) : (
-                                <span className="xp-progress-level">Niveau {step.level}</span>
-                            )}
-                            <span ref={gainLabelRef}
-                                  className={`xp-progress-gain-label ${multiplied && gainPhase === "full" ? "impact" : ""}`}>
-                                <span ref={xpGainRef} className="xp-gain">
-                                    +<CountUp value={shownXp ?? 0} delay={START_DELAY_MS} duration={COUNT_MS}/> XP
-                                </span>
-                                {creditsAwarded ? (
-                                    <span className="credits-gain">
-                                        {" · "}
-                                        <span ref={creditsGainRef}>
-                                            <FaCoins aria-hidden/> +<CountUp value={shownCredits ?? 0}
-                                                                             delay={START_DELAY_MS + 250}
-                                                                             duration={COUNT_MS * 0.7}/>
-                                        </span>
-                                        {" "}crédit{creditsAwarded > 1 ? "s" : ""}
-                                    </span>
-                                ) : null}
-                                {rewardMultiplier > 1 && gainPhase === "full" && (
-                                    <span className={`reward-multiplier ${multiplied ? "landed" : ""}`}
-                                          title="Défi du jour : XP et crédits doublés">×{rewardMultiplier}</span>
-                                )}
+                {gauges && xpAwarded !== null ? (
+                    <>
+                        <span ref={gainLabelRef}
+                              className={`win-gains ${multiplied && gainPhase === "full" ? "impact" : ""}`}>
+                            <span ref={xpGainRef} className="xp-gain">
+                                +<CountUp value={shownXp ?? 0} delay={START_DELAY_MS} duration={COUNT_MS}/> XP
                             </span>
-                        </div>
-
-                        <div className="xp-progress-track" aria-hidden>
-                            {/* XP déjà acquise sur ce niveau */}
-                            <div className="xp-progress-current" style={{width: pct(step.from)}}/>
-                            {/* XP gagnée : se remplit (nouveaux éléments à chaque niveau, pour repartir de zéro) */}
-                            {/* Bonus du multiplicateur : d'abord doré, sous la barre bleue... */}
-                            {hasBonus && (
-                                <div
-                                    key={`bonus-${stepIndex}`}
-                                    className="xp-progress-bonus"
-                                    style={{
-                                        left: pct(step.baseEnd),
-                                        width: bonusShown ? pct(step.to - step.baseEnd) : "0%",
-                                        transitionDuration: `${BONUS_FILL_MS}ms`,
-                                    }}
-                                />
+                            {creditsAwarded ? (
+                                <span className="credits-gain">
+                                    <span ref={creditsGainRef}>
+                                        <FaCoins aria-hidden/> +<CountUp value={shownCredits ?? 0}
+                                                                         delay={START_DELAY_MS + 250}
+                                                                         duration={COUNT_MS * 0.7}/>
+                                    </span>
+                                    {" "}crédit{creditsAwarded > 1 ? "s" : ""}
+                                </span>
+                            ) : null}
+                            {rewardMultiplier > 1 && gainPhase === "full" && (
+                                <span className={`reward-multiplier ${multiplied ? "landed" : ""}`}
+                                      title="Défi du jour : XP et crédits doublés">×{rewardMultiplier}</span>
                             )}
-                            {/* ... puis la barre bleue (une seule) s'allonge par-dessus, de gauche à droite */}
-                            <div
-                                key={`gain-${stepIndex}`}
-                                className={`xp-progress-gain ${sweepShown ? "sweeping" : ""}`}
-                                style={{
-                                    left: pct(step.from),
-                                    width: sweepShown ? pct(step.to - step.from)
-                                        : baseShown ? pct(step.baseEnd - step.from) : "0%",
-                                    transitionDuration: `${sweepShown ? SWEEP_MS : FILL_MS}ms`,
-                                    transitionTimingFunction: sweepShown ? "cubic-bezier(.45, 0, .4, 1)" : undefined,
-                                }}
-                            />
+                        </span>
+                        <div className="xp-gauges">
+                            {gauges.seasonSteps && (
+                                <XpGauge season={gauges.season} steps={gauges.seasonSteps} bonusReady={gainPhase === "full"}
+                                         quiet={gauges.accountSteps.some(s => s.levelUp)}/>
+                            )}
+                            <XpGauge steps={gauges.accountSteps} bonusReady={gainPhase === "full"}/>
                         </div>
-
-                        <div className="xp-progress-numbers">
-                            {maxed ? "Niveau de saison maximum !" : <>{bonusShown ? step.to : baseShown ? step.baseEnd : step.from} / {step.max} XP</>}
-                        </div>
-
-                        {levelsGained > 0 && (
-                            <p className="level-up" key={levelsGained}>
-                                {season ? "Niveau de saison" : "Niveau"} {startLevel + levelsGained} atteint !
-                            </p>
-                        )}
-                    </div>
+                    </>
                 ) : props.noXpNote ? (
                     <p className="xp-guest">{props.noXpNote}</p>
                 ) : (

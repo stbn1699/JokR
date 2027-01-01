@@ -66,7 +66,11 @@
 
 		&.filled { border-color : var(--board-wall); }
 
-		&.ghost { color : rgba(15, 23, 42, 0.3); }
+		// Échelle, lettre pas encore tapée : un rappel du mot précédent, à ne pas confondre avec une lettre tapée
+		&.ghost {
+			color       : rgba(15, 23, 42, 0.16);
+			font-weight : 400;
+		}
 
 		&.absent {
 			border-color : var(--board-wall);

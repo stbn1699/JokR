@@ -309,6 +309,16 @@ $rarities: (
 	align-items : center;
 }
 
+.bp-page-dots {
+	display : flex;
+	gap     : 0.3rem;
+}
+
+// XP qui manque pour l'objet de la page : seulement sur téléphone (ailleurs, la vitrine le dit)
+.bp-card-left {
+	display : none;
+}
+
 .bp-page-arrow,
 .bp-page-dot {
 	display       : grid;
@@ -684,20 +694,6 @@ $rarities: (
 	}
 }
 
-@media (max-width: 600px) {
-	.bp-hero h1 {
-		font-size : 2.4rem;
-	}
-
-	.bp-cards {
-		grid-template-columns : repeat(2, minmax(0, 1fr));
-	}
-
-	.bp-levels {
-		flex-wrap : wrap;
-	}
-}
-
 .bp-track-note {
 	margin     : 0.6rem 0 0;
 	color      : #94a3b8;
@@ -848,5 +844,409 @@ $rarities: (
 	.bp-card.mythic::before,
 	.bp-cards {
 		animation : none;
+	}
+}
+
+// ---------- Téléphone : en-tête sur quelques lignes, neuf petites cartes puis l'objet de la page en carte large
+@media (max-width: 600px) {
+	.bp-page {
+		display        : flex;
+		flex-direction : column;
+		gap            : 0.6rem;
+		padding        : 0.6rem 0.6rem 1rem;
+
+		// flèches de la photo de fond : en bas de la page, plus par-dessus les cartes
+		.photo-credit {
+			position   : static;
+			order      : 1;
+			align-self : center;
+
+			button {
+				width  : 2.4rem;
+				height : 2.4rem;
+			}
+		}
+	}
+
+	// précisions gardées pour les écrans larges
+	.bp-wide {
+		display : none;
+	}
+
+	.bp-empty {
+		margin  : 1rem 0;
+		padding : 1.25rem 1rem;
+	}
+
+	.bp-hero,
+	.bp-track,
+	.bp-levels {
+		margin-top    : 0;
+		border-radius : 1rem;
+		box-shadow    : 0 0.4rem 1.2rem rgba(0, 0, 0, 0.35);
+	}
+
+	// --- En-tête
+	.bp-hero {
+		display : block;
+		padding : 0.7rem 0.8rem;
+
+		.bp-kicker,
+		.bp-dates-range {
+			display : none;
+		}
+
+		h1 {
+			margin    : 0;
+			font-size : 1.5rem;
+		}
+	}
+
+	.bp-hero-main {
+		display         : flex;
+		flex-wrap       : wrap;
+		gap             : 0.5rem;
+		align-items     : center;
+		justify-content : space-between;
+	}
+
+	.bp-dates {
+		margin : 0;
+	}
+
+	.bp-level {
+		flex : 1 0 100%;
+		gap  : 0.7rem;
+	}
+
+	.bp-level-badge {
+		width     : 3.4rem;
+		height    : 3.4rem;
+		font-size : 1.4rem;
+
+		small {
+			display : none;
+		}
+	}
+
+	.bp-level-bar {
+		min-width : 0;
+		gap       : 0.25rem;
+
+		small {
+			font-size : 0.8rem;
+		}
+	}
+
+	.bp-level-text {
+		font-size : 0.95rem;
+
+		b {
+			font-size : 1rem;
+		}
+	}
+
+	.bp-bar {
+		height : 0.65rem;
+	}
+
+	// la vitrine fait double emploi avec la carte large de l'objet
+	.bp-featured {
+		display : none;
+	}
+
+	// --- Piste : flèches autour du titre, les 10 pages sur une ligne, puis « Tout récupérer »
+	.bp-track {
+		padding : 0.7rem;
+	}
+
+	.bp-track-head {
+		display               : grid;
+		grid-template-columns : auto minmax(0, 1fr) auto;
+		gap                   : 0.5rem;
+		margin-bottom         : 0.6rem;
+
+		h2 {
+			grid-area  : 1 / 2;
+			font-size  : 1.1rem;
+			text-align : center;
+		}
+	}
+
+	.bp-pages {
+		display : contents;
+	}
+
+	.bp-page-arrow {
+		width     : 2.5rem;
+		height    : 2.5rem;
+		grid-area : 1 / 1;
+
+		&:last-child {
+			grid-area : 1 / 3;
+		}
+	}
+
+	.bp-page-dots {
+		display               : grid;
+		grid-area             : 2 / 1 / 3 / 4;
+		grid-template-columns : repeat(10, minmax(0, 1fr));
+		gap                   : 0.2rem;
+	}
+
+	.bp-page-dot {
+		min-width : 0;
+		height    : 2.2rem;
+		padding   : 0;
+	}
+
+	.bp-claim-all {
+		grid-area       : 3 / 1 / 4 / 4;
+		justify-content : center;
+		padding         : 0.65rem 1rem;
+	}
+
+	.bp-cards {
+		grid-template-columns : repeat(3, minmax(0, 1fr));
+		gap                   : 0.4rem;
+		// le doigt qui glisse de côté change de page, de haut en bas il fait défiler
+		touch-action          : pan-y;
+	}
+
+	.bp-card {
+		min-height : 5rem;
+		padding    : 0.35rem 0.25rem;
+
+		&.locked {
+			filter : saturate(0.7) brightness(0.85);
+		}
+	}
+
+	// la couleur de la carte dit déjà sa rareté
+	.bp-card:not(.item) .bp-card-rarity {
+		display : none;
+	}
+
+	.bp-card-level {
+		position      : absolute;
+		top           : -0.1rem;
+		left          : -0.05rem;
+		min-width     : 1.5rem;
+		margin        : 0;
+		padding       : 0.1rem 0.3rem;
+		border-radius : 0.4rem;
+		font-size     : 0.8rem;
+		line-height   : 1.2;
+	}
+
+	.bp-card-check,
+	.bp-card-lock {
+		top    : 0.3rem;
+		right  : 0.3rem;
+		width  : 1.15rem;
+		height : 1.15rem;
+	}
+
+	// dans une carte cliquable, le bouton est déjà en retrait
+	.bp-card-button .bp-card-check {
+		top   : 0;
+		right : 0;
+	}
+
+	.bp-card-art {
+		min-height : 2.4rem;
+	}
+
+	.bp-start-flake {
+		font-size : 1.7rem;
+	}
+
+	.bp-icon,
+	.bp-icon.credits.chest {
+		width     : 2.2rem;
+		height    : 2.2rem;
+		font-size : 1.6rem;
+	}
+
+	.bp-icon.credits.chest {
+		font-size : 1.95rem;
+	}
+
+	.bp-card-amount {
+		font-size : 0.95rem;
+	}
+
+	.bp-card-what {
+		min-height : 0;
+		font-size  : 0.72rem;
+	}
+
+	.bp-card-claim {
+		margin-top : 0.15rem;
+		padding    : 0.15rem 0.4rem;
+		font-size  : 0.66rem;
+	}
+
+	// à récupérer : le bouton remplace le nom, la carte garde sa hauteur
+	.bp-card.claimable:not(.item) .bp-card-what {
+		display : none;
+	}
+
+	// --- Objet de la page : carte large, image à gauche, textes au milieu, action à droite
+	.bp-card.item {
+		grid-column : 1 / -1;
+		min-height  : 0;
+		padding     : 0.6rem;
+
+		&:not(.claimable),
+		.bp-card-button {
+			display               : grid;
+			grid-template-columns : auto minmax(0, 1fr) auto;
+			grid-template-rows    : auto auto auto;
+			column-gap            : 0.8rem;
+			align-items           : center;
+			justify-items         : start;
+			text-align            : left;
+		}
+
+		.bp-card-art {
+			grid-area  : 1 / 1 / 4 / 2;
+			min-height : 0;
+
+			.season-thumb {
+				width  : 5.4rem;
+				height : 3.8rem;
+			}
+		}
+
+		.bp-card-rarity {
+			grid-area : 1 / 2;
+			font-size : 0.7rem;
+		}
+
+		.bp-card-amount {
+			grid-area : 2 / 2;
+			font-size : 1.1rem;
+		}
+
+		.bp-card-what {
+			grid-area : 3 / 2;
+			padding   : 0;
+			font-size : 0.8rem;
+		}
+
+		.bp-card-claim,
+		.bp-card-use,
+		.bp-card-left {
+			grid-area : 1 / 3 / 4 / 4;
+			margin    : 0;
+		}
+
+		.bp-card-claim {
+			padding   : 0.45rem 0.8rem;
+			font-size : 0.8rem;
+		}
+
+		.bp-card-use {
+			padding       : 0.45rem 0.8rem;
+			border-radius : 999px;
+			background    : rgba(0, 0, 0, 0.35);
+			font-size     : 0.85rem;
+		}
+
+		.bp-card-left {
+			display     : block;
+			align-self  : end;
+			max-width   : 5rem;
+			font-size   : 0.8rem;
+			font-weight : 700;
+			text-align  : right;
+		}
+	}
+
+	.bp-rail {
+		margin-top : 0.5rem;
+	}
+
+	.bp-track-note {
+		margin-top : 0.5rem;
+	}
+
+	// --- Niveaux d'hiver : une ligne
+	.bp-levels {
+		gap     : 0.7rem;
+		padding : 0.7rem 0.8rem;
+	}
+
+	.bp-levels-icon {
+		font-size : 1.8rem;
+	}
+
+	.bp-levels-text {
+		min-width : 0;
+
+		b {
+			font-size : 1.1rem;
+		}
+
+		span {
+			font-size : 0.8rem;
+		}
+	}
+
+	.bp-levels-count {
+		font-size : 0.9rem;
+
+		b {
+			font-size : 1.2rem;
+		}
+	}
+
+	// --- Ce qu'on vient de récupérer : une bulle au-dessus de la barre du bas, qui s'efface toute seule.
+	// Dans la page, elle décalait les cartes à chaque clic
+	.bp-granted {
+		position   : fixed;
+		left       : 0.6rem;
+		right      : 0.6rem;
+		bottom     : calc(var(--nav-space, 0rem) + 1.6rem);
+		z-index    : 46;
+		gap        : 0.7rem;
+		margin     : 0;
+		padding    : 0.7rem 0.9rem;
+		background : linear-gradient(110deg, #5b2c12, #0b1638);
+		animation  : bp-granted-toast 5s ease both;
+
+		pointer-events : none;
+
+		small {
+			display : none;
+		}
+	}
+
+	.bp-granted-icon {
+		font-size : 1.6rem;
+	}
+}
+
+@media (max-width: 359px) {
+	.bp-card:not(.item) .bp-card-claim {
+		padding        : 0.15rem 0.3rem;
+		font-size      : 0.6rem;
+		letter-spacing : 0;
+	}
+}
+
+@keyframes bp-granted-toast {
+	0% {
+		opacity   : 0;
+		transform : translateY(1rem);
+	}
+	6%, 90% {
+		opacity   : 1;
+		transform : none;
+	}
+	100% {
+		opacity    : 0;
+		visibility : hidden;
 	}
 }
